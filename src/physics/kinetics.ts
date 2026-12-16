@@ -58,7 +58,15 @@ export function createKinetics(params: KineticsParams): KineticsState {
   }
 }
 
-/** Moves the state on by `dtS` seconds, with reactivity held still. Changes `state` in place. */
+/**
+ * Moves the state on by `dtS` seconds, with reactivity held still. Changes `state` in place.
+ *
+ * For the engine (step 1.6): reactivity cannot change inside one call. Above prompt critical, power
+ * grows by a factor of exp((reactivity - beta) / generation time x dtS) before feedback can act. For
+ * a fast reactor that can be many factors of ten in one fixed step. When the total is near or above
+ * beta, split the fixed step: call this with a shorter `dtS`, and update the fuel temperature and
+ * the reactivity between calls.
+ */
 export function stepKinetics(
   state: KineticsState,
   params: KineticsParams,
