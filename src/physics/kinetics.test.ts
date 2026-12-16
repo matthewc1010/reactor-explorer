@@ -98,6 +98,13 @@ describe('steady state', () => {
   })
 })
 
+test.each([NaN, Infinity, -Infinity])('refuses a reactivity of %d', (reactivityPcm) => {
+  const state = createKinetics(params)
+  const before = structuredClone(state)
+  expect(() => stepKinetics(state, params, reactivityPcm, FIXED_STEP_S)).toThrow(RangeError)
+  expect(state).toEqual(before)
+})
+
 describe('a step of +100 pcm', () => {
   const jump = betaPcm / (betaPcm - 100)
 

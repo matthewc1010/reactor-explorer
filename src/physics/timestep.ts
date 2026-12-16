@@ -7,6 +7,6 @@
  * Doppler feedback answers a prompt critical rise sooner.
  *
  * At 60x speed this is 12 000 steps each real second, or 200 in one frame at 60 frames per second.
- * A kinetics step takes about 0.1 microseconds on a desktop computer.
+ * A kinetics step takes 0.1 to 0.2 microseconds on a desktop computer.
  */
 export const FIXED_STEP_S = 0.005
