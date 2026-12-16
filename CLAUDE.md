@@ -72,7 +72,7 @@ reviews/reference/  approved PWR screenshots, the visual standard for all pages
 These fill gaps in the copied rules below. They do not replace them.
 
 1. **`src/app/`** belongs to `ui-builder`, except `src/app/routes.tsx` (the route table), which belongs to the orchestrator.
-2. **`src/store/`** (the store) and **`src/data/types.ts`** (the reactor data types) belong to the orchestrator.
+2. **`src/store/`** (the store) and the shared files in **`src/data/`** (`types.ts`, `units.ts`, `theme.ts`, `catalog.ts`, `validate.ts`, `reactors/index.ts` and their tests) belong to the orchestrator.
 3. **Config files, `.github/`, `src/main.tsx`, `index.html` and `public/`** belong to the orchestrator.
 4. **The floating plant is one page and one home page tile**, with a switch between the KLT-40S type and the lead-cooled concept. Each variant has its own data folder and scene folder.
 5. **CI checks run from step 0.5.** The owner approved moving them from 1.9, which keeps the GitHub Pages deployment. Push `main` after each merged step so that CI runs.
