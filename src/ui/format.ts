@@ -35,6 +35,15 @@ export function formatReadout(
   return { text: plus + text, isNumber: true }
 }
 
+/** A length of time in round numbers, such as "60 s", "5.5 min" or "1 h". */
+export function formatDuration(seconds: number): string {
+  if (seconds < 90) return `${Math.round(seconds / 5) * 5} s`
+  const minutes = seconds / 60
+  if (minutes < 9.75) return `${Math.round(minutes * 2) / 2} min`
+  if (minutes < 59.5) return `${Math.round(minutes)} min`
+  return `${Math.round((minutes / 60) * 2) / 2} h`
+}
+
 /** Decimals needed to show every position of a slider. */
 export function stepDecimals(step: number): number {
   return String(step).split('.')[1]?.length ?? 0

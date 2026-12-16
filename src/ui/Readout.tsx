@@ -1,10 +1,9 @@
 import { useId, useRef, useState } from 'react'
 import type { LimitParams, ReadoutDefinition } from '../data/types'
-import { formatReadout } from './format'
 import styles from './Readout.module.css'
-import { readoutLevel } from './status'
+import { trackReadout } from './status'
 import { StatusIcon } from './StatusIcon'
-import { READOUTS, UNITS } from './text'
+import { UNITS } from './text'
 import { useTicker } from './ticker'
 
 const UPDATE_MS = 100
@@ -14,7 +13,7 @@ export interface ReadoutProps {
   readonly definition: ReadoutDefinition
   /** The live value in engine units, or undefined if the reactor does not have it. Called often. */
   readonly getValue: () => number | undefined
-  /** The limits on this readout. */
+  /** The limits on this readout. They must not change unless `definition` changes too. */
   readonly limits?: readonly LimitParams[]
   /** `large` is for the few values that matter most. */
   readonly size?: 'row' | 'large'
@@ -32,21 +31,24 @@ export function Readout({ definition, getValue, limits = NO_LIMITS, size = 'row'
   const rootRef = useRef<HTMLDivElement>(null)
   const valueRef = useRef<HTMLSpanElement>(null)
   const levelRef = useRef<HTMLSpanElement>(null)
+  /** Belongs to one definition, so another reactor does not inherit its limits or warnings. */
+  const trackerRef = useRef<{
+    definition: ReadoutDefinition
+    track: ReturnType<typeof trackReadout>
+  }>(null)
 
   useTicker(() => {
     const root = rootRef.current
     if (!root || !valueRef.current || !levelRef.current) return
-    const value = getValue()
-    const { text, isNumber } = formatReadout(value, definition)
-    const { level, direction } = readoutLevel(value, limits)
-    // Writing the same text again would still cost a layout.
-    if (valueRef.current.textContent !== text) {
-      valueRef.current.textContent = text
-      root.dataset.number = String(isNumber)
-    }
-    if (root.dataset.level === level) return
-    root.dataset.level = level
-    levelRef.current.textContent = level === 'normal' ? '' : READOUTS.limit[direction][level]
+    if (trackerRef.current?.definition !== definition)
+      trackerRef.current = { definition, track: trackReadout(definition, limits) }
+    const state = trackerRef.current.track(getValue(), performance.now())
+    // Writing the same thing again would still cost a layout.
+    if (valueRef.current.textContent !== state.text) valueRef.current.textContent = state.text
+    if (levelRef.current.textContent !== state.levelText)
+      levelRef.current.textContent = state.levelText
+    if (root.dataset.number !== String(state.isNumber)) root.dataset.number = String(state.isNumber)
+    if (root.dataset.level !== state.level) root.dataset.level = state.level
   }, UPDATE_MS)
 
   return (

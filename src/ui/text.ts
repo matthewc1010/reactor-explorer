@@ -94,14 +94,22 @@ export const READOUTS = {
   missing: 'No data',
   steady: 'Steady',
   limit: { above: { amber: 'High', red: 'Too high' }, below: { amber: 'Low', red: 'Too low' } },
-  trend: (label: string) => `${label}: trend over the last 60 seconds`,
-  trendStart: '60 s ago',
+  trend: (label: string) => `${label}: trend chart`,
+  trendCovers: (time: string) => `Last ${time}`,
   trendEnd: 'Now',
 } as const
 
 export const STATUS = {
-  level: { normal: 'Normal', amber: 'Warning', red: 'Danger', scram: 'Shut down' },
+  level: {
+    normal: 'Normal',
+    amber: 'Warning',
+    red: 'Danger',
+    unknown: 'No data',
+    scram: 'Shut down',
+  },
   normal: 'Every reading is inside its normal range.',
+  limit: 'A reading is past its limit.',
+  missing: 'A reading that has a limit is missing, so the state of the reactor is not known.',
   manualScram: 'You shut the reactor down. Decay heat still needs cooling.',
   automaticScram: 'The reactor shut itself down because a limit was crossed.',
 } as const

@@ -33,6 +33,7 @@ const STATUS_EXAMPLES: Readonly<Record<StatusLevel, string>> = {
   amber: powerMessages.amber,
   red: powerMessages.red,
   scram: powerMessages.scram!,
+  unknown: STATUS.missing,
 }
 
 /** Every component in every state. */

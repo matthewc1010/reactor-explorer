@@ -1,7 +1,14 @@
 import { expect, test } from 'vitest'
 import type { DisplayUnit, ReadoutId } from '../data/types'
 import { toEngine } from '../data/units'
-import { formatNumber, formatReadout, snapToStep, stepDecimals, toSliderValue } from './format'
+import {
+  formatDuration,
+  formatNumber,
+  formatReadout,
+  snapToStep,
+  stepDecimals,
+  toSliderValue,
+} from './format'
 
 test.each<[ReadoutId, DisplayUnit, number, number | undefined, string]>([
   ['thermalPower', 'MWt', 0, 3400e6, '3400'],
@@ -31,6 +38,18 @@ test.each([undefined, NaN, Infinity])('a value of %s shows as missing', (value) 
 test('numbers keep their decimals and never show minus zero', () => {
   expect(formatNumber(5, 1)).toBe('5.0')
   expect(formatNumber(-0.04, 1)).toBe('0.0')
+})
+
+test.each([
+  [60, '60 s'],
+  [61.4, '60 s'],
+  [330, '5.5 min'],
+  [597, '10 min'],
+  [604, '10 min'],
+  [3590, '1 h'],
+  [3610, '1 h'],
+])('%d seconds is "%s"', (seconds, text) => {
+  expect(formatDuration(seconds)).toBe(text)
 })
 
 test('slider positions survive the trip through engine units', () => {

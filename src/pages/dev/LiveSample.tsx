@@ -58,6 +58,7 @@ export function LiveSample() {
                   definition={definition}
                   getValue={() => signal.readout(definition.id)}
                   getTimeS={signal.timeS}
+                  getRun={signal.run}
                   limits={limitsOf(physics.limits, definition.id)}
                 />
               </Panel>
@@ -128,18 +129,30 @@ function SamplePanel({ signal }: { readonly signal: SampleSignal }) {
   )
 }
 
+const SPEEDS = [
+  { label: UI_KIT.fast, speed: 10 },
+  { label: UI_KIT.fastest, speed: 60 },
+] as const
+
 function SpeedSwitches({ signal }: { readonly signal: SampleSignal }) {
   const [running, setRunning] = useState(true)
-  const [fast, setFast] = useState(false)
-  const change = (nextRunning: boolean, nextFast: boolean) => {
+  const [speed, setSpeed] = useState(1)
+  const change = (nextRunning: boolean, nextSpeed: number) => {
     setRunning(nextRunning)
-    setFast(nextFast)
-    signal.setSpeed(nextRunning ? (nextFast ? 10 : 1) : 0)
+    setSpeed(nextSpeed)
+    signal.setSpeed(nextRunning ? nextSpeed : 0)
   }
   return (
     <div className={styles.switches}>
-      <Toggle label={UI_KIT.run} on={running} onChange={(on) => change(on, fast)} />
-      <Toggle label={UI_KIT.fast} on={fast} onChange={(on) => change(running, on)} />
+      <Toggle label={UI_KIT.run} on={running} onChange={(on) => change(on, speed)} />
+      {SPEEDS.map((option) => (
+        <Toggle
+          key={option.speed}
+          label={option.label}
+          on={speed === option.speed}
+          onChange={(on) => change(running, on ? option.speed : 1)}
+        />
+      ))}
     </div>
   )
 }

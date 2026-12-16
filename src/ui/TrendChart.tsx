@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { LimitParams, ReadoutDefinition } from '../data/types'
 import { toDisplay } from '../data/units'
-import { formatNumber } from './format'
+import { formatDuration, formatNumber } from './format'
 import { READOUTS } from './text'
 import { useTicker } from './ticker'
 import {
@@ -10,6 +10,7 @@ import {
   type TrendScale,
   addSample,
   createTrendBuffer,
+  trendCoversS,
   trendIndex,
   trendScale,
 } from './trend'
@@ -23,20 +24,24 @@ export interface TrendChartProps {
   readonly definition: ReadoutDefinition
   /** In engine units. Called on every frame. */
   readonly getValue: () => number | undefined
-  /** Simulated time, s. The chart stops when it stops and clears when it goes back to zero. */
+  /** Simulated time, s. The chart stops when it stops. */
   readonly getTimeS: () => number
+  /** A number that changes each time the simulation starts again. The chart then clears. */
+  readonly getRun: () => number
   readonly limits?: readonly LimitParams[]
 }
 
 /**
- * The last 60 seconds of one value, on a canvas. It takes samples and draws from the shared loop, and
+ * One value over the last 60 seconds that the user watched, on a canvas. At a higher speed it covers more
+ * simulated time, and the label below says how much. It takes samples and draws from the shared loop, and
  * never renders React. It draws only when there is a new sample.
  */
-export function TrendChart({ definition, getValue, getTimeS, limits }: TrendChartProps) {
+export function TrendChart({ definition, getValue, getTimeS, getRun, limits }: TrendChartProps) {
   const { label, unit, decimals } = definition
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const highRef = useRef<HTMLSpanElement>(null)
   const lowRef = useRef<HTMLSpanElement>(null)
+  const coversRef = useRef<HTMLSpanElement>(null)
   const chartRef = useRef<Chart>(null)
   chartRef.current ??= createChart()
 
@@ -44,18 +49,17 @@ export function TrendChart({ definition, getValue, getTimeS, limits }: TrendChar
     const chart = chartRef.current!
     const value = getValue()
     const shown = value === undefined ? undefined : toDisplay(value, unit)
-    if (addSample(chart.buffer, getTimeS(), shown)) chart.stale = true
+    if (addSample(chart.buffer, getRun(), getTimeS(), performance.now(), shown)) chart.stale = true
   })
 
   useTicker(
     () => {
       const canvas = canvasRef.current
       const chart = chartRef.current!
-      if (!canvas || !chart.stale || !highRef.current || !lowRef.current) return
+      if (!canvas || !chart.stale || !highRef.current || !lowRef.current || !coversRef.current)
+        return
       chart.stale = false
-      const last = chart.buffer.values[trendIndex(chart.buffer, chart.buffer.length - 1)] ?? 0
-      const minSpan = Math.max(4 * 10 ** -decimals, Math.abs(last) * 0.02)
-      const hasData = trendScale(chart.buffer, minSpan, chart.scale)
+      const hasData = trendScale(chart.buffer, decimals, chart.scale)
       draw(canvas, chart, hasData)
       for (const limit of hasData ? (limits ?? []) : []) {
         drawLimit(canvas, chart, toDisplay(limit.amber, unit), 'amber')
@@ -63,6 +67,8 @@ export function TrendChart({ definition, getValue, getTimeS, limits }: TrendChar
       }
       highRef.current.textContent = hasData ? formatNumber(chart.scale.high, decimals) : ''
       lowRef.current.textContent = hasData ? formatNumber(chart.scale.low, decimals) : ''
+      const covers = READOUTS.trendCovers(formatDuration(trendCoversS(chart.buffer)))
+      if (coversRef.current.textContent !== covers) coversRef.current.textContent = covers
     },
     prefersReducedMotion() ? DRAW_REDUCED_MS : DRAW_MS,
   )
@@ -96,9 +102,9 @@ export function TrendChart({ definition, getValue, getTimeS, limits }: TrendChar
         <span ref={highRef} />
         <span ref={lowRef} />
       </span>
-      <span aria-hidden="true" className={styles.times}>
-        <span>{READOUTS.trendStart}</span>
-        <span>{READOUTS.trendEnd}</span>
+      <span className={styles.times}>
+        <span ref={coversRef} />
+        <span aria-hidden="true">{READOUTS.trendEnd}</span>
       </span>
     </div>
   )
@@ -148,7 +154,7 @@ function draw(canvas: HTMLCanvasElement, { buffer, scale, colours }: Chart, hasD
   context.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0)
   context.clearRect(0, 0, width, height)
 
-  // One line every 15 s
+  // One line for every 15 s that the user watched
   context.strokeStyle = colours.grid
   context.lineWidth = 1
   context.beginPath()
@@ -160,7 +166,7 @@ function draw(canvas: HTMLCanvasElement, { buffer, scale, colours }: Chart, hasD
   context.stroke()
   if (!hasData) return
 
-  const now = buffer.times[trendIndex(buffer, buffer.length - 1)]!
+  const now = buffer.shownS[trendIndex(buffer, buffer.length - 1)]!
   context.strokeStyle = colours.line
   context.lineWidth = 1.5
   context.lineJoin = 'round'
@@ -173,7 +179,7 @@ function draw(canvas: HTMLCanvasElement, { buffer, scale, colours }: Chart, hasD
       penDown = false
       continue
     }
-    const x = width * (1 - (now - buffer.times[index]!) / TREND_WINDOW_S)
+    const x = width * (1 - (now - buffer.shownS[index]!) / TREND_WINDOW_S)
     const y = yOf(value, scale, height)
     if (penDown) context.lineTo(x, y)
     else context.moveTo(x, y)

@@ -4,19 +4,28 @@ interface Listener {
   readonly run: () => void
   readonly everyMs: number
   lastMs: number
+  failed: boolean
 }
 
 const listeners = new Set<Listener>()
 let frame = 0
 
 function tick(nowMs: number) {
+  // Book the next frame first. Then a listener that fails cannot stop the loop, and one that leaves last
+  // can still cancel it.
+  frame = requestAnimationFrame(tick)
   for (const listener of listeners) {
     // A little early is fine. Without the margin, 100 ms would often become 117 ms.
     if (nowMs - listener.lastMs < listener.everyMs - 4) continue
     listener.lastMs = nowMs
-    listener.run()
+    try {
+      listener.run()
+    } catch (error) {
+      // Once is enough. The same fault would come back on every frame.
+      if (!listener.failed) console.error(error)
+      listener.failed = true
+    }
   }
-  frame = requestAnimationFrame(tick)
 }
 
 /**
@@ -24,12 +33,11 @@ function tick(nowMs: number) {
  * loop, which stops when nothing uses it and while the tab is hidden.
  */
 export function subscribeToTicker(run: () => void, everyMs = 0): () => void {
-  const listener: Listener = { run, everyMs, lastMs: 0 }
+  const listener: Listener = { run, everyMs, lastMs: 0, failed: false }
   listeners.add(listener)
   if (listeners.size === 1) frame = requestAnimationFrame(tick)
   return () => {
-    listeners.delete(listener)
-    if (listeners.size === 0) cancelAnimationFrame(frame)
+    if (listeners.delete(listener) && listeners.size === 0) cancelAnimationFrame(frame)
   }
 }
 

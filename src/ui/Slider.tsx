@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react'
-import { useId, useRef } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { DisplayUnit } from '../data/types'
 import { formatNumber, stepDecimals } from './format'
 import styles from './Slider.module.css'
+import { type SliderGesture, createSliderGesture } from './sliderGesture'
 import { CONTROLS, UNITS } from './text'
 import { useTicker } from './ticker'
 
@@ -18,6 +19,7 @@ interface SliderProps {
   /** The normal setting. A small mark on the track shows it. */
   readonly defaultValue: number
   readonly value: number
+  /** Not called for a touch that turns into a scroll. */
   readonly onChange: (value: number) => void
   /**
    * Where the real thing is now, in display units. Rods and boron take time to reach the slider. A
@@ -46,12 +48,17 @@ export function Slider({
 }: SliderProps) {
   const id = useId()
   const decimals = stepDecimals(step)
-  const text = formatNumber(value, decimals)
+  /** Where a finger holds the slider before it is clear that it is not a scroll. */
+  const [held, setHeld] = useState<number | null>(null)
+  const shown = held ?? value
+  const text = formatNumber(shown, decimals)
   const defaultText = formatNumber(defaultValue, decimals)
   const position = (of: number) => Math.min(1, Math.max(0, (of - min) / (max - min)))
   const rootRef = useRef<HTMLDivElement>(null)
   const actualRef = useRef<HTMLSpanElement>(null)
-  const valueBeforeTouch = useRef(value)
+  const gestureRef = useRef<SliderGesture>(null)
+  gestureRef.current ??= createSliderGesture()
+  const output = { show: setHeld, send: onChange }
 
   useTicker(() => {
     const root = rootRef.current
@@ -69,7 +76,7 @@ export function Slider({
       ref={rootRef}
       className={styles.slider}
       data-disabled={disabled}
-      style={{ '--value': position(value), '--normal': position(defaultValue) } as CSSProperties}
+      style={{ '--value': position(shown), '--normal': position(defaultValue) } as CSSProperties}
     >
       <label htmlFor={id} className={styles.label}>
         {label}
@@ -87,17 +94,19 @@ export function Slider({
           min={min}
           max={max}
           step={step}
-          value={value}
+          value={shown}
           disabled={disabled}
           aria-valuetext={unit ? `${text} ${UNITS[unit].spoken}` : text}
           aria-describedby={`${id}-help`}
-          onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
-          // A finger that lands on the slider moves it at once. If the touch turns out to be a scroll, the
-          // browser cancels it, and the value goes back.
-          onPointerDown={() => {
-            valueBeforeTouch.current = value
+          onChange={(event) => gestureRef.current!.input(event.currentTarget.valueAsNumber, output)}
+          onPointerDown={({ pointerType, pointerId, clientX, clientY }) => {
+            if (pointerType !== 'mouse') gestureRef.current!.down(pointerId, clientX, clientY)
           }}
-          onPointerCancel={() => onChange(valueBeforeTouch.current)}
+          onPointerMove={({ pointerId, clientX, clientY }) =>
+            gestureRef.current!.move(pointerId, clientX, clientY, output)
+          }
+          onPointerUp={({ pointerId }) => gestureRef.current!.up(pointerId, output)}
+          onPointerCancel={({ pointerId }) => gestureRef.current!.cancel(pointerId, output)}
         />
       </div>
       <p id={`${id}-help`} className={styles.help}>

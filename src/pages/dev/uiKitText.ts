@@ -19,6 +19,7 @@ export const UI_KIT = {
   trends: 'Trend charts',
   run: 'Run the sample signal',
   fast: 'Ten times faster',
+  fastest: 'Sixty times faster',
   reset: 'Reset to normal operation',
   readouts: 'Readouts',
   rows: 'Rows',

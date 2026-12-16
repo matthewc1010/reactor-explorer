@@ -37,7 +37,7 @@ test('the SCRAM button says when the reactor has shut down', () => {
   expect(renderToString(<ScramButton active onScram={nothing} />)).toMatch(/Shut down/)
 })
 
-test.each(['normal', 'amber', 'red', 'scram'] as const)(
+test.each(['normal', 'unknown', 'amber', 'red', 'scram'] as const)(
   'the %s banner has its own icon',
   (level) => {
     const html = renderToString(<StatusBanner status={{ level, message: 'One sentence.' }} />)
@@ -45,3 +45,16 @@ test.each(['normal', 'amber', 'red', 'scram'] as const)(
     expect(html).toContain('One sentence.')
   },
 )
+
+test.each([
+  ['normal', 'polite'],
+  ['unknown', 'polite'],
+  ['amber', 'polite'],
+  ['red', 'assertive'],
+  ['scram', 'assertive'],
+] as const)('%s is announced in the %s way', (level, way) => {
+  const html = renderToString(<StatusBanner status={{ level, message: 'One sentence.' }} />)
+  const [polite, assertive] = html.split('aria-live="assertive"')
+  expect((way === 'polite' ? polite : assertive)!).toContain('One sentence.')
+  expect((way === 'polite' ? assertive : polite)!).not.toContain('One sentence.')
+})

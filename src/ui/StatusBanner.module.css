@@ -38,6 +38,12 @@
   color: var(--on-scram);
 }
 
+.banner[data-level='unknown'] {
+  --status: var(--text);
+
+  border-style: dashed;
+}
+
 .banner[data-level='scram'] {
   --status: var(--red);
 

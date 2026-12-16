@@ -1,5 +1,5 @@
 import type { EngineInputId, ReactorData, ReadoutId, ScramState } from '../../data/types'
-import { type Status, plantStatus } from '../../ui/status'
+import { type Status, trackPlantStatus } from '../../ui/status'
 
 /** How fast the sample inputs follow the sliders, per second, in engine units. */
 const RATES: Readonly<Partial<Record<EngineInputId, number>>> = {
@@ -12,6 +12,8 @@ const SCRAM_RATE = 0.4
 
 export interface SampleSignal {
   timeS(): number
+  /** Goes up by one at each reset. */
+  run(): number
   readout(id: ReadoutId): number | undefined
   /** Where an input really is, which lags the slider. */
   actual(id: EngineInputId): number | undefined
@@ -32,12 +34,14 @@ export interface SampleSignal {
 export function createSampleSignal({ physics, controls }: ReactorData): SampleSignal {
   type Inputs = Partial<Record<EngineInputId, number>>
   let timeS = 0
+  let run = 1
   let speed = 1
   let scram: ScramState | null = null
   let targets: Inputs = { ...physics.referenceInputs }
   let actual: Inputs = { ...physics.referenceInputs }
   const readouts: Partial<Record<ReadoutId, number>> = { thermalPowerFraction: 1 }
-  let status = plantStatus({ scram, readouts }, physics.limits, controls.limitMessages)
+  const trackStatus = trackPlantStatus(physics.limits, controls.limitMessages)
+  let status: Status
 
   function moveInputs(dtS: number) {
     for (const id of Object.keys(targets) as EngineInputId[]) {
@@ -75,14 +79,13 @@ export function createSampleSignal({ physics, controls }: ReactorData): SampleSi
     readouts.pressure = 15.5e6
     readouts.boilingMargin = 618 - readouts.coolantOutletTemperature
     // decayHeat is left out, to show a missing value.
-
-    const next = plantStatus({ scram, readouts }, physics.limits, controls.limitMessages)
-    if (next.level !== status.level || next.message !== status.message) status = next
+    status = trackStatus({ scram, readouts }, performance.now())
   }
 
   step(0)
   return {
     timeS: () => timeS,
+    run: () => run,
     readout: (id) => readouts[id],
     actual: (id) => actual[id],
     status: () => status,
@@ -97,6 +100,7 @@ export function createSampleSignal({ physics, controls }: ReactorData): SampleSi
     },
     reset: () => {
       timeS = 0
+      run++
       scram = null
       targets = { ...physics.referenceInputs }
       actual = { ...physics.referenceInputs }
