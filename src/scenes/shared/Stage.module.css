@@ -1,0 +1,97 @@
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/*
+ * One finger moving up or down scrolls the page. The camera library sets `touch-action: none` on its
+ * own element, so this must win over it.
+ */
+.stage div,
+.stage canvas {
+  touch-action: pan-y !important;
+}
+
+.hint {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  max-width: 80%;
+  padding: 8px 14px;
+  border: 1px solid rgb(150 190 230 / 22%);
+  border-radius: 8px;
+  background: rgb(8 14 24 / 82%);
+  color: #dbe7f3;
+  font-size: 14px;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 200ms ease;
+}
+
+.hint[data-shown='true'] {
+  opacity: 1;
+}
+
+/* A page that covers part of the canvas can move the buttons with these two variables. */
+.buttons {
+  position: absolute;
+  right: calc(16px + var(--stage-inset-right, 0px));
+  bottom: calc(16px + var(--stage-inset-bottom, 0px));
+  display: grid;
+  overflow: hidden;
+  border: 1px solid rgb(150 190 230 / 20%);
+  border-radius: 10px;
+  background: rgb(8 14 24 / 72%);
+}
+
+.buttons button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: #c6d6e6;
+  cursor: pointer;
+}
+
+.buttons button + button {
+  border-top: 1px solid rgb(150 190 230 / 14%);
+}
+
+.buttons button:hover {
+  background: rgb(120 170 220 / 16%);
+  color: #fff;
+}
+
+.buttons button:focus-visible {
+  outline: 2px solid #7cc4ff;
+  outline-offset: -3px;
+}
+
+.buttons svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+@media (pointer: coarse) {
+  .buttons button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint {
+    transition: none;
+  }
+}
