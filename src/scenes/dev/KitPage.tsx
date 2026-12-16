@@ -3,13 +3,29 @@ import { useSearchParams } from 'react-router'
 import { RenderStats, Stage, useReducedMotion, type Subject, type View } from '../shared'
 import { EXAMPLES, extent, type ExampleId, type KitExample } from './examples'
 import styles from './KitPage.module.css'
+import { LoopPipes, PipeRack, PumpAlone, TurbineAlone } from './KitMachines'
 import { KitParts, type PartId } from './KitParts'
+import { LOOP_EXAMPLE, LOOP_SUBJECT, PUMP_SUBJECT, RACK_SUBJECT, TURBINE_SUBJECT } from './machines'
 
-const PARTS: Record<PartId, string> = {
-  all: 'All parts together',
+/** Machines on their own, which do not depend on the example. They face the front. */
+const MACHINES = {
+  pipes: { name: 'Pipes with flow', subject: RACK_SUBJECT, Show: PipeRack },
+  pump: { name: 'Pump', subject: PUMP_SUBJECT, Show: PumpAlone },
+  turbine: { name: 'Turbine', subject: TURBINE_SUBJECT, Show: TurbineAlone },
+} as const
+type MachineId = keyof typeof MACHINES
+const isMachine = (id: string): id is MachineId => Object.hasOwn(MACHINES, id)
+
+type ShownId = PartId | MachineId | 'loop'
+const PARTS: Record<ShownId, string> = {
+  all: 'Whole reactor example',
   vessel: 'Vessel cutaway',
   fuel: 'Fuel assemblies',
   rods: 'Control rods',
+  pipes: MACHINES.pipes.name,
+  pump: MACHINES.pump.name,
+  turbine: MACHINES.turbine.name,
+  loop: 'Example loop',
 }
 
 const VIEWS = {
@@ -28,7 +44,9 @@ const oneOf = <T extends string>(
   otherwise: T,
 ): T => (value !== null && Object.hasOwn(options, value) ? (value as T) : otherwise)
 
-function subjectFor(example: KitExample, part: PartId): Subject {
+function subjectFor(example: KitExample, part: ShownId): Subject {
+  if (isMachine(part)) return MACHINES[part].subject
+  if (part === 'loop') return LOOP_SUBJECT
   const { low, high } = extent(example)
   const outer = (example.vessel.innerRadius + example.vessel.wall) * 2
   if (part === 'fuel') {
@@ -55,7 +73,7 @@ function subjectFor(example: KitExample, part: PartId): Subject {
 /** Shows each shared 3D part on its own, for checking. The address can set the first choices. */
 export function KitPage() {
   const [params] = useSearchParams()
-  const [part, setPart] = useState<PartId>(() => oneOf(PARTS, params.get('part'), 'all'))
+  const [part, setPart] = useState<ShownId>(() => oneOf(PARTS, params.get('part'), 'all'))
   const [exampleId, setExampleId] = useState<ExampleId>(() =>
     oneOf(EXAMPLES, params.get('example'), 'pressurised'),
   )
@@ -70,9 +88,13 @@ export function KitPage() {
   const power = useRef(start('power', 100))
   const temperature = useRef(start('temperature', 78))
   const withdrawal = useRef(start('rods', 70))
+  const flow = useRef(start('flow', 100))
+  const steam = useRef(start('steam', 100))
   const getPower = useCallback(() => power.current / 100, [])
   const getTemperature = useCallback(() => temperature.current / 100, [])
   const getWithdrawal = useCallback(() => withdrawal.current / 100, [])
+  const getFlow = useCallback(() => flow.current / 100, [])
+  const getSteam = useCallback(() => steam.current / 100, [])
 
   const stats = useRef<HTMLOutputElement>(null)
   const onSample = useCallback((drawCalls: number, triangles: number) => {
@@ -83,18 +105,21 @@ export function KitPage() {
     element.textContent = `${drawCalls} draw calls, ${triangles.toLocaleString('en')} triangles`
   }, [])
 
-  const example: KitExample = EXAMPLES[exampleId]
+  const example: KitExample = part === 'loop' ? LOOP_EXAMPLE : EXAMPLES[exampleId]
+  const facing = isMachine(part) ? 0 : example.cut.centre
+  const Machine = isMachine(part) ? MACHINES[part].Show : null
   const subject = useMemo(() => subjectFor(example, part), [example, part])
   const view = useMemo((): View => {
     const { azimuth, elevation, zoom } = VIEWS[viewId]
+    const isClose = viewId === 'close' && !isMachine(part)
     const aim = example.fuelY + example.fuel.height * 0.55 - subject.centre[1]
     return {
-      azimuth: example.cut.centre + azimuth,
+      azimuth: facing + azimuth,
       elevation,
-      zoom: viewId === 'close' && part === 'fuel' ? 2 : zoom,
-      offset: viewId === 'close' ? [0, aim, 0] : [0, 0, 0],
+      zoom: viewId === 'close' && part !== 'all' ? 2 : zoom,
+      offset: isClose ? [0, aim, 0] : [0, 0, 0],
     }
-  }, [viewId, example, part, subject])
+  }, [viewId, example, part, subject, facing])
 
   return (
     <div className={styles.page}>
@@ -103,19 +128,31 @@ export function KitPage() {
           label={`${PARTS[part]}: ${example.name}`}
           subject={subject}
           view={view}
-          facing={example.cut.centre}
+          facing={facing}
           lowGraphics={lowGraphics}
           reducedMotion={reducedMotion}
-          floorY={subject.centre[1] - subject.height / 2 - (example.vessel.skirt ? 0 : 0.25)}
+          floorY={
+            subject.centre[1] -
+            subject.height / 2 -
+            (example.vessel.skirt || part === 'turbine' ? 0 : 0.25)
+          }
         >
-          <KitParts
-            key={exampleId}
-            example={example}
-            part={part}
-            getPower={getPower}
-            getTemperature={getTemperature}
-            getWithdrawal={getWithdrawal}
-          />
+          {Machine && (
+            <Machine getFlow={getFlow} getSteam={getSteam} getTemperature={getTemperature} />
+          )}
+          {part === 'loop' && (
+            <LoopPipes getFlow={getFlow} getSteam={getSteam} getTemperature={getTemperature} />
+          )}
+          {!isMachine(part) && (
+            <KitParts
+              key={part === 'loop' ? 'loop' : exampleId}
+              example={example}
+              part={part === 'loop' ? 'all' : part}
+              getPower={getPower}
+              getTemperature={getTemperature}
+              getWithdrawal={getWithdrawal}
+            />
+          )}
           <RenderStats onSample={onSample} />
         </Stage>
       </div>
@@ -132,6 +169,8 @@ export function KitPage() {
         <Slider label="Power (%)" value={power} max={120} />
         <Slider label="Temperature (heat scale, %)" value={temperature} max={100} />
         <Slider label="Rods out (%)" value={withdrawal} max={100} />
+        <Slider label="Coolant flow (%)" value={flow} max={120} />
+        <Slider label="Steam to the turbine (%)" value={steam} max={120} />
         <label className={styles.check}>
           <input
             type="checkbox"

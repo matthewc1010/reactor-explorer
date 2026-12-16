@@ -1,7 +1,13 @@
 import { createContext, useContext } from 'react'
-import { Color, MeshStandardMaterial, type MeshStandardMaterialParameters } from 'three'
+import {
+  Color,
+  MeshStandardMaterial,
+  type Texture,
+  type MeshStandardMaterialParameters,
+} from 'three'
 import { patchMaterial, type Place } from './patchMaterial'
-import { createForgedTexture, createMachinedTexture } from './textures'
+import { createHeatRamp } from './heat'
+import { createFlowTexture, createForgedTexture, createMachinedTexture } from './textures'
 
 export type MetalName =
   /** Dark painted steel, for the outside of vessels and machines. */
@@ -21,6 +27,10 @@ export type MetalName =
  */
 export interface Palette {
   readonly material: Readonly<Record<MetalName, MeshStandardMaterial>>
+  /** The heat scale, for shaders. */
+  readonly heatRamp: Texture
+  /** Noise for moving coolant. */
+  readonly flowNoise: Texture
   create(name: MetalName, overrides?: MeshStandardMaterialParameters): MeshStandardMaterial
   dispose(): void
 }
@@ -28,6 +38,8 @@ export interface Palette {
 export function createPalette(): Palette {
   const forged = createForgedTexture()
   const machined = createMachinedTexture()
+  const heatRamp = createHeatRamp()
+  const flowNoise = createFlowTexture()
   const looks: Record<MetalName, MeshStandardMaterialParameters> = {
     shell: {
       color: new Color('#5a6675'),
@@ -77,10 +89,14 @@ export function createPalette(): Palette {
   }
   return {
     material,
+    heatRamp,
+    flowNoise,
     create,
     dispose() {
       forged.dispose()
       machined.dispose()
+      heatRamp.dispose()
+      flowNoise.dispose()
       for (const each of Object.values(material)) each.dispose()
     },
   }
