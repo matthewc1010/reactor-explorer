@@ -18,7 +18,7 @@ An interactive website that shows how different types of nuclear reactor work. E
 | `npm run format:check` | Check formatting |
 | `npm run typecheck` | TypeScript in strict mode |
 | `npm test` | Vitest, run once |
-| `npm run test:e2e` | Playwright against the production build. Set `E2E_PORT` when worktrees run at the same time. |
+| `npm run test:e2e` | Playwright against the production build. Set `E2E_PORT` when worktrees run at the same time, or `E2E_URL` to test a running site. |
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serve the production build |
 
