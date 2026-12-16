@@ -1,0 +1,54 @@
+import type { DisplayUnit, ReadoutDefinition } from '../data/types'
+import { toDisplay } from '../data/units'
+import { READOUTS } from './text'
+
+/** Slower than this, the power change is too small to see, and the digits would only flicker. */
+const STEADY_PERIOD_S = 10_000
+
+const MINUS = '−'
+
+/** A number with a fixed count of decimals and a true minus sign. Never shows "-0". */
+export function formatNumber(value: number, decimals: number): string {
+  const text = Math.abs(value).toFixed(decimals)
+  return value < 0 && Number(text) !== 0 ? MINUS + text : text
+}
+
+export interface FormattedReadout {
+  readonly text: string
+  /** False when the text is words, such as "Steady". */
+  readonly isNumber: boolean
+}
+
+/** Text for a readout. `value` is in engine units, and is undefined when the reactor does not have it. */
+export function formatReadout(
+  value: number | undefined,
+  { id, unit, decimals }: Pick<ReadoutDefinition, 'id' | 'unit' | 'decimals'>,
+): FormattedReadout {
+  if (value === undefined || Number.isNaN(value)) return { text: READOUTS.missing, isNumber: false }
+  if (id === 'period' && Math.abs(value) >= STEADY_PERIOD_S)
+    return { text: READOUTS.steady, isNumber: false }
+  if (!Number.isFinite(value)) return { text: READOUTS.missing, isNumber: false }
+
+  const text = formatNumber(toDisplay(value, unit), decimals)
+  // The sign of reactivity says which way power goes, so it always shows.
+  const plus = id === 'reactivity' && value > 0 && Number(text) !== 0 ? '+' : ''
+  return { text: plus + text, isNumber: true }
+}
+
+/** Decimals needed to show every position of a slider. */
+export function stepDecimals(step: number): number {
+  return String(step).split('.')[1]?.length ?? 0
+}
+
+/** The nearest slider position, in display units. Removes rounding errors from unit conversion. */
+export function snapToStep(value: number, min: number, step: number): number {
+  return Number((min + Math.round((value - min) / step) * step).toFixed(stepDecimals(step)))
+}
+
+/** An engine value as a slider position. */
+export function toSliderValue(
+  engineValue: number,
+  { unit, min, step }: { readonly unit: DisplayUnit; readonly min: number; readonly step: number },
+): number {
+  return snapToStep(toDisplay(engineValue, unit), min, step)
+}

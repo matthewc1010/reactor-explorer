@@ -1,0 +1,45 @@
+.banner {
+  --status: var(--text-soft);
+
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  /* Two lines of text, so a longer message does not push the page down. */
+  min-height: 4.25rem;
+  border: var(--hairline) solid var(--line-strong);
+  border-left: 3px solid var(--status);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  font-size: var(--text-sm);
+}
+
+.banner svg {
+  margin-top: 0.25em;
+  color: var(--status);
+}
+
+.level {
+  color: var(--status);
+  font-weight: 600;
+}
+
+.banner[data-level='amber'] {
+  --status: var(--amber);
+
+  border-color: var(--amber);
+}
+
+.banner[data-level='red'] {
+  --status: var(--on-scram);
+
+  border-color: var(--scram-strong);
+  background: var(--scram);
+  color: var(--on-scram);
+}
+
+.banner[data-level='scram'] {
+  --status: var(--red);
+
+  border-color: var(--red);
+}

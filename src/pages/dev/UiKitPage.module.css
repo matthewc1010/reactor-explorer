@@ -1,0 +1,198 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-7);
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: var(--space-6) var(--gutter) var(--space-7);
+}
+
+.intro {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.intro p,
+.note {
+  color: var(--text-soft);
+}
+
+.note {
+  font-size: var(--text-sm);
+}
+
+.sectionTitle {
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--hairline) solid var(--line-strong);
+}
+
+.sample {
+  margin-bottom: var(--space-4);
+  font-weight: 500;
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-5) var(--space-6);
+}
+
+.live {
+  display: grid;
+  gap: var(--space-6);
+}
+
+/* The transform keeps the fixed bottom sheet inside the frame. */
+.frame {
+  --sheet-height: 30rem;
+
+  position: relative;
+  height: 34rem;
+  margin-top: var(--space-2);
+  overflow: clip;
+  border: var(--hairline) solid var(--line);
+  background: var(--bg-deep);
+  transform: translateZ(0);
+}
+
+.panelBody {
+  display: grid;
+  gap: var(--space-5);
+  padding-top: var(--space-4);
+}
+
+.switches {
+  display: grid;
+  column-gap: var(--space-6);
+  margin: var(--space-2) 0 var(--space-4);
+}
+
+.trends {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.largeReadouts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  justify-items: start;
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.swatches li {
+  padding-left: var(--space-3);
+  border-left: var(--space-2) solid var(--accent);
+}
+
+.swatches .amber {
+  border-color: var(--amber);
+}
+
+.swatches .red {
+  border-color: var(--red);
+}
+
+.heatTitle {
+  margin-top: var(--space-5);
+}
+
+.heat {
+  display: flex;
+  height: var(--space-6);
+  margin-top: var(--space-3);
+}
+
+.heat span {
+  flex: 1;
+}
+
+.type {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.type2xl {
+  font-size: var(--text-2xl);
+  font-weight: 500;
+  line-height: var(--leading-tight);
+}
+
+.typeXl {
+  font-size: var(--text-xl);
+  font-weight: 500;
+}
+
+.typeLg {
+  font-size: var(--text-lg);
+  font-weight: 500;
+}
+
+.typeSm {
+  font-size: var(--text-sm);
+}
+
+.typeXs {
+  font-size: var(--text-xs);
+}
+
+.typeMono {
+  font-family: var(--font-mono);
+  font-size: var(--text-readout);
+}
+
+.behind {
+  position: relative;
+  display: grid;
+  align-items: center;
+  padding: var(--space-6) var(--space-5);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 40%, transparent)
+  );
+}
+
+.behind > p {
+  position: absolute;
+  right: 0;
+  left: 0;
+  font-size: var(--text-2xl);
+  line-height: 1.6;
+  text-align: center;
+}
+
+@media (min-width: 64rem) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .live {
+    grid-template-columns: var(--panel-width) minmax(0, 1fr);
+  }
+
+  .frame {
+    --stage-height: 46rem;
+
+    height: 46rem;
+  }
+
+  .switches,
+  .trends {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

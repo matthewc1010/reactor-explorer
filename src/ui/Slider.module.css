@@ -1,0 +1,154 @@
+.slider {
+  /* From 0 to 1. The centre of the thumb stops half a thumb short of each end. */
+  --value-x: calc(var(--thumb) / 2 + var(--value) * (100% - var(--thumb)));
+  --normal-x: calc(var(--thumb) / 2 + var(--normal) * (100% - var(--thumb)));
+
+  --actual-x: calc(var(--thumb) / 2 + var(--actual) * (100% - var(--thumb)));
+
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: baseline;
+  column-gap: var(--space-3);
+}
+
+.label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.value {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.actual {
+  color: var(--text-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.unit {
+  margin-left: 0.25em;
+  color: var(--text-soft);
+  font-size: var(--text-sm);
+}
+
+/* The input is as tall as a fingertip. The margins take back the space that it does not need. */
+.control {
+  position: relative;
+  grid-column: 1 / -1;
+  height: var(--touch);
+  margin: calc(-1 * var(--space-2)) 0;
+}
+
+/* The mark at the normal setting. */
+.control::before {
+  position: absolute;
+  top: calc(50% - 0.5rem);
+  left: var(--normal-x);
+  width: 1px;
+  height: 1rem;
+  background: var(--text-faint);
+  content: '';
+}
+
+/* Where the real thing is: a small arrow above the track, clear of the thumb. */
+.slider[data-moving] .control::after {
+  position: absolute;
+  top: 0.375rem;
+  left: calc(var(--actual-x) - 0.3125rem);
+  width: 0.625rem;
+  height: 0.4375rem;
+  background: var(--text);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  content: '';
+  pointer-events: none;
+}
+
+.input {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  /* A sideways drag moves the slider. An up or down drag scrolls the sheet. */
+  touch-action: pan-y;
+}
+
+.input:focus-visible {
+  outline: none;
+}
+
+.input::-webkit-slider-runnable-track {
+  height: 3px;
+  background: linear-gradient(var(--accent), var(--accent)) 0 / var(--value-x) 100% no-repeat
+    var(--line-strong);
+}
+
+.input::-moz-range-track {
+  height: 3px;
+  background: linear-gradient(var(--accent), var(--accent)) 0 / var(--value-x) 100% no-repeat
+    var(--line-strong);
+}
+
+.input::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((3px - var(--thumb)) / 2);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.input:hover::-webkit-slider-thumb,
+.input:active::-webkit-slider-thumb {
+  background: var(--accent);
+}
+
+.input:hover::-moz-range-thumb,
+.input:active::-moz-range-thumb {
+  background: var(--accent);
+}
+
+.input:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.input:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.help {
+  grid-column: 1 / -1;
+  color: var(--text-soft);
+  font-size: var(--text-xs);
+}
+
+.slider[data-disabled='true'] {
+  --accent: var(--text-faint);
+}
+
+.slider[data-disabled='true'] :is(.label, .value) {
+  color: var(--text-faint);
+}
+
+.slider[data-disabled='true'] .input {
+  cursor: not-allowed;
+}
