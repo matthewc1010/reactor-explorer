@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo } from 'react'
 import type { CoolantId } from '../../data/types'
+import { arrowPlaces, type Span } from './arrowPlaces'
 import { coolantLook, coolantPhase, type Phase } from './coolantLook'
 import {
   createBodyMaterial,
@@ -39,6 +40,8 @@ interface FlowProps extends FlowValues {
   readonly grain?: number
   /** Draws the coolant as a solid body too. Leave it out inside machines. */
   readonly body?: boolean
+  /** Parts of the path where arrows can be seen with reduced motion. The whole path by default. */
+  readonly arrowSpans?: readonly Span[]
   /** Number of particles at full graphics. Worked out from the size by default. */
   readonly count?: number
 }
@@ -54,6 +57,7 @@ export function Flow({
   grain,
   body = true,
   count,
+  arrowSpans,
   coolant,
   phase = coolantPhase(coolant),
   getFlow,
@@ -79,12 +83,27 @@ export function Flow({
       turns,
       look,
       phase,
-      count: reducedMotion
-        ? Math.max(1, Math.round(path.length / ((grain ?? largestRadius) * 4.5)))
-        : moving,
+      starts: reducedMotion
+        ? arrowPlaces(arrowSpans ?? [[0, path.length]], (grain ?? largestRadius) * 4.5).map(
+            (place) => place / path.length,
+          )
+        : Array.from({ length: moving }, (_, i) => (i + 0.5) / moving),
       kind: reducedMotion ? 'still' : 'moving',
     })
-  }, [state, path, towards, radius, turns, look, phase, grain, count, lowGraphics, reducedMotion])
+  }, [
+    state,
+    path,
+    towards,
+    radius,
+    turns,
+    look,
+    phase,
+    grain,
+    count,
+    arrowSpans,
+    lowGraphics,
+    reducedMotion,
+  ])
 
   const solid = useMemo(
     () =>

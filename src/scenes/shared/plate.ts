@@ -41,7 +41,7 @@ export function plateGeometry(
       index.push(c, c + 1, d, d, c + 1, d + 1)
     }
   }
-  // Edges join the two sides. They are thin, so they can share the normals of the sides.
+  // Flat edges join the two sides. They have their own corners, so that their normals stay exact.
   const rim: number[] = []
   for (let j = 0; j < stepsV; j++) rim.push(j)
   for (let i = 0; i < stepsU; i++) rim.push(i * row + stepsV)
@@ -49,7 +49,17 @@ export function plateGeometry(
   for (let i = stepsU; i > 0; i--) rim.push(i * row)
   rim.forEach((a, i) => {
     const b = rim[(i + 1) % rim.length]!
-    index.push(a, b, a + count, b, b + count, a + count)
+    const base = position.length / 3
+    const corners = [a, b, a + count, b + count]
+    p.fromArray(position, a * 3)
+    du.fromArray(position, b * 3).sub(p)
+    dv.fromArray(position, (a + count) * 3).sub(p)
+    n.crossVectors(du, dv).normalize()
+    for (const corner of corners) {
+      position.push(...position.slice(corner * 3, corner * 3 + 3))
+      normal.push(n.x, n.y, n.z)
+    }
+    index.push(base, base + 1, base + 2, base + 1, base + 3, base + 2)
   })
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute(position, 3))

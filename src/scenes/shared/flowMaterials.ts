@@ -191,7 +191,8 @@ interface ParticleOptions {
   readonly turns: number
   readonly look: CoolantLook
   readonly phase: Phase
-  readonly count: number
+  /** Where each particle starts, as a share of the path. */
+  readonly starts: readonly number[]
   /**
    * `moving` is a stream of small particles. `still` is a row of arrows that do not move: they grow with
    * the flow and vanish without it, for visitors who asked for less motion.
@@ -212,7 +213,9 @@ function arrowGeometry(): BufferGeometry {
  * the whole stream.
  */
 export function createParticles({ uniforms }: FlowState, options: ParticleOptions) {
-  const { path, towards, radiusAt, largestRadius, grain, turns, look, phase, count, kind } = options
+  const { path, towards, radiusAt, largestRadius, grain, turns, look, phase, starts, kind } =
+    options
+  const count = starts.length
   const still = kind === 'still'
   const shape = still ? arrowGeometry() : new OctahedronGeometry(1, 0)
   const geometry = new InstancedBufferGeometry()
@@ -226,10 +229,7 @@ export function createParticles({ uniforms }: FlowState, options: ParticleOption
     const a = (i * 0.618034) % 1
     const b = (i * 0.754878) % 1
     const c = (i * 0.569841) % 1
-    seeds.set(
-      still ? [(i + 0.5) / count, 0, 0, 0.5] : [(i + 0.5) / count, Math.sqrt(a), b, c],
-      i * 4,
-    )
+    seeds.set(still ? [starts[i]!, 0, 0, 0.5] : [starts[i]!, Math.sqrt(a), b, c], i * 4)
   }
   geometry.setAttribute('aSeed', new InstancedBufferAttribute(seeds, 4))
   geometry.boundingSphere = boundsOf(path, largestRadius)
@@ -289,9 +289,10 @@ export function createParticles({ uniforms }: FlowState, options: ParticleOption
         #else
           float long_ = scale * uSize * (1.0 + uStretch * min(uRate, 1.2));
         #endif
-        vec3 local = facing * position.x * scale * uSize + side * position.z * scale * uSize
+        // Minus side, or the shape would be a mirror image and turn inside out.
+        vec3 local = facing * position.x * scale * uSize - side * position.z * scale * uSize
           + direction * position.y * long_;
-        vec3 n = normalize(facing * normal.x + side * normal.z + direction * normal.y * 0.3);
+        vec3 n = normalize(facing * normal.x - side * normal.z + direction * normal.y * 0.3);
         vShare = share;
         vLit = 0.65 + 0.35 * dot(normalize(normalMatrix * n), normalize(vec3(-0.4, 0.7, 0.6)));
         gl_Position = projectionMatrix * modelViewMatrix * vec4(centre + local, 1.0);

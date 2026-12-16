@@ -1,5 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo } from 'react'
+import type { Span } from './arrowPlaces'
 import { Flow, type FlowValues } from './Flow'
 import { createMachineMaterial } from './machineMaterial'
 import { useStage } from './palette'
@@ -40,6 +41,10 @@ export function Pipe({
     () => pipeGeometry({ path, radius, wall, towards, openings, flanges }, lowGraphics ? 18 : 28),
     [path, radius, wall, towards, openings, flanges, lowGraphics],
   )
+  const arrowSpans = useMemo(
+    () => openings.map(({ from = 0, to = path.length }): Span => [from, to]),
+    [openings, path],
+  )
   const steel = useMemo(() => createMachineMaterial(palette), [palette])
   useDispose(geometry, steel)
   const { getInletTemperature, getOutletTemperature = getInletTemperature } = flow
@@ -49,7 +54,13 @@ export function Pipe({
     <>
       <mesh geometry={geometry} material={steel.material} castShadow receiveShadow />
       {openings.length > 0 && (
-        <Flow {...flow} path={path} towards={towards} radius={radius * 0.94} />
+        <Flow
+          {...flow}
+          path={path}
+          towards={towards}
+          radius={radius * 0.94}
+          arrowSpans={arrowSpans}
+        />
       )}
     </>
   )

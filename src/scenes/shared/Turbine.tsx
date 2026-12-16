@@ -47,7 +47,9 @@ export function Turbine({ spec, cut = TURBINE_CUT, ...flow }: TurbineProps) {
   const fixedPlaces = useMemo(() => bladePlaces(spec, 'fixed', cut), [spec, cut])
   const steel = useMemo(() => {
     const { inlet, outlet } = turbineBores(spec)
-    return createMachineMaterial(palette, { bores: [inlet, outlet], height: spec.length })
+    // A little smaller than the pipes, so that the holes do not reach the pipe walls.
+    const bores = [inlet, outlet].map((bore) => ({ ...bore, radius: bore.radius * 0.98 }))
+    return createMachineMaterial(palette, { bores, height: spec.length })
   }, [palette, spec])
   const bladeSteel = useMemo(
     () => createMachineMaterial(palette, { height: spec.length }),
