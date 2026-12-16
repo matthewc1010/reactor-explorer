@@ -5,13 +5,13 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 1 (Foundation)
-- **Step:** 1.3 (Reactor data schema), which section 12.6 puts before 1.1
+- **Step:** 1.1 (Routing and layout). 1.4 and 1.8 run at the same time (section 12.6).
 - **Sub-item:** none
 - **Next gate:** Gate 1 after step 1.9
 
 ## Overall progress
 
-**6 of 49 steps done (12%)**
+**7 of 49 steps done (14%)**
 
 Counted from this file. A step counts when its box is ticked. Sub-items and gates do not count as steps.
 
@@ -98,7 +98,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - `/dev/ui` shows every component in every state
     - Text contrast is at least 4.5 to 1, and `prefers-reduced-motion` is respected
   - Checks: code-reviewer, visual-reviewer: not started
-- [ ] **1.3** Reactor data schema (TypeScript types) and a stub PWR data file.
+- [x] **1.3** Reactor data schema (TypeScript types) and a stub PWR data file.
   - Criteria:
     - `src/data/types.ts` covers metadata, physics parameters, controls, readouts, limits and content, with no `any` and no React or three.js import
     - The types can describe every control, readout and feedback in sections 6 and 7 for all reactor types, or the gap is listed as a later shared feature
@@ -107,7 +107,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - The catalogue lists all 13 pages and 14 reactors in four families
     - The stub PWR has all five controls from section 6 and passes the validator
     - The validator has tests that show it catches bad data, including control defaults that do not match the physics reference point
-  - Checks: code-reviewer: not started
+  - Checks: code-reviewer: PASS after fix round 1 ([report](reviews/1.3-code-reviewer.md))
 - [ ] **1.4** Physics: point kinetics with six delayed groups and a stable integrator, with tests.
   - Criteria:
     - `src/physics/kinetics.ts` exports `createKinetics(params)` and `stepKinetics(state, params, reactivityPcm, dtS)`
@@ -131,7 +131,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - `src/physics/engine.ts` exports `createEngine(physics)`, which returns a `ReactorEngine` as typed in `src/data/types.ts`
     - The stub PWR holds 100% power for 10 simulated minutes with drift under 1%
     - At steady state, heat made equals heat removed within 0.1%, and power = mass flow x specific heat x temperature rise
-    - A SCRAM takes fission power under 10% within 5 seconds. Total heat falls more slowly, because decay heat follows the Way-Wigner curve
+    - A SCRAM takes fission power under 10% within 5 seconds and total heat under 10% within 10 seconds. Decay heat then follows the Way-Wigner curve
     - Inlet temperature, load and natural circulation follow the heat path rules written above `ThermalParams` in `src/data/types.ts`
     - Withdrawing rods raises power, and Doppler feedback settles it
     - Efficiency rises with outlet temperature, stays below the Carnot limit and respects its cap
@@ -468,7 +468,12 @@ The data types leave room for these. Each is a separate task, built and tested b
 
 ## Minor issues for the phase review
 
-None open.
+From the 1.3 review:
+
+- The validator still accepts decay constants in the wrong order, a cold end that is too hot, positive boron worth, and temperatures in °C when there is no inlet control. Fix before 2.1.
+- The PWR inlet slider trips the reactor below about 283 °C with the stub values. Check the range in 2.5.
+- State the heat sink rule for the BWR before 3.1. With a sink near 310 K, recirculation flow cannot raise power much.
+- State the cold temperature of the PHWR moderator circuit before 3.2, and what a failed heat pipe changes before 5.3.
 
 ## Change log
 
@@ -477,3 +482,5 @@ None open.
 | 2026-12-16 | CI checks (format, lint, type check, tests, build) move from step 1.9 to step 0.5. `main` is pushed after each merged step so that CI can run. Step 1.9 keeps the GitHub Pages deployment. | Yes, by the owner on 2026-12-16 |
 | 2026-12-16 | Playwright is added at the start of Phase 1, before step 1.1, with type checking for `tests/e2e/`. The visual-reviewer needs it from 1.1. It is setup work, so the step count stays at 49. | Yes, by the owner on 2026-12-16 |
 | 2026-12-16 | `src/main.tsx`, `index.html` and `public/` belong to the orchestrator. Recorded in `CLAUDE.md`. | Yes, by the owner on 2026-12-16 |
+| 2026-12-16 | Step 1.6 criterion made exact: fission power under 10% within 5 seconds of a SCRAM, total heat within 10 seconds. The spec says "power to under 10% within a few seconds". | Told the owner on 2026-12-16, no reply yet |
+| 2026-12-16 | Added the "Later shared features" list. It names work that section 12.6 already asks for and adds no steps. | Told the owner on 2026-12-16, no reply yet |

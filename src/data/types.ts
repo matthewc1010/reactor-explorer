@@ -108,6 +108,14 @@ export interface FeedbackParams {
  *   sink by (input - reference), and the real inlet follows. `feedwaterTemperatureK` does the same.
  *   The readout shows the real inlet.
  * - Heat transfer from solid fuel to coolant rises with flow to the power 0.8.
+ * - A moderator with its `own-circuit` takes its share of the heat away separately, so the loop
+ *   removes the rest: rated power x (1 - moderator heat fraction) at the reference point.
+ *
+ * Decay heat, as a fraction of rated power:
+ * - d = 0.0622 x (1 - (1 + T)^-0.2), where T is `operatingTimeS`. This is Way-Wigner at t = 1 s.
+ * - Before a SCRAM, decay heat moves towards d x fission rate with a time constant of 100 s.
+ * - After a SCRAM, it is its value at the SCRAM x (t^-0.2 - (t + T)^-0.2) / (1 - (1 + T)^-0.2), where t
+ *   is the time since the SCRAM started. For t below 1 s, use t = 1 s.
  */
 export interface ThermalParams {
   /** Heat made in one reactor at the reference point, including decay heat, W. */
@@ -168,7 +176,8 @@ export interface CoolantLoopParams {
 /**
  * Natural circulation balances buoyancy with friction:
  * flow^3 = power x (density difference x g x height) / (pressure loss at rated flow),
- * with flow and power as fractions of rated.
+ * with flow and power as fractions of rated. Power here is total heat, including decay heat. In a
+ * pumped loop, core flow is the larger of the pump flow and the natural circulation flow.
  */
 interface BuoyancyParams {
   /** Height from the core centre up to the heat sink centre, m. */
