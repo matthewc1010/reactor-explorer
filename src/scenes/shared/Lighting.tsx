@@ -50,7 +50,7 @@ export function Lighting({ subject, facing }: LightingProps) {
           shadow-normalBias={0.03}
           shadow-radius={5}
         />
-        <directionalLight position={[size, size * 0.7, -size]} color="#b4cdf0" intensity={2.4} />
+        <directionalLight position={[size, size * 0.7, -size]} color="#b4cdf0" intensity={2.1} />
         <directionalLight
           position={[-size, size * 0.1, -size * 0.8]}
           color="#8aa9d8"

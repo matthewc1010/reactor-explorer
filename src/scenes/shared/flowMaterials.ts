@@ -128,11 +128,11 @@ export function createBodyMaterial({ uniforms }: FlowState, look: CoolantLook, p
           return texture2D(uHeatRamp, vec2(clamp(heat, 0.004, 0.996), 0.5)).rgb;
         }`,
       fragmentStart: /* glsl */ `
-        float slow = texture2D(uFlowNoise, vec2(vFlow.x * 2.0, (vFlow.y - uBodyTravel) * 0.35)).g;
-        float fast = texture2D(uFlowNoise, vec2(vFlow.x * 3.0 + 0.37, (vFlow.y - uBodyTravel * 1.5) * 0.6)).g;
+        float slow = texture2D(uFlowNoise, vec2(vFlow.x * 3.0, (vFlow.y - uBodyTravel) * 0.25)).g;
+        float fast = texture2D(uFlowNoise, vec2(vFlow.x * 5.0 + 0.37, (vFlow.y - uBodyTravel * 1.5) * 0.4)).g;
         float moving = smoothstep(0.0, 0.25, uRate);
         streak = smoothstep(0.25, 0.8, slow);
-        line = smoothstep(0.58, 0.68, slow * 0.5 + fast * 0.5) * mix(0.25, 1.0, moving);
+        line = smoothstep(0.54, 0.70, slow * 0.45 + fast * 0.55) * mix(0.25, 1.0, moving);
         // The same noise squeezed along the pipe, so that it makes round puffs instead of streaks.
         float puff = texture2D(uFlowNoise, vec2(vFlow.x * 2.0 + 0.21, (vFlow.y - uBodyTravel) * 1.4)).g;
         float puffs = texture2D(uFlowNoise, vec2(vFlow.x * 3.0, (vFlow.y - uBodyTravel * 1.5) * 2.2)).g;
@@ -236,7 +236,7 @@ export function createParticles({ uniforms }: FlowState, options: ParticleOption
   shape.dispose()
 
   const pathTexture = createPathTexture(path, towards, radiusAt)
-  const size = grain * (still ? 0.9 : look.size)
+  const size = grain * (still ? 1.15 : look.size)
   const material = new ShaderMaterial({
     uniforms: {
       ...uniforms,
@@ -284,7 +284,8 @@ export function createParticles({ uniforms }: FlowState, options: ParticleOption
         vec3 centre = place.xyz + (facing * cos(angle) + side * sin(angle)) * out_;
         #ifdef STILL
           float long_ = scale * uSize * 1.5;
-          centre += facing * place.w * 0.45;
+          // On the surface, because some coolants hide what is inside them.
+          centre += facing * place.w;
         #else
           float long_ = scale * uSize * (1.0 + uStretch * min(uRate, 1.2));
         #endif
@@ -307,7 +308,7 @@ export function createParticles({ uniforms }: FlowState, options: ParticleOption
         float heat = clamp(mix(uHeatIn, uHeatOut, vShare), 0.004, 0.996);
         vec3 colour = mix(uColour, texture2D(uHeatRamp, vec2(heat, 0.5)).rgb, HEAT_SHARE);
         #ifdef STILL
-          colour = mix(colour, vec3(1.0), 0.45) * 1.1;
+          colour = ARROW_COLOUR;
         #else
           colour = mix(colour, vec3(1.0), 0.18) * mix(0.55, 1.25, min(uRate, 1.0));
         #endif
@@ -318,6 +319,9 @@ export function createParticles({ uniforms }: FlowState, options: ParticleOption
   })
   // Gas keeps its pale colour. Liquids show more of the temperature.
   material.defines.HEAT_SHARE = phase === 'liquid' ? '0.55' : '0.2'
+  // Light arrows on clear liquids, and dark ones on gas, steam and shiny metal.
+  material.defines.ARROW_COLOUR =
+    phase === 'liquid' && look.cover < 0.9 ? 'vec3(0.85)' : 'vec3(0.02, 0.06, 0.13)'
   return {
     geometry,
     material,

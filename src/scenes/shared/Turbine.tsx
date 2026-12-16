@@ -34,7 +34,7 @@ const FACING: Point3 = [0, 0, 1]
  * steam. `getFlow` is the steam or gas flow. The shaft is heavy, so it takes time to follow.
  */
 export function Turbine({ spec, cut = TURBINE_CUT, ...flow }: TurbineProps) {
-  const { palette, lowGraphics } = useStage()
+  const { palette, lowGraphics, reducedMotion } = useStage()
   const { getFlow, getInletTemperature, getOutletTemperature = getInletTemperature } = flow
   const casing = useMemo(
     () => turbineCasing(spec, cut, lowGraphics ? 48 : 72),
@@ -70,16 +70,19 @@ export function Turbine({ spec, cut = TURBINE_CUT, ...flow }: TurbineProps) {
         <mesh geometry={rotor} material={bladeSteel.material} castShadow receiveShadow />
         <Blades geometry={turning} material={bladeSteel.material} places={turningPlaces} />
       </Spinner>
-      <Flow
-        {...flow}
-        path={path}
-        radius={radius}
-        towards={FACING}
-        turns={0.35}
-        grain={spec.inletPipe * 1.7}
-        body={false}
-        count={300}
-      />
+      {/* With reduced motion, the arrows around the shaft show that steam is coming through. */}
+      {!reducedMotion && (
+        <Flow
+          {...flow}
+          path={path}
+          radius={radius}
+          towards={FACING}
+          turns={0.35}
+          grain={spec.inletPipe * 1.7}
+          body={false}
+          count={300}
+        />
+      )}
     </group>
   )
 }

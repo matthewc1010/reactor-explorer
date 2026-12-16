@@ -283,10 +283,11 @@ export function turbineFlow(spec: TurbineSpec): {
   }
 }
 
+/** Around the shaft behind the last stage, where the open casing shows it best. */
 export function turbineArrows(spec: TurbineSpec) {
   return {
-    y: spec.length + turbineShaftReach(spec) * 0.72,
-    radius: shaftRadius(spec) * 1.9,
-    height: spec.inletRadius * 0.4,
+    y: (shape(spec).hoodStart + spec.length) / 2,
+    radius: shaftRadius(spec) * 1.5,
+    height: spec.inletRadius * 0.62,
   }
 }
