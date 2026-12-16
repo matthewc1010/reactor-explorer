@@ -4,10 +4,10 @@ The single source of truth for this project. Only the orchestrator edits this fi
 
 ## Current position
 
-- **Phase:** 0 (Setup and planning)
-- **Step:** Gate 0 (waiting for go)
+- **Phase:** 1 (Foundation)
+- **Step:** 1.3 (Reactor data schema), which section 12.6 puts before 1.1
 - **Sub-item:** none
-- **Next gate:** Gate 0, reached
+- **Next gate:** Gate 1 after step 1.9
 
 ## Overall progress
 
@@ -71,7 +71,8 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
     - CI is green on the latest `main` commit
   - Checks: gate-auditor: PASS ([report](reviews/gate-0-gate-auditor.md))
 
-- [ ] **Gate 0** Show me the plan, `CLAUDE.md` and `ROADMAP.md`. Wait for "go".
+- [x] **Gate 0** Show me the plan, `CLAUDE.md` and `ROADMAP.md`. Wait for "go".
+  - The owner replied "go" on 2026-12-16
   - Checks: gate-auditor: PASS ([report](reviews/gate-0-gate-auditor.md))
 
 ## Phase 1: Foundation
@@ -79,31 +80,88 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
 Setup before 1.1 (approved, see the change log): the orchestrator adds Playwright and type checking for `tests/e2e/`. Not started.
 
 - [ ] **1.1** Routing, layout shell, top bar and reactor selector (with placeholder entries).
-  - Criteria: to be written before the step starts
+  - Criteria:
+    - All routes in `src/app/routes.tsx` work, and an unknown address shows a helpful "not found" page
+    - The selector lists all 13 reactors grouped into the four families, is visible on every page, marks the current one and works with the keyboard
+    - The top bar has the project name (links home), the comparison page and the GitHub repo
+    - Desktop (1440 x 900): the canvas area takes most of the screen, controls are on the right and the explainer is below
+    - Phone (390 x 844): canvas on top, controls in a bottom sheet, explainer below, with no sideways scrolling
+    - A deep link such as `#/reactor/pwr` still works after a reload of the production build
   - Checks: code-reviewer, visual-reviewer: not started
 - [ ] **1.2** Design system: colours, type, glass panels, slider, readout and chart components.
-  - Criteria: to be written before the step starts
+  - Criteria:
+    - Colours, type, spacing and radius come from one set of tokens. Coolant colours and the heat scale come from `src/data/theme.ts`, which the 3D scenes also use
+    - The slider works by mouse, touch and keyboard, and shows its label, value, unit and help text. Screen readers get the value with its unit
+    - Readouts have normal, amber and red states that do not rely on colour alone
+    - The trend chart shows the last 60 seconds and updates without re-rendering the page
+    - Glass panel, button, toggle, SCRAM button and status banner exist
+    - `/dev/ui` shows every component in every state
+    - Text contrast is at least 4.5 to 1, and `prefers-reduced-motion` is respected
   - Checks: code-reviewer, visual-reviewer: not started
 - [ ] **1.3** Reactor data schema (TypeScript types) and a stub PWR data file.
-  - Criteria: to be written before the step starts
+  - Criteria:
+    - `src/data/types.ts` covers metadata, physics parameters, controls, readouts, limits and content, with no `any` and no React or three.js import
+    - The types can describe every control, readout and feedback in sections 6 and 7 for all reactor types, or the gap is listed as a later shared feature
+    - A fact with a number cannot be written without a source or an "approximate" flag: it fails the type check
+    - The engine's inputs, snapshot and public functions are typed, so the UI, physics and 3D tracks can start without waiting for each other
+    - The catalogue lists all 13 pages and 14 reactors in four families
+    - The stub PWR has all five controls from section 6 and passes the validator
+    - The validator has tests that show it catches bad data, including control defaults that do not match the physics reference point
   - Checks: code-reviewer: not started
 - [ ] **1.4** Physics: point kinetics with six delayed groups and a stable integrator, with tests.
-  - Criteria: to be written before the step starts
+  - Criteria:
+    - `src/physics/kinetics.ts` exports `createKinetics(params)` and `stepKinetics(state, params, reactivityPcm, dtS)`
+    - At zero reactivity, power drifts less than 0.0001% in 10 simulated minutes
+    - A step of +100 pcm gives the prompt jump within 2% of beta / (beta - rho), and the long-term period within 2% of the inhour equation
+    - It is stable for prompt generation times from 1e-7 s to 1e-3 s at the engine's fixed timestep
+    - Above prompt critical, power stays finite and positive and rises
+    - Halving the timestep changes the result of a standard transient by less than 1%
   - Checks: physics-verifier: not started
 - [ ] **1.5** Physics: reactivity and feedback models (rods, boron, Doppler, moderator, void), with tests.
-  - Criteria: to be written before the step starts
+  - Criteria:
+    - `src/physics/reactivity.ts` exports `rodWorthPcm(withdrawal, rods)` and `reactivityPcm(...)`, which returns each part and the total
+    - Rod worth is an S-shaped curve: zero when fully in, full worth when fully out, always rising, steepest in the middle
+    - Total reactivity is exactly zero at the reference point
+    - Boron worth is linear. More boron gives less reactivity
+    - Fuel temperature feedback is negative. Coolant, moderator and void feedback follow the sign in the reactor's data
+    - A SCRAM inserts the full shutdown worth within the drop time
   - Checks: physics-verifier: not started
 - [ ] **1.6** Physics: lumped thermal model, decay heat and power conversion, with tests.
-  - Criteria: to be written before the step starts
+  - Criteria:
+    - `src/physics/engine.ts` exports `createEngine(physics)`, which returns a `ReactorEngine` as typed in `src/data/types.ts`
+    - The stub PWR holds 100% power for 10 simulated minutes with drift under 1%
+    - At steady state, heat made equals heat removed within 0.1%, and power = mass flow x specific heat x temperature rise
+    - A SCRAM takes power under 10% within a few seconds, then decay heat follows the Way-Wigner curve
+    - Withdrawing rods raises power, and Doppler feedback settles it
+    - Efficiency rises with outlet temperature, stays below the Carnot limit and respects its cap
+    - Every PWR control moves power and temperatures in the right direction, with no NaN at any slider limit
   - Checks: physics-verifier: not started
 - [ ] **1.7** Simulation loop on a fixed timestep (Web Worker if needed), wired to the Zustand store.
-  - Criteria: to be written before the step starts
+  - Criteria:
+    - The engine runs on a fixed timestep that does not depend on the frame rate
+    - Pause, 1x, 10x and 60x advance simulated time at the right rate, and returning to a hidden tab does not cause a jump
+    - Sliders change the engine inputs. SCRAM and reset work
+    - Crossing a hard limit triggers an automatic SCRAM and records the cause
+    - Changing reactor starts a clean simulation and leaves no old loop running
+    - Time per frame is measured at 60x, and the Web Worker decision is recorded with that number
   - Checks: physics-verifier, code-reviewer: not started
 - [ ] **1.8** Shared 3D kit: vessel cutaway, pipes with flow, pump, turbine, rods, labels, camera controls, bloom, low graphics toggle.
-  - Criteria: to be written before the step starts
+  - Criteria:
+    - `/dev/kit` shows each part on its own: vessel cutaway, pipe with flow, pump, turbine, rods, labels, camera controls and bloom
+    - Parts take their live values through getter props, so they do not depend on the store
+    - Flow speed follows flow rate, colour follows temperature, the turbine spins with steam flow and rods follow their position
+    - Hover shows a label and a one-line explanation. Click focuses the camera
+    - The low graphics toggle turns off bloom and lowers particle counts. Reduced motion is respected
+    - No objects are created per frame, and repeated parts are instanced
+    - A render budget (draw calls and triangles) is set and recorded
+    - It looks like a polished product in the desktop and phone screenshots
   - Checks: visual-reviewer: not started
 - [ ] **1.9** CI workflow and GitHub Pages deployment, with a placeholder page live.
-  - Criteria: to be written before the step starts
+  - Criteria:
+    - A push to `main` deploys to GitHub Pages only after every check passes
+    - The live site loads with no failed requests or console errors
+    - A deep link works on the live site after a reload
+    - Pull requests and other branches run the checks but do not deploy
   - Checks: gate-auditor: not started
 
 - [ ] **Gate 1** Live link, test results, short demo of the shared 3D parts. Wait for "go".
