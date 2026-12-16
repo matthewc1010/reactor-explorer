@@ -34,6 +34,7 @@ export default defineConfig([
                 'three',
                 'three/*',
                 '@react-three/*',
+                'postprocessing',
               ],
               message: 'The physics engine must stay pure TypeScript.',
             },

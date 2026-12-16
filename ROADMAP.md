@@ -5,13 +5,13 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 0 (Setup and planning)
-- **Step:** 0.5 (Scaffold), built and waiting for the Gate 0 audit. 0.6 is also built.
+- **Step:** Gate 0 (waiting for go)
 - **Sub-item:** none
-- **Next gate:** Gate 0 after step 0.6
+- **Next gate:** Gate 0, reached
 
 ## Overall progress
 
-**4 of 49 steps done (8%)**
+**6 of 49 steps done (12%)**
 
 Counted from this file. A step counts when its box is ticked. Sub-items and gates do not count as steps.
 
@@ -56,23 +56,23 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
     - No agent has a tool that starts other agents
     - `/roadmap` reads `ROADMAP.md`, counts steps from the file and prints the status block
   - Checks: code-reviewer: PASS ([report](reviews/0.4-code-reviewer.md))
-- [ ] **0.5** Scaffold Vite + React + TypeScript, ESLint, Prettier, Vitest. First commit.
+- [x] **0.5** Scaffold Vite + React + TypeScript, ESLint, Prettier, Vitest. First commit.
   - Criteria:
     - `npm ci` then `npm run check` passes from a clean clone
     - Every library in section 3 is installed
     - TypeScript strict mode is on
     - The page loads in headless Chromium with no console errors
     - A GitHub Actions workflow runs format check, lint, type check, tests and build on every push
-  - Checks: gate-auditor: not started
-- [ ] **0.6** Create the public GitHub repo with `gh` and push.
+  - Checks: gate-auditor: PASS ([report](reviews/gate-0-gate-auditor.md))
+- [x] **0.6** Create the public GitHub repo with `gh` and push.
   - Criteria:
     - The public repo `reactor-explorer` exists on GitHub
     - `main` is pushed
     - CI is green on the latest `main` commit
-  - Checks: gate-auditor: not started
+  - Checks: gate-auditor: PASS ([report](reviews/gate-0-gate-auditor.md))
 
 - [ ] **Gate 0** Show me the plan, `CLAUDE.md` and `ROADMAP.md`. Wait for "go".
-  - Checks: gate-auditor: not started
+  - Checks: gate-auditor: PASS ([report](reviews/gate-0-gate-auditor.md))
 
 ## Phase 1: Foundation
 
@@ -197,6 +197,7 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
     - Check: fact-checker: not started
   - [ ] f. Review: check it in the browser at desktop and phone sizes, check fps, take a screenshot.
     - Check: visual-reviewer, code-reviewer (full pass): not started
+  - Extra check: physics-verifier and fact-checker: the positive void coefficient lesson is accurate and factual: not started
   - Criteria: to be written before the step starts
 - [ ] **3.5** Phase review: consistency check against the PWR page.
   - Criteria: to be written before the step starts
@@ -220,6 +221,7 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
     - Check: fact-checker: not started
   - [ ] f. Review: check it in the browser at desktop and phone sizes, check fps, take a screenshot.
     - Check: visual-reviewer, code-reviewer (full pass): not started
+  - Extra check: physics-verifier: a test for the loss of flow demo: not started
   - Criteria: to be written before the step starts
 - [ ] **4.2** LFR, including the lead freezing warning band (a to f).
   - [ ] a. Physics parameters in the data file, and its steady state test passes.
@@ -248,6 +250,7 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
     - Check: fact-checker: not started
   - [ ] f. Review: check it in the browser at desktop and phone sizes, check fps, take a screenshot.
     - Check: visual-reviewer, code-reviewer (full pass): not started
+  - Extra check: physics-verifier: a test for the freeze plug demo: not started
   - Criteria: to be written before the step starts
 - [ ] **4.4** HTGR pebble bed, including the loss of cooling demo (a to f).
   - [ ] a. Physics parameters in the data file, and its steady state test passes.
@@ -262,6 +265,7 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
     - Check: fact-checker: not started
   - [ ] f. Review: check it in the browser at desktop and phone sizes, check fps, take a screenshot.
     - Check: visual-reviewer, code-reviewer (full pass): not started
+  - Extra check: physics-verifier: a test for the loss of cooling demo: not started
   - Criteria: to be written before the step starts
 - [ ] **4.5** Phase review.
   - Criteria: to be written before the step starts
@@ -299,6 +303,7 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
     - Check: fact-checker: not started
   - [ ] f. Review: check it in the browser at desktop and phone sizes, check fps, take a screenshot.
     - Check: visual-reviewer, code-reviewer (full pass): not started
+  - Extra check: physics-verifier: a test for the isolation condenser demo: not started
   - Criteria: to be written before the step starts
 - [ ] **5.3** Heat-pipe microreactor with control drums and heat pipe failures (a to f).
   - [ ] a. Physics parameters in the data file, and its steady state test passes.
@@ -385,6 +390,7 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
 ## Minor issues for the phase review
 
 - `src/main.tsx`, `index.html` and `public/` have no named owner (0.4 code review, issue 7). Proposed owner: the orchestrator. Waiting for the owner's decision at Gate 0.
+- Playwright is not installed and `tests/e2e/` is not type checked (Gate 0 audit, issues 1 and 2). Proposed: the orchestrator adds both at the start of Phase 1, before 1.1. Waiting for the owner's decision at Gate 0.
 
 ## Change log
 

@@ -2,7 +2,7 @@
 
 ## Context
 
-We are building **Reactor Explorer**, a public portfolio website with 13 interactive nuclear reactor pages. Each has a live 3D cutaway, a real-time physics model, controls and an explainer. The folder holds only the spec today. Phase 0 creates the project rules, the tracker, the agent team, the scaffold and the GitHub repo, then stops at Gate 0.
+We are building **Reactor Explorer**, a public portfolio website with 13 interactive nuclear reactor pages. Each has a live 3D cutaway, a real-time physics model, controls and an explainer. When this plan was written, the folder held only the spec. Phase 0 creates the project rules, the tracker, the agent team, the scaffold and the GitHub repo, then stops at Gate 0.
 
 **Spec:** `docs/SPEC.md`. Its roadmap, gates and agent workflow override any generic skill workflow. The orchestrator does all of Phase 0 itself (spec 12.6).
 
@@ -50,52 +50,52 @@ These go in `CLAUDE.md` under "Project additions", kept apart from the copied ru
 ## Phase 0 steps
 
 ### 0.1 Plan
-- [ ] Save this plan as `docs/PLAN.md`.
-- [ ] Rename `docs/SPEC.md.txt` to `docs/SPEC.md`, the name you used. Contents unchanged.
+- [x] Save this plan as `docs/PLAN.md`.
+- [x] Rename `docs/SPEC.md.txt` to `docs/SPEC.md`, the name you used. Contents unchanged.
 
 ### 0.2 `CLAUDE.md`
-- [ ] Write: project summary, architecture and folder layout (spec 9), conventions, commands, "Project additions" (above).
-- [ ] Copy sections 11 and 12 by script from the spec, between marker comments.
+- [x] Write: project summary, architecture and folder layout (spec 9), conventions, commands, "Project additions" (above).
+- [x] Copy sections 11 and 12 by script from the spec, between marker comments.
 - **Conventions to state:** strict TypeScript; no React or three.js imports in `src/physics/`; all text and facts live in data files; no new objects created per frame; all models procedural; plain language; no em dashes; every fact has a source or an "approximate" flag.
 - **Accept when:** a `diff` of each copied section against the spec is empty.
 
 ### 0.3 `ROADMAP.md`
-- [ ] Write the Current position block, Overall progress, all 49 steps, the 7 gates and the change log.
-- [ ] Give each of the 13 reactor steps (3.1 to 3.4, 4.1 to 4.4, 5.1 to 5.5) sub-items a to f.
-- [ ] Write acceptance criteria for Phase 0 now. Later steps get theirs just before they start (spec 12.2).
-- **Format:** steps are `- [ ] **2.3** Name`. Gates are `- [ ] **Gate 2**`. Criteria are plain bullets, so counting step checkboxes is exact.
+- [x] Write the Current position block, Overall progress, all 49 steps, the 7 gates and the change log.
+- [x] Give each of the 13 reactor steps (3.1 to 3.4, 4.1 to 4.4, 5.1 to 5.5) sub-items a to f.
+- [x] Write acceptance criteria for Phase 0 now. Later steps get theirs just before they start (spec 12.2).
+- **Format:** steps are `- [x] **2.3** Name`. Gates are `- [x] **Gate 2**`. Criteria are plain bullets, so counting step checkboxes is exact.
 - **Change log's first entry:** the CI move, with your approval and date.
 - **Accept when:** `grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md` gives 49, and there are 78 sub-items.
 
 ### 0.4 Agents and `/roadmap`
-- [ ] Create nine files in `.claude/agents/`: `physics-builder`, `scene-builder`, `ui-builder`, `content-writer`, `physics-verifier`, `visual-reviewer`, `code-reviewer`, `fact-checker`, `gate-auditor`.
-- [ ] Each has a name, when to use it, tools, owned paths and its rules from section 12. No agent gets the Agent tool. `fact-checker` and `content-writer` get web search.
-- [ ] Checker files state: report PASS or FAIL to `reviews/<step>-<agent>.md`, mark issues blocker, major or minor, never edit source.
-- [ ] Create `.claude/commands/roadmap.md`, which reads `ROADMAP.md`, counts steps from the file and prints the status block, this phase's ticked and remaining steps, and the next gate.
-- [ ] Start `code-reviewer` in the background to audit 0.2 to 0.4 against the spec. It writes `reviews/0.4-code-reviewer.md`.
+- [x] Create nine files in `.claude/agents/`: `physics-builder`, `scene-builder`, `ui-builder`, `content-writer`, `physics-verifier`, `visual-reviewer`, `code-reviewer`, `fact-checker`, `gate-auditor`.
+- [x] Each has a name, when to use it, tools, owned paths and its rules from section 12. No agent gets the Agent tool. `fact-checker` and `content-writer` get web search.
+- [x] Checker files state: report PASS or FAIL to `reviews/<step>-<agent>.md`, mark issues blocker, major or minor, never edit source.
+- [x] Create `.claude/commands/roadmap.md`, which reads `ROADMAP.md`, counts steps from the file and prints the status block, this phase's ticked and remaining steps, and the next gate.
+- [x] Start `code-reviewer` in the background to audit 0.2 to 0.4 against the spec. It writes `reviews/0.4-code-reviewer.md`.
 - **Accept when:** ownership matches the table in 12.1 plus the additions above, and the audit passes.
 
 ### 0.5 Scaffold and CI checks
-- [ ] `git init -b main`.
-- [ ] Generate the Vite `react-ts` template in the scratchpad, then copy it in without the demo content.
-- [ ] Install everything in spec section 3 now, so parallel builders never need to edit `package.json`.
-- [ ] Configure strict TypeScript, ESLint (with React hooks rules), Prettier and Vitest. Vitest covers `src/**/*.test.{ts,tsx}` and `tests/verify/**/*.test.ts`, not `tests/e2e/`.
-- [ ] Scripts: `dev`, `build`, `preview`, `lint`, `format`, `format:check`, `typecheck`, `test`, and `check` (runs every check plus the build).
-- [ ] `src/app/App.tsx` shows only the project name. One smoke test checks that it renders.
-- [ ] `.github/workflows/ci.yml`: on every push and pull request, run `npm ci`, then each check and the build.
-- [ ] Add the MIT `LICENSE`, `.gitignore` and a short stub `README.md` (the full one is 6.8).
-- [ ] Commit in three parts: spec, plan and rules; agents; scaffold and CI.
+- [x] `git init -b main`.
+- [x] Generate the Vite `react-ts` template in the scratchpad, then copy it in without the demo content.
+- [x] Install everything in spec section 3 now, so parallel builders never need to edit `package.json`.
+- [x] Configure strict TypeScript, ESLint (with React hooks rules), Prettier and Vitest. Vitest covers `src/**/*.test.{ts,tsx}` and `tests/verify/**/*.test.ts`, not `tests/e2e/`.
+- [x] Scripts: `dev`, `build`, `preview`, `lint`, `format`, `format:check`, `typecheck`, `test`, and `check` (runs every check plus the build).
+- [x] `src/app/App.tsx` shows only the project name. One smoke test checks that it renders.
+- [x] `.github/workflows/ci.yml`: on every push and pull request, run `npm ci`, then each check and the build.
+- [x] Add the MIT `LICENSE`, `.gitignore` and a short stub `README.md` (the full one is 6.8).
+- [x] Commit in three parts: spec, plan and rules; agents; scaffold and CI.
 - **Accept when:** `npm ci && npm run check` passes from a clean clone, and the dev server shows the page with no console errors.
 
 ### 0.6 GitHub repo
-- [ ] Check the staged files for secrets, then `gh repo create reactor-explorer --public --source . --push`.
-- [ ] Watch the CI run with `gh run watch --exit-status`.
-- [ ] Fix any audit findings (two rounds at most), push, and confirm CI is green again.
-- [ ] Tick 0.1 to 0.6 in `ROADMAP.md`. No step is ticked before CI exists and passes.
+- [x] Check the staged files for secrets, then `gh repo create reactor-explorer --public --source . --push`.
+- [x] Watch the CI run with `gh run watch --exit-status`.
+- [x] Fix any audit findings (two rounds at most), push, and confirm CI is green again.
+- [x] Tick 0.1 to 0.6 in `ROADMAP.md`. No step is ticked before CI exists and passes.
 - **Accept when:** the repo is public, `main` is pushed and CI is green.
 
 ### Gate 0
-- [ ] Start a fresh `gate-auditor` on the whole phase. It writes `reviews/gate-0-gate-auditor.md`.
+- [x] Start a fresh `gate-auditor` on the whole phase. It writes `reviews/gate-0-gate-auditor.md`.
 - [ ] Send the phase report with `docs/PLAN.md`, `CLAUDE.md`, `ROADMAP.md`, the repo link and check results. Then stop and wait for "go".
 
 ## Verification
