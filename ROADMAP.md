@@ -77,7 +77,7 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
 
 ## Phase 1: Foundation
 
-Setup before 1.1 (approved, see the change log): the orchestrator adds Playwright and type checking for `tests/e2e/`. Not started.
+Setup before 1.1 (approved, see the change log): the orchestrator adds Playwright and type checking for `tests/e2e/`. Done.
 
 - [ ] **1.1** Routing, layout shell, top bar and reactor selector (with placeholder entries).
   - Criteria:
@@ -110,7 +110,8 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
   - Checks: code-reviewer: PASS after fix round 1 ([report](reviews/1.3-code-reviewer.md))
 - [ ] **1.4** Physics: point kinetics with six delayed groups and a stable integrator, with tests.
   - Criteria:
-    - `src/physics/kinetics.ts` exports `createKinetics(params)` and `stepKinetics(state, params, reactivityPcm, dtS)`
+    - `src/physics/kinetics.ts` exports `createKinetics(params: KineticsParams): KineticsState` and `stepKinetics(state: KineticsState, params: KineticsParams, reactivityPcm: number, dtS: number): void`
+    - `KineticsState` is `{ power: number; precursors: number[] }`. `createKinetics` gives power 1 in equilibrium. `stepKinetics` changes the state in place, and may use smaller steps inside
     - At zero reactivity, power drifts less than 0.0001% in 10 simulated minutes
     - A step of +100 pcm gives the prompt jump within 2% of beta / (beta - rho), and the long-term period within 2% of the inhour equation
     - It is stable for prompt generation times from 1e-7 s to 1e-3 s at the engine's fixed timestep
@@ -119,7 +120,8 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
   - Checks: physics-verifier: not started
 - [ ] **1.5** Physics: reactivity and feedback models (rods, boron, Doppler, moderator, void), with tests.
   - Criteria:
-    - `src/physics/reactivity.ts` exports `rodWorthPcm(withdrawal, rods)` and `reactivityPcm(...)`, which returns each part and the total
+    - `src/physics/reactivity.ts` exports `rodWorthPcm(withdrawal: number, worthPcm: number): number` and `reactivityPcm(physics: ReactorPhysics, conditions: CoreConditions): ReactivityBreakdown`
+    - `CoreConditions` is `{ inputs, rodWithdrawal, shutdownRodWithdrawal, fuelTemperatureK, coolantTemperatureK, moderatorTemperatureK?, voidFraction? }`. Coolant temperature is the core average. The `rods` part includes the shutdown rods
     - Rod worth is an S-shaped curve: zero when fully in, full worth when fully out, always rising, steepest in the middle
     - Total reactivity is exactly zero at the reference point
     - Boron worth is linear. More boron gives less reactivity
@@ -128,7 +130,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
   - Checks: physics-verifier: not started
 - [ ] **1.6** Physics: lumped thermal model, decay heat and power conversion, with tests.
   - Criteria:
-    - `src/physics/engine.ts` exports `createEngine(physics)`, which returns a `ReactorEngine` as typed in `src/data/types.ts`
+    - `src/physics/engine.ts` exports `FIXED_STEP_S: number` and `createEngine(physics: ReactorPhysics): ReactorEngine`, as typed in `src/data/types.ts`
     - The stub PWR holds 100% power for 10 simulated minutes with drift under 1%
     - At steady state, heat made equals heat removed within 0.1%, and power = mass flow x specific heat x temperature rise
     - A SCRAM takes fission power under 10% within 5 seconds and total heat under 10% within 10 seconds. Decay heat then follows the Way-Wigner curve
@@ -163,7 +165,8 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - The live site loads with no failed requests or console errors
     - A deep link works on the live site after a reload
     - Pull requests and other branches run the checks but do not deploy
-  - Checks: gate-auditor: not started
+  - Built and live: https://matthewc1010.github.io/reactor-explorer/. The smoke test passes on the live site.
+  - Checks: gate-auditor: at Gate 1
 
 - [ ] **Gate 1** Live link, test results, short demo of the shared 3D parts. Wait for "go".
   - Checks: gate-auditor: not started
