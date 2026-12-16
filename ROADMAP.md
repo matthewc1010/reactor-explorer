@@ -131,7 +131,8 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - `src/physics/engine.ts` exports `createEngine(physics)`, which returns a `ReactorEngine` as typed in `src/data/types.ts`
     - The stub PWR holds 100% power for 10 simulated minutes with drift under 1%
     - At steady state, heat made equals heat removed within 0.1%, and power = mass flow x specific heat x temperature rise
-    - A SCRAM takes power under 10% within a few seconds, then decay heat follows the Way-Wigner curve
+    - A SCRAM takes fission power under 10% within 5 seconds. Total heat falls more slowly, because decay heat follows the Way-Wigner curve
+    - Inlet temperature, load and natural circulation follow the heat path rules written above `ThermalParams` in `src/data/types.ts`
     - Withdrawing rods raises power, and Doppler feedback settles it
     - Efficiency rises with outlet temperature, stays below the Carnot limit and respects its cap
     - Every PWR control moves power and temperatures in the right direction, with no NaN at any slider limit
@@ -446,6 +447,24 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
 
 - [ ] **Gate 6** Final report. Project complete.
   - Checks: gate-auditor: not started
+
+## Later shared features
+
+The data types leave room for these. Each is a separate task, built and tested before the first reactor that needs it (section 12.6). The type changes are new optional fields only.
+
+| Feature | First needed by | Still to add to the types |
+|---|---|---|
+| Boiling and void model | 3.1 BWR | Nothing known |
+| Refuelling one channel | 3.2 PHWR | Progress of the action, for the animation |
+| Separate moderator temperature | 3.2 PHWR, 3.3 AGR | Nothing known |
+| Positive void lesson | 3.4 RBMK | Any lesson settings |
+| Loss of flow, natural circulation mode | 4.1 SFR, 4.2 LFR | Nothing known |
+| Precursor loss and freeze plug | 4.3 MSR | Salt level or drain progress |
+| Loss of cooling, pebble circulation | 4.4 HTGR | Nothing known |
+| Isolation condenser | 5.2 Small BWR | Nothing known |
+| Heat pipes and drums | 5.3 Heat-pipe | Nothing known |
+| Two reactors on one plant | 5.4 Floating | One snapshot for each engine, in the store |
+| Xenon (optional in the spec) | Not planned | Parameters and a readout |
 
 ## Minor issues for the phase review
 

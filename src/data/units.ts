@@ -1,4 +1,4 @@
-import type { DisplayUnit } from './types'
+import type { DisplayUnit, EngineInputId, ReadoutId } from './types'
 
 const KELVIN_OFFSET = 273.15
 
@@ -29,4 +29,43 @@ export function toDisplay(value: number, unit: DisplayUnit): number {
 export function toEngine(value: number, unit: DisplayUnit): number {
   const { scale, offset } = CONVERSIONS[unit]
   return (value - offset) / scale
+}
+
+const POWER_UNITS = ['MWt', 'kWt'] as const
+
+/** Units that make sense for each input. The validator rejects the rest. */
+export const INPUT_UNITS: Readonly<Record<EngineInputId, readonly DisplayUnit[]>> = {
+  rodWithdrawal: ['%', '°'],
+  boronPpm: ['ppm'],
+  coolantFlow: ['%'],
+  intermediateFlow: ['%'],
+  feedwaterFlow: ['%'],
+  inletTemperatureK: ['°C'],
+  feedwaterTemperatureK: ['°C'],
+  load: ['%'],
+  liquidZoneLevel: ['%'],
+  pebbleCirculation: ['%'],
+  failedHeatPipes: ['pipes'],
+}
+
+/** Units that make sense for each readout. A margin is a difference, so it must not use °C. */
+export const READOUT_UNITS: Readonly<Record<ReadoutId, readonly DisplayUnit[]>> = {
+  thermalPower: POWER_UNITS,
+  thermalPowerFraction: ['%'],
+  electricalPower: ['MWe', 'kWe'],
+  efficiency: ['%'],
+  reactivity: ['pcm'],
+  period: ['s'],
+  fuelCentrelineTemperature: ['°C'],
+  fuelTemperature: ['°C'],
+  coolantInletTemperature: ['°C'],
+  coolantOutletTemperature: ['°C'],
+  moderatorTemperature: ['°C'],
+  pressure: ['MPa'],
+  coolantFlow: ['%'],
+  voidFraction: ['%'],
+  decayHeat: POWER_UNITS,
+  boilingMargin: ['Δ°C'],
+  freezingMargin: ['Δ°C'],
+  heatPipeLoad: ['%'],
 }

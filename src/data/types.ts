@@ -85,9 +85,9 @@ export interface FeedbackParams {
   readonly fuelPcmPerK: number
   /** Average coolant temperature. */
   readonly coolantPcmPerK: number
-  /** A separate moderator, such as graphite or heavy water in its own tank. Needs `thermal.moderator`. */
+  /** A moderator with its own temperature: graphite, or heavy water in a tank. Needs `thermal.moderator`. */
   readonly moderatorPcmPerK?: number
-  /** Per 1% of void. Negative for a BWR, positive for an RBMK. Needs `thermal.boiling`. */
+  /** Per 1% of void. Negative for a BWR, positive for an RBMK. Needs a boiling loop. */
   readonly voidPcmPerPercent?: number
   /**
    * Worth of other inputs that act in a straight line, in pcm per engine unit of that input.
@@ -96,51 +96,98 @@ export interface FeedbackParams {
   readonly linearPcm?: Readonly<Partial<Record<EngineInputId, number>>>
 }
 
+/**
+ * The heat path: fuel, then coolant loop or heat pipes, then the heat sink.
+ *
+ * Rules for the engine:
+ * - Every conductance comes from the reference point, so heat made always equals heat removed there.
+ * - Heat removed = rated power x load x (T - sink) / (T - sink at the reference point), where T is the
+ *   average coolant temperature, or the pipe temperature for heat pipes. `intermediateFlow` and
+ *   `feedwaterFlow` multiply it in the same way as `load`.
+ * - The inlet temperature is a result, not a fixed value. The `inletTemperatureK` input shifts the
+ *   sink by (input - reference), and the real inlet follows. `feedwaterTemperatureK` does the same.
+ *   The readout shows the real inlet.
+ * - Heat transfer from solid fuel to coolant rises with flow to the power 0.8.
+ */
 export interface ThermalParams {
+  /** Heat made in one reactor at the reference point, including decay heat, W. */
   readonly ratedPowerW: number
-  /** Average fuel temperature at the reference point, K. */
-  readonly fuelTemperatureK: number
-  /** Coolant at the core inlet at the reference point, K. */
-  readonly inletTemperatureK: number
-  /** Coolant at the core outlet at the reference point, K. */
-  readonly outletTemperatureK: number
-  /** Leave out where pressure does not matter. */
-  readonly pressurePa?: number
-  /**
-   * Specific heat of the coolant, J/(kg K). The engine works out the rated mass flow from rated power,
-   * this value and the temperature rise, so the reference point always balances. For a boiling core
-   * it also adds the latent heat in `boiling`.
-   */
-  readonly coolantSpecificHeatJPerKgK: number
-  readonly fuelHeatCapacityJPerK: number
-  /** Coolant inside the core, J/K. */
-  readonly coolantHeatCapacityJPerK: number
-  /** (centreline - coolant) / (average fuel - coolant). Always above 1. */
-  readonly centrelineFactor: number
-  /** Time for the coolant to go round the loop and return to the core, s. */
-  readonly loopTimeS: number
-  /**
-   * Temperature of the far side of the steam generator or heat exchanger, K. Heat removal is
-   * proportional to load x (average coolant - sink), so the reactor follows the load.
-   */
+  readonly fuel: SolidFuelParams | LiquidFuelParams
+  readonly cooling: CoolantLoopParams | HeatPipeParams
+  /** The far side of the steam generator or heat exchanger, or the condenser side of heat pipes, K. */
   readonly sinkTemperatureK: number
-  readonly flow: FlowParams
   readonly moderator?: ModeratorParams
-  readonly boiling?: BoilingParams
-  readonly fuelSalt?: FuelSaltParams
-  readonly heatPipes?: HeatPipeParams
   readonly passiveCooling?: PassiveCoolingParams
 }
 
-export interface FlowParams {
-  /** `natural`: there are no pumps, so flow always follows power. */
-  readonly mode: 'pumped' | 'natural'
-  /** How long pumps take to run down or speed up, as a time constant, s. Not used in `natural` mode. */
-  readonly pumpTimeConstantS?: number
-  /** Natural circulation flow at 100% power, as a fraction of rated flow. Use 1 in `natural` mode. */
-  readonly naturalFractionAtRated: number
+export interface SolidFuelParams {
+  readonly kind: 'solid'
+  /** Average fuel temperature at the reference point, K. */
+  readonly temperatureK: number
+  readonly heatCapacityJPerK: number
+  /** (centreline - coolant) / (average fuel - coolant). Always above 1. */
+  readonly centrelineFactor: number
+}
+
+/**
+ * The fuel is dissolved in the coolant, so they share one temperature and one heat capacity, both
+ * taken from the loop. Fuel feedback acts on the average coolant temperature. Some delayed neutron
+ * precursors decay outside the core: the time spent there is the loop's `loopTimeS`.
+ */
+export interface LiquidFuelParams {
+  readonly kind: 'liquid'
+  /** Time for the salt to pass through the core at rated flow, s. */
+  readonly coreTransitTimeS: number
+}
+
+export interface CoolantLoopParams {
+  readonly kind: 'loop'
+  /** Coolant at the core inlet at the reference point, K. */
+  readonly inletTemperatureK: number
+  /** Coolant at the core outlet at the reference point, K. The saturation temperature if it boils. */
+  readonly outletTemperatureK: number
+  /** Leave out where pressure does not matter. */
+  readonly pressurePa?: number
+  /** Needed for the `boilingMargin` readout and for a boiling core. */
+  readonly saturationTemperatureK?: number
+  /** Needed for the `freezingMargin` readout. */
+  readonly freezingTemperatureK?: number
+  /**
+   * J/(kg K). The engine works out the rated mass flow from rated power, this value and the
+   * temperature rise. For a boiling core it adds exit quality x latent heat.
+   */
+  readonly specificHeatJPerKgK: number
+  /** Coolant inside the core, J/K. */
+  readonly coreHeatCapacityJPerK: number
+  /** Time for coolant to leave the core, go round the loop and come back at rated flow, s. */
+  readonly loopTimeS: number
+  readonly flow: PumpedFlowParams | NaturalFlowParams
+  readonly boiling?: BoilingParams
+}
+
+/**
+ * Natural circulation balances buoyancy with friction:
+ * flow^3 = power x (density difference x g x height) / (pressure loss at rated flow),
+ * with flow and power as fractions of rated.
+ */
+interface BuoyancyParams {
   /** Height from the core centre up to the heat sink centre, m. */
-  readonly naturalHeightM: number
+  readonly heightM: number
+  /** Cold leg density minus hot leg density at the reference point, kg/m3. */
+  readonly densityDifferenceKgPerM3: number
+}
+
+export interface PumpedFlowParams extends BuoyancyParams {
+  readonly mode: 'pumped'
+  /** How long pumps take to run down or speed up, as a time constant, s. */
+  readonly pumpTimeConstantS: number
+  /** Pressure loss round the loop at rated flow, Pa. Sets how much flow is left with the pumps off. */
+  readonly pressureLossPa: number
+}
+
+/** No pumps. Buoyancy makes the rated flow at 100% power, so the pressure loss equals it there. */
+export interface NaturalFlowParams extends BuoyancyParams {
+  readonly mode: 'natural'
 }
 
 /** A solid or separate moderator with its own temperature. */
@@ -149,10 +196,11 @@ export interface ModeratorParams {
   readonly heatCapacityJPerK: number
   /** Fraction of core power made directly in the moderator. */
   readonly heatFraction: number
+  /** `coolant`: heat goes to the core coolant (graphite). `own-circuit`: heat leaves separately (PHWR). */
+  readonly cooledBy: 'coolant' | 'own-circuit'
 }
 
 export interface BoilingParams {
-  readonly saturationTemperatureK: number
   readonly latentHeatJPerKg: number
   /** Average void in the core at the reference point, 0 to 1. */
   readonly voidFraction: number
@@ -160,19 +208,23 @@ export interface BoilingParams {
   readonly exitQuality: number
 }
 
-/** Liquid fuel. Some delayed neutron precursors decay outside the core and are lost. */
-export interface FuelSaltParams {
-  readonly coreTransitTimeS: number
-  readonly loopTransitTimeS: number
-}
-
+/** A solid core with no coolant loop. The outlet temperature readout shows the pipe temperature. */
 export interface HeatPipeParams {
+  readonly kind: 'heat-pipes'
   readonly count: number
+  /** Pipe temperature at the reference point, K. */
+  readonly temperatureK: number
+  /** Heat capacity of all the pipes, J/K. */
+  readonly heatCapacityJPerK: number
   /** The most heat one pipe can carry, W. */
   readonly maxPowerPerPipeW: number
 }
 
-/** Heat that leaves with no pumps and no power, such as an isolation condenser or a vessel wall. */
+/**
+ * Heat that leaves with no pumps and no power, such as an isolation condenser or a vessel wall. It
+ * acts only while a demonstration that uses it is running. It cools the moderator if it has its own
+ * temperature, and the coolant if not.
+ */
 export interface PassiveCoolingParams {
   readonly conductanceWPerK: number
   readonly ambientTemperatureK: number
@@ -218,21 +270,28 @@ export interface ReactorPhysics {
   readonly thermal: ThermalParams
   readonly power: PowerConversionParams
   readonly limits: readonly LimitParams[]
+  /** Time at full power before the simulation starts, s. Sets how fast decay heat fades. */
+  readonly operatingTimeS: number
+  /** Demonstrations this reactor has. */
+  readonly actions?: readonly EngineActionId[]
+  /** Identical reactors on one plant. All parameters are for one of them, and each runs its own engine. */
+  readonly unitCount?: 2
   /**
    * Every input this reactor uses, at the reference point, in engine units. Reactivity is zero here.
-   * Must match the default of the control that sets the input.
+   * Must match the default of the control that sets the input. Flows and load are 1 here.
    */
   readonly referenceInputs: EngineInputs
 }
 
 // Engine -------------------------------------------------------------------------------------------
 
-/** Values a control can set. An engine ignores inputs that are not in its `referenceInputs`. */
+/**
+ * Values a control can set. An engine ignores inputs that are not in its `referenceInputs`, and uses
+ * the reference value for any that are missing from a step.
+ */
 export type EngineInputId =
   /** Rods or drums: 0 is fully in, 1 is fully out. */
   | 'rodWithdrawal'
-  /** Rods of the second reactor on a two-reactor plant. */
-  | 'rodWithdrawalB'
   | 'boronPpm'
   /** Core coolant flow, recirculation flow, circulator speed or fuel salt pump speed, as a fraction of rated. */
   | 'coolantFlow'
@@ -263,6 +322,7 @@ export type EngineActionId =
   | 'isolation-condenser'
 
 export type ReadoutId =
+  /** All heat made in the core: fission and decay heat. */
   | 'thermalPower'
   | 'thermalPowerFraction'
   | 'electricalPower'
@@ -312,10 +372,16 @@ export interface EngineSnapshot {
    */
   readonly readouts: Readonly<Partial<Record<ReadoutId, number>>>
   readonly reactivityPcm: ReactivityBreakdown
-  /** Power from fission alone, as a fraction of rated. Drives the core glow. */
+  /**
+   * Fission rate compared with the reference point, where it is 1. Drives the core glow. With d as the
+   * decay heat share at the reference point: thermal power fraction = (1 - d) x this + decay heat.
+   * d is the Way-Wigner value one second after shutdown.
+   */
   readonly fissionFraction: number
   /** Where the rods really are, which lags the slider in a SCRAM. 0 is fully in. */
   readonly rodWithdrawal: number
+  /** Shutdown rods: 1 is fully out, and a SCRAM takes them to 0. */
+  readonly shutdownRodWithdrawal: number
   /** Steam or gas to the turbine as a fraction of rated. Drives the turbine speed. */
   readonly turbineFlowFraction: number
   readonly scram: ScramState | null
@@ -323,7 +389,10 @@ export interface EngineSnapshot {
   readonly activeActions: readonly EngineActionId[]
 }
 
-/** `createEngine(physics: ReactorPhysics): ReactorEngine` in `src/physics/engine.ts`. */
+/**
+ * One reactor. `createEngine(physics: ReactorPhysics): ReactorEngine` is in `src/physics/engine.ts`.
+ * The engine checks its own limits in `step` and starts an automatic SCRAM when one is crossed.
+ */
 export interface ReactorEngine {
   /** Advance by one fixed step, s. */
   step(dtS: number, inputs: EngineInputs): void
@@ -333,6 +402,7 @@ export interface ReactorEngine {
   setAction(action: EngineActionId, active: boolean): void
   /** Go back to 100% power at the reference point, at time zero. */
   reset(): void
+  /** A new object each time, safe to keep. Call it once per frame, not once per step. */
   snapshot(): EngineSnapshot
 }
 
@@ -359,6 +429,8 @@ export type DisplayUnit =
 export interface SliderControl {
   readonly kind: 'slider'
   readonly input: EngineInputId
+  /** Which reactor it controls when `unitCount` is 2. Leave out to control both. */
+  readonly unitIndex?: 0 | 1
   readonly label: string
   readonly unit: DisplayUnit
   /** min, max, default and step are in the display unit. */

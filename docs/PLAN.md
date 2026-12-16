@@ -30,6 +30,7 @@ These go in `CLAUDE.md` under "Project additions", kept apart from the copied ru
 - **TypeScript 6.0.3, not 7.0.2.** `typescript-eslint` 8.76 supports only versions below 6.1.
 - **Version limits to respect:** React below 19.4 (React Three Fiber), three.js below 0.188 (postprocessing). Current releases (19.3.1 and 0.187.0) fit. `package-lock.json` is committed.
 - **npm**, since pnpm is not installed. CI uses Node 24.
+- **IBM Plex Sans and IBM Plex Mono** for text and readouts, installed from npm (`@fontsource`, open font licence), so no outside font service is used.
 - **`HashRouter`**, so deep links work on GitHub Pages without a 404 workaround (built in 1.1).
 - **Kinetics (1.4):** backward Euler with the six precursor equations eliminated, leaving one equation to solve per step. It stays stable for stiff problems and holds an exact steady state. Above prompt critical (the RBMK lesson) the step must shrink automatically, or the solution can turn negative. That case gets its own test.
 - **Web Worker:** decided by measurement in 1.7, not assumed.
