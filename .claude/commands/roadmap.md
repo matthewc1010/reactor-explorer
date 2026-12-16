@@ -21,6 +21,8 @@ Next gate: Gate <n> after step <last step in phase>
 Agents:   <agent> building <step> | <agent> checking <step>
 ```
 
+   At a gate (every step in the phase is ticked but the gate is not), stay on the finished phase. Write "Step: Gate <n> (waiting for go)" and do not show a step from the next phase.
+
 5. List the current phase's ticked steps, then its remaining steps.
 6. Name the next gate and what it needs.
 7. End with this block:

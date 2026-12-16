@@ -5,13 +5,13 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 0 (Setup and planning)
-- **Step:** 0.4 (Agent definitions and `/roadmap`)
+- **Step:** 0.5 (Scaffold), built and waiting for the Gate 0 audit. 0.6 is also built.
 - **Sub-item:** none
 - **Next gate:** Gate 0 after step 0.6
 
 ## Overall progress
 
-**0 of 49 steps done (0%)**
+**4 of 49 steps done (8%)**
 
 Counted from this file. A step counts when its box is ticked. Sub-items and gates do not count as steps.
 
@@ -28,34 +28,34 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
 
 ## Phase 0: Setup and planning
 
-- [ ] **0.1** Read this whole prompt and write the plan.
+- [x] **0.1** Read this whole prompt and write the plan.
   - Criteria:
     - The whole prompt has been read
     - `docs/PLAN.md` covers all seven phases and Phase 0 in detail
     - The owner approved the plan before any code was written
   - Checks: none
-- [ ] **0.2** Create `CLAUDE.md` with the architecture, conventions, commands, the full roadmap rules from section 11 and the agent workflow from section 12 (both copied in, word for word).
+- [x] **0.2** Create `CLAUDE.md` with the architecture, conventions, commands, the full roadmap rules from section 11 and the agent workflow from section 12 (both copied in, word for word).
   - Criteria:
     - `CLAUDE.md` states the architecture, conventions and commands
     - Section 11 is copied word for word: a diff against the spec is empty
     - Section 12 is copied word for word: a diff against the spec is empty
     - Additions to the rules are listed apart from the copied text
-  - Checks: code-reviewer: not started
-- [ ] **0.3** Create `ROADMAP.md` from this section (format in section 11).
+  - Checks: code-reviewer: PASS ([report](reviews/0.4-code-reviewer.md))
+- [x] **0.3** Create `ROADMAP.md` from this section (format in section 11).
   - Criteria:
     - All 49 steps and 7 gates from section 10 are listed, in order, with the same wording
     - Each of the 13 reactor steps has sub-items a to f (78 in total)
     - Current position, Overall progress and Change log blocks are present
     - The change log records the approved CI move
-  - Checks: code-reviewer: not started
-- [ ] **0.4** Create the agent definitions in `.claude/agents/` (section 12.1) and a `/roadmap` custom slash command in `.claude/commands/roadmap.md` that reads `ROADMAP.md` and prints the status block.
+  - Checks: code-reviewer: PASS ([report](reviews/0.4-code-reviewer.md))
+- [x] **0.4** Create the agent definitions in `.claude/agents/` (section 12.1) and a `/roadmap` custom slash command in `.claude/commands/roadmap.md` that reads `ROADMAP.md` and prints the status block.
   - Criteria:
     - Nine agent files exist, one for each agent in section 12.1
     - Each file has a name, when to use it, tools, owned paths and rules
     - Owned paths match section 12.1 plus the additions in `CLAUDE.md`
     - No agent has a tool that starts other agents
     - `/roadmap` reads `ROADMAP.md`, counts steps from the file and prints the status block
-  - Checks: code-reviewer: not started
+  - Checks: code-reviewer: PASS ([report](reviews/0.4-code-reviewer.md))
 - [ ] **0.5** Scaffold Vite + React + TypeScript, ESLint, Prettier, Vitest. First commit.
   - Criteria:
     - `npm ci` then `npm run check` passes from a clean clone
@@ -78,31 +78,31 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
 
 - [ ] **1.1** Routing, layout shell, top bar and reactor selector (with placeholder entries).
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: code-reviewer, visual-reviewer: not started
 - [ ] **1.2** Design system: colours, type, glass panels, slider, readout and chart components.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: code-reviewer, visual-reviewer: not started
 - [ ] **1.3** Reactor data schema (TypeScript types) and a stub PWR data file.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: code-reviewer: not started
 - [ ] **1.4** Physics: point kinetics with six delayed groups and a stable integrator, with tests.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: physics-verifier: not started
 - [ ] **1.5** Physics: reactivity and feedback models (rods, boron, Doppler, moderator, void), with tests.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: physics-verifier: not started
 - [ ] **1.6** Physics: lumped thermal model, decay heat and power conversion, with tests.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: physics-verifier: not started
 - [ ] **1.7** Simulation loop on a fixed timestep (Web Worker if needed), wired to the Zustand store.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: physics-verifier, code-reviewer: not started
 - [ ] **1.8** Shared 3D kit: vessel cutaway, pipes with flow, pump, turbine, rods, labels, camera controls, bloom, low graphics toggle.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: visual-reviewer: not started
 - [ ] **1.9** CI workflow and GitHub Pages deployment, with a placeholder page live.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: gate-auditor: not started
 
 - [ ] **Gate 1** Live link, test results, short demo of the shared 3D parts. Wait for "go".
   - Checks: gate-auditor: not started
@@ -111,31 +111,31 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
 
 - [ ] **2.1** PWR physics parameters; steady state test passes.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: physics-verifier: not started
 - [ ] **2.2** 3D: vessel, core, fuel assemblies, control rods.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: visual-reviewer: not started
 - [ ] **2.3** 3D: primary loop with pumps, steam generators, pressurizer and coolant flow.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: visual-reviewer: not started
 - [ ] **2.4** 3D: secondary side with turbine, generator, condenser.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: visual-reviewer: not started
 - [ ] **2.5** Control panel wired to the engine.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: code-reviewer, physics-verifier (slider direction): not started
 - [ ] **2.6** Readouts, trend charts, warnings, auto-SCRAM and the SCRAM animation.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: code-reviewer, physics-verifier (slider direction): not started
 - [ ] **2.7** Hover labels and click to focus.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: visual-reviewer, code-reviewer: not started
 - [ ] **2.8** Explainer, fact card, "try this" experiments, sources.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: fact-checker: not started
 - [ ] **2.9** Review: desktop and phone, fps check, screenshots.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: visual-reviewer, code-reviewer (full pass): not started
 
 - [ ] **Gate 2 (major)** Live link and screenshots. This page sets the standard for all others, so wait for my feedback and "go".
   - Checks: gate-auditor: not started
@@ -200,7 +200,7 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
   - Criteria: to be written before the step starts
 - [ ] **3.5** Phase review: consistency check against the PWR page.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: visual-reviewer, code-reviewer: not started
 
 - [ ] **Gate 3** Live link and screenshots. Wait for "go".
   - Checks: gate-auditor: not started
@@ -265,7 +265,7 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
   - Criteria: to be written before the step starts
 - [ ] **4.5** Phase review.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: visual-reviewer, code-reviewer: not started
 
 - [ ] **Gate 4** Live link and screenshots. Wait for "go".
   - Checks: gate-auditor: not started
@@ -344,7 +344,7 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
   - Criteria: to be written before the step starts
 - [ ] **5.6** Phase review.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: visual-reviewer, code-reviewer: not started
 
 - [ ] **Gate 5** Live link and screenshots. Wait for "go".
   - Checks: gate-auditor: not started
@@ -353,38 +353,38 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
 
 - [ ] **6.1** Home page with reactor grid and animated previews.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: fact-checker, visual-reviewer: not started
 - [ ] **6.2** Comparison page with table and charts.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: fact-checker, visual-reviewer: not started
 - [ ] **6.3** Nuclear basics page.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: fact-checker, visual-reviewer: not started
 - [ ] **6.4** Glossary and hover tooltips across all pages.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: fact-checker, visual-reviewer: not started
 - [ ] **6.5** Performance pass across all 13 reactors.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: visual-reviewer: not started
 - [ ] **6.6** Accessibility pass: keyboard sliders, screen reader labels, contrast, reduced motion.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: code-reviewer: not started
 - [ ] **6.7** Mobile layout pass.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: visual-reviewer: not started
 - [ ] **6.8** README with screenshots or GIF, live link, model limits and sources.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: fact-checker: not started
 - [ ] **6.9** Final check against the definition of done (section 13), then tag release `v1.0`.
   - Criteria: to be written before the step starts
-  - Checks: see section 12.6 of `CLAUDE.md`
+  - Checks: gate-auditor: not started
 
 - [ ] **Gate 6** Final report. Project complete.
   - Checks: gate-auditor: not started
 
 ## Minor issues for the phase review
 
-None yet.
+- `src/main.tsx`, `index.html` and `public/` have no named owner (0.4 code review, issue 7). Proposed owner: the orchestrator. Waiting for the owner's decision at Gate 0.
 
 ## Change log
 

@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Independent checker for code and project files. Reads diffs for types, lint, conventions, file ownership, duplication and performance problems. Use for UI and store steps, sub-items c, d and f, phase reviews, the Phase 0 audit and the accessibility audit in 6.6.
+description: Independent checker for code and project files. Reads diffs for types, lint, conventions, file ownership, duplication and performance problems. Use for the data types (1.3), UI and store steps (1.1, 1.2, 1.7, 2.5, 2.6), the full PWR pass (2.9), sub-items c, d and f, phase reviews, the Phase 0 audit and the accessibility audit in 6.6.
 tools: Read, Write, Glob, Grep, Bash
 ---
 
@@ -39,4 +39,4 @@ Write `reviews/<step>-code-reviewer.md` with:
 3. Each acceptance criterion, marked met, not met or not checked, with the evidence.
 4. A list of issues. Mark each one **blocker** (broken or wrong), **major** (must be fixed before merge) or **minor** (can wait for the phase review), and give the file and line.
 
-In a second fix round, check every earlier issue again and look for new problems the fix caused. Reply to the orchestrator with the result, the number of issues of each kind and the report path.
+After every fix round, check every earlier issue again and look for new problems the fix caused. Reply to the orchestrator with the result, the number of issues of each kind and the report path.

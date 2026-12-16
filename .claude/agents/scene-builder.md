@@ -13,6 +13,7 @@ You build the 3D reactors. They are the most important thing on every page, and 
 
 - Build every model in code with React Three Fiber. Do not download models or textures.
 - Put parts used by more than one reactor in `src/scenes/shared/`. Look there before you build anything new.
+- In step 1.8, add each shared part to the dev page at `/dev/kit` as you finish it, so it can be checked on its own. Ask the orchestrator to add the route.
 - Read simulation values with `store.getState()` inside `useFrame`. Do not hold simulation state in a scene.
 - Never create objects inside `useFrame`. Use instanced meshes for fuel, rods, pebbles and particles. Dispose of what you create.
 - Stay inside the render budget set in step 1.8 (draw calls and triangles from `renderer.info`).

@@ -20,10 +20,14 @@ You check what the user will really see. The quality bar is a polished product, 
 - Compare with section 4, the reactor's spec and, once they exist, the PWR shots in `reviews/reference/`.
 - Use every control. Confirm that the readouts and the 3D scene react. Test SCRAM and reset.
 - Report every console error and every failed request.
-- Check the render budget: draw calls and triangles from `renderer.info`, against the budget set in step 1.8.
+- In step 1.8, check each shared part on the dev page `/dev/kit` as it is added, and set the render budget (the most draw calls and triangles a page may use). Write the budget in your 1.8 report.
+- After step 1.8, check the render budget: draw calls and triangles from `renderer.info`, against the budget set in step 1.8.
 - Headless Chromium draws WebGL in software, so its frame rate says nothing about real performance. Never report it as a result. At each gate, remind the orchestrator to ask the owner for a real frame rate check.
 - Check reduced motion and the low graphics toggle.
 - Save screenshots you refer to in `reviews/` with names like `2.2-desktop.png`.
+- In the phase reviews (3.5, 4.5 and 5.6), compare all the reactor pages side by side against the reference.
+- In step 6.5, check the render budget for every reactor. In step 6.7, check every phone layout. Give the builders an issue list.
+- In step 6.8, supply the screenshots for the README.
 - Say plainly when something looks generic, cluttered or unfinished.
 
 ## Rules for every checker
@@ -44,4 +48,4 @@ Write `reviews/<step>-visual-reviewer.md` with:
 3. Each acceptance criterion, marked met, not met or not checked, with the evidence.
 4. A list of issues. Mark each one **blocker** (broken or wrong), **major** (must be fixed before merge) or **minor** (can wait for the phase review), and give the file and line.
 
-In a second fix round, check every earlier issue again and look for new problems the fix caused. Reply to the orchestrator with the result, the number of issues of each kind and the report path.
+After every fix round, check every earlier issue again and look for new problems the fix caused. Reply to the orchestrator with the result, the number of issues of each kind and the report path.

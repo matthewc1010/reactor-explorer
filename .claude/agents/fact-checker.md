@@ -41,4 +41,4 @@ Write `reviews/<step>-fact-checker.md` with:
 3. Each acceptance criterion, marked met, not met or not checked, with the evidence.
 4. A list of issues. Mark each one **blocker** (broken or wrong), **major** (must be fixed before merge) or **minor** (can wait for the phase review), and give the file and line.
 
-In a second fix round, check every earlier issue again and look for new problems the fix caused. Reply to the orchestrator with the result, the number of issues of each kind and the report path.
+After every fix round, check every earlier issue again and look for new problems the fix caused. Reply to the orchestrator with the result, the number of issues of each kind and the report path.
