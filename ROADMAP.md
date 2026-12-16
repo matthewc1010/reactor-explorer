@@ -5,13 +5,13 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 1 (Foundation)
-- **Step:** 1.1 (Routing and layout). 1.2, 1.6 and 1.8 run at the same time (section 12.6).
+- **Step:** 1.2 (Design system), in fix round 1. 1.6 and 1.8 run at the same time (section 12.6).
 - **Sub-item:** none
 - **Next gate:** Gate 1 after step 1.9
 
 ## Overall progress
 
-**9 of 49 steps done (18%)**
+**10 of 49 steps done (20%)**
 
 Counted from this file. A step counts when its box is ticked. Sub-items and gates do not count as steps.
 
@@ -79,7 +79,7 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
 
 Setup before 1.1 (approved, see the change log): the orchestrator adds Playwright and type checking for `tests/e2e/`. Done.
 
-- [ ] **1.1** Routing, layout shell, top bar and reactor selector (with placeholder entries).
+- [x] **1.1** Routing, layout shell, top bar and reactor selector (with placeholder entries).
   - Criteria:
     - All routes in `src/app/routes.tsx` work, and an unknown address shows a helpful "not found" page
     - The selector lists all 13 reactors grouped into the four families, is visible on every page, marks the current one and works with the keyboard
@@ -87,7 +87,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Desktop (1440 x 900): the canvas area takes most of the screen, controls are on the right and the explainer is below
     - Phone (390 x 844): canvas on top, controls in a bottom sheet, explainer below, with no sideways scrolling
     - A deep link such as `#/reactor/pwr` still works after a reload of the production build
-  - Checks: code-reviewer, visual-reviewer: not started
+  - Checks: code-reviewer: PASS after fix round 1 ([report](reviews/1.1-code-reviewer.md)). visual-reviewer: PASS ([report](reviews/1.1-visual-reviewer.md))
 - [ ] **1.2** Design system: colours, type, glass panels, slider, readout and chart components.
   - Criteria:
     - Colours, type, spacing and radius come from one set of tokens. Coolant colours and the heat scale come from `src/data/theme.ts`, which the 3D scenes also use
@@ -97,7 +97,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Glass panel, button, toggle, SCRAM button and status banner exist
     - `/dev/ui` shows every component in every state
     - Text contrast is at least 4.5 to 1, and `prefers-reduced-motion` is respected
-  - Checks: code-reviewer, visual-reviewer: not started
+  - Checks: code-reviewer: FAIL, fix round 1 of 2 ([report](reviews/1.2-code-reviewer.md)). visual-reviewer: not started
 - [x] **1.3** Reactor data schema (TypeScript types) and a stub PWR data file.
   - Criteria:
     - `src/data/types.ts` covers metadata, physics parameters, controls, readouts, limits and content, with no `any` and no React or three.js import
@@ -481,6 +481,22 @@ From the 1.3 review:
 - State the heat sink rule for the BWR before 3.1. With a sink near 310 K, recirculation flow cannot raise power much.
 - Guard against a missing void or moderator temperature before 3.1 (1.5 check). Today that feedback would be zero with no warning.
 - State the cold temperature of the PHWR moderator circuit before 3.2, and what a failed heat pipe changes before 5.3.
+
+From the 1.1 checks:
+
+- Escape closes the phone sheet only while the focus is inside it. Remove the known-failure mark in `tests/e2e/layout.spec.ts` when this is fixed.
+- On a phone held sideways, the open sheet hides the 3D area. Fix by 6.7.
+- The variant switch makes the 3D area small on the phone's floating page. Fix by 5.4.
+- From 768 to 1023 px wide, the phone layout looks stretched. Fix by 6.7.
+- Coolant colours in the desktop strip look close to grey.
+- The explainer and the 3D area need names for screen readers. Fix by 2.8.
+- Coolant names and the grouped page list move into `src/data/` after 1.2 is merged (orchestrator).
+
+From the 1.6 build, for Phase 2:
+
+- A turbine load of 50% settles at 67% power. Change the label or the behaviour in 2.5.
+- Boron at 765 ppm or less, or an inlet at 283 °C or less, trips the stub PWR. Set the slider ranges in 2.5.
+- There is no limit for low coolant flow. Real PWRs trip on it. Decide in 2.1.
 
 Proposed, waiting for the owner:
 
