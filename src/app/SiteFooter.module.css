@@ -1,0 +1,22 @@
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-4) var(--gutter);
+  border-top: var(--hairline) solid var(--line);
+  color: var(--text-soft);
+  font-size: var(--text-sm);
+}
+
+.links {
+  display: flex;
+  gap: var(--space-5);
+}
+
+.links a {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+}

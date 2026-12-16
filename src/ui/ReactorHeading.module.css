@@ -1,0 +1,32 @@
+.heading {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.title {
+  font-size: var(--text-lg);
+}
+
+.coolant {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--accent);
+  color: var(--text-soft);
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+}
+
+.coolant strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+@media (min-width: 64rem) {
+  .heading {
+    gap: var(--space-3);
+  }
+
+  .title {
+    font-size: var(--text-xl);
+  }
+}

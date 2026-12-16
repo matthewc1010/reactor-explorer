@@ -1,0 +1,101 @@
+/*
+ * Design tokens. Every colour, size and space in the UI comes from here.
+ *
+ * Colour rule: the chrome is neutral. Strong colour means a coolant, and it comes from
+ * src/data/theme.ts through --accent (see src/ui/accent.ts).
+ *
+ * Breakpoints (media queries cannot read custom properties, so keep these in step):
+ *   below 64rem (1024px)   phone layout: menu button, bottom sheet
+ *   from 64rem            desktop layout: reactor strip, side panel
+ *   from 84rem (1344px)    the strip fits in the same row as the project name
+ */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg: #0a0f18;
+  --bg-raised: #101825;
+  --bg-deep: #070b12;
+  --glass: rgb(22 32 48 / 0.62);
+  --glass-dense: rgb(13 20 31 / 0.88);
+  --glass-blur: blur(14px);
+
+  /* Lines */
+  --line: rgb(150 178 216 / 0.14);
+  --line-strong: rgb(150 178 216 / 0.32);
+
+  /* Text. All three pass 4.5 to 1 on every surface above, tinted or not. */
+  --text: #e4ebf5;
+  --text-soft: #a8b6ca;
+  --text-faint: #8a99af;
+
+  /* The coolant accent. Steel until a reactor sets it. */
+  --accent: #9fb6d1;
+  /* How much accent goes into a tinted background. Mix it where it is used: a colour mixed here
+     would keep the steel value. */
+  --wash: 14%;
+  --focus: #d6e6ff;
+
+  /* Type */
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.625rem;
+  --text-2xl: clamp(2rem, 1.4rem + 2vw, 2.75rem);
+  --leading-tight: 1.2;
+  --leading-normal: 1.55;
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+
+  /* Shape */
+  --radius-sm: 3px;
+  --radius-md: 8px;
+  --hairline: 1px;
+  --touch: 2.75rem;
+
+  /* Motion */
+  --duration: 220ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Layers */
+  --layer-sheet: 10;
+  --layer-bar: 20;
+  --layer-skip: 30;
+
+  /* Layout */
+  --gutter: var(--space-4);
+  --page-width: 78rem;
+  --bar-height: 3.5rem;
+  --panel-width: 23rem;
+  --sheet-peek: 4rem;
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --gutter: var(--space-5);
+    --bar-height: 6.75rem;
+  }
+}
+
+@media (min-width: 84rem) {
+  :root {
+    --bar-height: 4.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration: 0.01ms;
+  }
+}

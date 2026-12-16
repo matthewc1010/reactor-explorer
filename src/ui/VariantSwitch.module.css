@@ -1,0 +1,39 @@
+.switch {
+  display: inline-flex;
+  overflow: hidden;
+  border: var(--hairline) solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+.option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 var(--space-4);
+  color: var(--text-soft);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.option + .option {
+  border-left: var(--hairline) solid var(--line-strong);
+}
+
+.option:hover {
+  color: var(--text);
+}
+
+.option:has(:checked) {
+  background: color-mix(in srgb, var(--accent) var(--wash), transparent);
+  box-shadow: inset 0 -2px var(--accent);
+  color: var(--text);
+}
+
+.option:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -3px;
+}

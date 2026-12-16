@@ -1,0 +1,101 @@
+import type { CoolantId, PageMeta } from '../data/types'
+
+/** Text for the site frame and the placeholders. Reactor names and facts come from `src/data/`. */
+
+export const SITE = {
+  name: 'Reactor Explorer',
+  repoUrl: 'https://github.com/matthewc1010/reactor-explorer',
+  disclaimer: 'Educational model, not for engineering use.',
+  loading: 'Loading the page',
+} as const
+
+export const NAV = {
+  skip: 'Skip to the content',
+  home: 'Home',
+  compare: 'Compare',
+  basics: 'Nuclear basics',
+  glossary: 'Glossary',
+  github: 'GitHub',
+  siteLinks: 'Site',
+  moreLinks: 'More pages',
+  reactors: 'Reactors',
+  chooseReactor: 'Choose a reactor.',
+  currentReactor: 'Now showing:',
+} as const
+
+export const COOLANT_NAMES: Readonly<Record<CoolantId, string>> = {
+  'light-water': 'Light water',
+  'heavy-water': 'Heavy water',
+  co2: 'Carbon dioxide gas',
+  helium: 'Helium gas',
+  sodium: 'Liquid sodium',
+  lead: 'Molten lead',
+  'molten-salt': 'Molten salt',
+  'heat-pipe': 'Heat pipes',
+}
+
+export const HOME = {
+  title: 'How different nuclear reactors work',
+  intro:
+    'Pick a reactor to open its page. Each one will have a 3D cutaway you can turn, controls that change how it runs, and a plain explanation of the physics.',
+  status: 'The site is still being built. The pressurised water reactor comes first.',
+} as const
+
+export const NOT_FOUND = {
+  title: 'Page not found',
+  text: 'Nothing on this site has this address:',
+  help: 'It may be mistyped, or the page may have moved. Every reactor is listed here.',
+  home: 'Go to the home page',
+} as const
+
+export const SITE_PAGES = {
+  compare: {
+    title: 'Compare reactors',
+    text: 'A table and charts will compare temperature, pressure, efficiency, power density and size across every reactor. This page comes in Phase 6 of the build.',
+  },
+  basics: {
+    title: 'Nuclear basics',
+    text: 'A short visual guide to fission, chain reactions, moderation, feedback and decay heat. This page comes in Phase 6 of the build.',
+  },
+  glossary: {
+    title: 'Glossary',
+    text: 'Plain meanings for the terms used on this site. This page comes in Phase 6 of the build.',
+  },
+  uiKit: {
+    title: 'UI kit',
+    text: 'Every interface component in every state. This page comes in step 1.2 of the build.',
+  },
+} as const
+
+/** The build phase in `ROADMAP.md` that fills in each reactor page. */
+export function buildPhase(page: PageMeta): number {
+  if (page.id === 'pwr') return 2
+  return { today: 3, gen4: 4, smr: 5, marine: 5 }[page.family]
+}
+
+export const REACTOR_PAGE = {
+  coolant: 'Coolant',
+  variant: 'Plant type',
+  canvasSoon: (phase: number) => `The 3D model comes in Phase ${phase}`,
+  controls: 'Controls',
+  controlsSoon: (phase: number) => `The controls come in Phase ${phase} of the build.`,
+  controlsPlan: [
+    {
+      title: 'Live readouts',
+      text: 'Power, temperatures, efficiency and the margin to each limit.',
+    },
+    { title: 'Reactor controls', text: 'Sliders for the settings that matter for this design.' },
+    { title: 'Shutdown and time', text: 'SCRAM, reset to normal operation and simulation speed.' },
+  ],
+  explainer: 'How it works',
+  explainerSoon: (phase: number) => `The full explainer comes in Phase ${phase} of the build.`,
+  explainerPlan: [
+    { title: 'The path of heat', text: 'Step by step, from fission to electricity.' },
+    { title: 'Key ideas', text: 'The physics behind the main design choices.' },
+    { title: 'Safety features', text: 'What protects the reactor, and its known weaknesses.' },
+    { title: 'Strengths and challenges', text: 'A short, balanced list.' },
+    { title: 'Fact card', text: 'Fuel, pressure, temperature, efficiency and size.' },
+    { title: 'Try this', text: 'Guided experiments with the controls.' },
+    { title: 'Sources', text: 'Where each fact comes from.' },
+  ],
+} as const

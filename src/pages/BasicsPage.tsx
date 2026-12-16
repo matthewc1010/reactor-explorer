@@ -1,4 +1,8 @@
-/** Placeholder. */
+import { TextPage } from '../ui/TextPage'
+import { SITE_PAGES } from '../ui/text'
+
+/** Placeholder until Phase 6. */
 export function BasicsPage() {
-  return <h1>Nuclear basics</h1>
+  const { title, text } = SITE_PAGES.basics
+  return <TextPage title={title} intro={<p>{text}</p>} />
 }

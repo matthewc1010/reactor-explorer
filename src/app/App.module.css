@@ -1,0 +1,31 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.main {
+  flex: 1;
+}
+
+.loading {
+  padding: var(--space-7) var(--gutter);
+  color: var(--text-soft);
+}
+
+.skip {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--gutter);
+  z-index: var(--layer-skip);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--text);
+  color: var(--bg);
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
