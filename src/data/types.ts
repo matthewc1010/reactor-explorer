@@ -111,11 +111,21 @@ export interface FeedbackParams {
  * - A moderator with its `own-circuit` takes its share of the heat away separately, so the loop
  *   removes the rest: rated power x (1 - moderator heat fraction) at the reference point.
  *
+ * Loop and turbine:
+ * - The water outside the core is one mixed volume. It holds (rated mass flow x specific heat x
+ *   `loopTimeS`) joules per kelvin, gains heat from the core outlet flow and loses the heat removed. Its
+ *   temperature is the core inlet temperature.
+ * - `turbineFlowFraction` is heat removed / rated power. Electrical power is heat removed x efficiency.
+ * - A SCRAM trips the turbine: both fade to zero with a time constant of 5 s, and so does efficiency.
+ *   Heat removal carries on as before, because steam goes straight to the condenser.
+ *
  * Decay heat, as a fraction of rated power:
- * - d = 0.0622 x (1 - (1 + T)^-0.2), where T is `operatingTimeS`. This is Way-Wigner at t = 1 s.
- * - Before a SCRAM, decay heat moves towards d x fission rate with a time constant of 100 s.
- * - After a SCRAM, it is its value at the SCRAM x (t^-0.2 - (t + T)^-0.2) / (1 - (1 + T)^-0.2), where t
- *   is the time since the SCRAM started. For t below 1 s, use t = 1 s.
+ * - It is stored in groups. Each one moves towards (its share x fission rate) at its own speed, so there
+ *   is no special case for a SCRAM, and heat also stays after a slow shutdown with the rods.
+ * - The shares add up to d = 0.0622 x (1 - (1 + T)^-0.2), where T is `operatingTimeS`. This is Way-Wigner
+ *   at 1 s.
+ * - Shares and speeds are fitted so that, if fission stops at once at the reference point, decay heat
+ *   stays within 5% of Way-Wigner, 0.0622 x (t^-0.2 - (t + T)^-0.2), from 1 s to 24 hours.
  */
 export interface ThermalParams {
   /** Heat made in one reactor at the reference point, including decay heat, W. */
@@ -281,6 +291,12 @@ export interface ReactorPhysics {
   readonly limits: readonly LimitParams[]
   /** Time at full power before the simulation starts, s. Sets how fast decay heat fades. */
   readonly operatingTimeS: number
+  /**
+   * How fast an input can change, in engine units per second. Rods cannot jump, and boron takes time to
+   * mix. The engine moves each input towards the slider at this speed. Leave one out to change it at once.
+   * A SCRAM ignores it. Coolant flow has its own pump time constant.
+   */
+  readonly inputRatesPerS?: Readonly<Partial<Record<EngineInputId, number>>>
   /** Demonstrations this reactor has. */
   readonly actions?: readonly EngineActionId[]
   /** Identical reactors on one plant. All parameters are for one of them, and each runs its own engine. */
@@ -376,8 +392,8 @@ export interface ScramState {
 export interface EngineSnapshot {
   readonly timeS: number
   /**
-   * Values in engine units. A readout that does not apply to this reactor is missing. `period` is
-   * Infinity when power is steady and negative when power falls.
+   * Values in engine units. A readout that does not apply to this reactor is missing. `period` follows
+   * the fission rate. It is negative when power falls, and Infinity when it would be over 100,000 s.
    */
   readonly readouts: Readonly<Partial<Record<ReadoutId, number>>>
   readonly reactivityPcm: ReactivityBreakdown
@@ -391,7 +407,7 @@ export interface EngineSnapshot {
   readonly rodWithdrawal: number
   /** Shutdown rods: 1 is fully out, and a SCRAM takes them to 0. */
   readonly shutdownRodWithdrawal: number
-  /** Steam or gas to the turbine as a fraction of rated. Drives the turbine speed. */
+  /** Steam or gas to the turbine as a fraction of rated. Zero after a SCRAM. Drives the turbine speed. */
   readonly turbineFlowFraction: number
   readonly scram: ScramState | null
   /** Demonstrations that are running. */

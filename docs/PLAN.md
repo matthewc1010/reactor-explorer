@@ -32,7 +32,7 @@ These go in `CLAUDE.md` under "Project additions", kept apart from the copied ru
 - **npm**, since pnpm is not installed. CI uses Node 24.
 - **IBM Plex Sans and IBM Plex Mono** for text and readouts, installed from npm (`@fontsource`, open font licence), so no outside font service is used.
 - **`HashRouter`**, so deep links work on GitHub Pages without a 404 workaround (built in 1.1).
-- **Kinetics (1.4):** backward Euler with the six precursor equations eliminated, leaving one equation to solve per step. It stays stable for stiff problems and holds an exact steady state. Above prompt critical (the RBMK lesson) the step must shrink automatically, or the solution can turn negative. That case gets its own test.
+- **Kinetics (1.4):** a second-order exponential method with the six precursor equations eliminated, leaving one equation per step, on a fixed step of 0.005 s. The first plan was backward Euler, but it gets the speed of a prompt critical rise wrong by about 5%. The step shrinks by itself above prompt critical (the RBMK lesson).
 - **Web Worker:** decided by measurement in 1.7, not assumed.
 
 ## Whole project outline

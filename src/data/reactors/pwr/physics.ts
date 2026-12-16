@@ -72,6 +72,8 @@ export const physics: ReactorPhysics = {
     },
   ],
   operatingTimeS: 3.15e7,
+  // Boron is much faster than in a real plant, so that the user can see it work.
+  inputRatesPerS: { rodWithdrawal: 0.02, boronPpm: 2, inletTemperatureK: 1, load: 0.05 },
   referenceInputs: {
     rodWithdrawal: 0.7,
     boronPpm: 800,

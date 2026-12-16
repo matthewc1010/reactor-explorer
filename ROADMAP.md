@@ -5,13 +5,13 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 1 (Foundation)
-- **Step:** 1.1 (Routing and layout). 1.4 and 1.8 run at the same time (section 12.6).
+- **Step:** 1.2 (Design system), in fix round 1. 1.6 and 1.8 run at the same time (section 12.6).
 - **Sub-item:** none
 - **Next gate:** Gate 1 after step 1.9
 
 ## Overall progress
 
-**7 of 49 steps done (14%)**
+**10 of 49 steps done (20%)**
 
 Counted from this file. A step counts when its box is ticked. Sub-items and gates do not count as steps.
 
@@ -79,7 +79,7 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
 
 Setup before 1.1 (approved, see the change log): the orchestrator adds Playwright and type checking for `tests/e2e/`. Done.
 
-- [ ] **1.1** Routing, layout shell, top bar and reactor selector (with placeholder entries).
+- [x] **1.1** Routing, layout shell, top bar and reactor selector (with placeholder entries).
   - Criteria:
     - All routes in `src/app/routes.tsx` work, and an unknown address shows a helpful "not found" page
     - The selector lists all 13 reactors grouped into the four families, is visible on every page, marks the current one and works with the keyboard
@@ -87,7 +87,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Desktop (1440 x 900): the canvas area takes most of the screen, controls are on the right and the explainer is below
     - Phone (390 x 844): canvas on top, controls in a bottom sheet, explainer below, with no sideways scrolling
     - A deep link such as `#/reactor/pwr` still works after a reload of the production build
-  - Checks: code-reviewer, visual-reviewer: not started
+  - Checks: code-reviewer: PASS after fix round 1 ([report](reviews/1.1-code-reviewer.md)). visual-reviewer: PASS ([report](reviews/1.1-visual-reviewer.md))
 - [ ] **1.2** Design system: colours, type, glass panels, slider, readout and chart components.
   - Criteria:
     - Colours, type, spacing and radius come from one set of tokens. Coolant colours and the heat scale come from `src/data/theme.ts`, which the 3D scenes also use
@@ -97,7 +97,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Glass panel, button, toggle, SCRAM button and status banner exist
     - `/dev/ui` shows every component in every state
     - Text contrast is at least 4.5 to 1, and `prefers-reduced-motion` is respected
-  - Checks: code-reviewer, visual-reviewer: not started
+  - Checks: code-reviewer: FAIL, fix round 1 of 2 ([report](reviews/1.2-code-reviewer.md)). visual-reviewer: not started
 - [x] **1.3** Reactor data schema (TypeScript types) and a stub PWR data file.
   - Criteria:
     - `src/data/types.ts` covers metadata, physics parameters, controls, readouts, limits and content, with no `any` and no React or three.js import
@@ -108,7 +108,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - The stub PWR has all five controls from section 6 and passes the validator
     - The validator has tests that show it catches bad data, including control defaults that do not match the physics reference point
   - Checks: code-reviewer: PASS after fix round 1 ([report](reviews/1.3-code-reviewer.md))
-- [ ] **1.4** Physics: point kinetics with six delayed groups and a stable integrator, with tests.
+- [x] **1.4** Physics: point kinetics with six delayed groups and a stable integrator, with tests.
   - Criteria:
     - `src/physics/kinetics.ts` exports `createKinetics(params: KineticsParams): KineticsState` and `stepKinetics(state: KineticsState, params: KineticsParams, reactivityPcm: number, dtS: number): void`
     - `KineticsState` is `{ power: number; precursors: number[] }`. `createKinetics` gives power 1 in equilibrium. `stepKinetics` changes the state in place, and may use smaller steps inside
@@ -117,8 +117,8 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - It is stable for prompt generation times from 1e-7 s to 1e-3 s at the engine's fixed timestep
     - Above prompt critical, power stays finite and positive and rises
     - Halving the timestep changes the result of a standard transient by less than 1%
-  - Checks: physics-verifier: not started
-- [ ] **1.5** Physics: reactivity and feedback models (rods, boron, Doppler, moderator, void), with tests.
+  - Checks: physics-verifier: PASS ([report](reviews/1.4-physics-verifier.md))
+- [x] **1.5** Physics: reactivity and feedback models (rods, boron, Doppler, moderator, void), with tests.
   - Criteria:
     - `src/physics/reactivity.ts` exports `rodWorthPcm(withdrawal: number, worthPcm: number): number` and `reactivityPcm(physics: ReactorPhysics, conditions: CoreConditions): ReactivityBreakdown`
     - `CoreConditions` is `{ inputs, rodWithdrawal, shutdownRodWithdrawal, fuelTemperatureK, coolantTemperatureK, moderatorTemperatureK?, voidFraction? }`. Coolant temperature is the core average. The `rods` part includes the shutdown rods
@@ -127,13 +127,16 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Boron worth is linear. More boron gives less reactivity
     - Fuel temperature feedback is negative. Coolant, moderator and void feedback follow the sign in the reactor's data
     - A SCRAM inserts the full shutdown worth within the drop time
-  - Checks: physics-verifier: not started
+  - Checks: physics-verifier: PASS ([report](reviews/1.5-physics-verifier.md))
 - [ ] **1.6** Physics: lumped thermal model, decay heat and power conversion, with tests.
   - Criteria:
     - `src/physics/engine.ts` exports `FIXED_STEP_S: number` and `createEngine(physics: ReactorPhysics): ReactorEngine`, as typed in `src/data/types.ts`
     - The stub PWR holds 100% power for 10 simulated minutes with drift under 1%
     - At steady state, heat made equals heat removed within 0.1%, and power = mass flow x specific heat x temperature rise
     - A SCRAM takes fission power under 10% within 5 seconds and total heat under 10% within 10 seconds. Decay heat then follows the Way-Wigner curve
+    - Decay heat also stays after a slow shutdown with the rods, not only after a SCRAM
+    - Rods and other inputs move at the speed in `inputRatesPerS`. Both `pumped` and `natural` flow modes work
+    - A value that is not a number is never hidden: the engine ignores a bad input and fails loudly on bad reactivity
     - Inlet temperature, load and natural circulation follow the heat path rules written above `ThermalParams` in `src/data/types.ts`
     - Withdrawing rods raises power, and Doppler feedback settles it
     - Efficiency rises with outlet temperature, stays below the Carnot limit and respects its cap
@@ -476,7 +479,28 @@ From the 1.3 review:
 - The validator still accepts decay constants in the wrong order, a cold end that is too hot, positive boron worth, and temperatures in °C when there is no inlet control. Fix before 2.1.
 - The PWR inlet slider trips the reactor below about 283 °C with the stub values. Check the range in 2.5.
 - State the heat sink rule for the BWR before 3.1. With a sink near 310 K, recirculation flow cannot raise power much.
+- Guard against a missing void or moderator temperature before 3.1 (1.5 check). Today that feedback would be zero with no warning.
 - State the cold temperature of the PHWR moderator circuit before 3.2, and what a failed heat pipe changes before 5.3.
+
+From the 1.1 checks:
+
+- Escape closes the phone sheet only while the focus is inside it. Remove the known-failure mark in `tests/e2e/layout.spec.ts` when this is fixed.
+- On a phone held sideways, the open sheet hides the 3D area. Fix by 6.7.
+- The variant switch makes the 3D area small on the phone's floating page. Fix by 5.4.
+- From 768 to 1023 px wide, the phone layout looks stretched. Fix by 6.7.
+- Coolant colours in the desktop strip look close to grey.
+- The explainer and the 3D area need names for screen readers. Fix by 2.8.
+- Coolant names and the grouped page list move into `src/data/` after 1.2 is merged (orchestrator).
+
+From the 1.6 build, for Phase 2:
+
+- A turbine load of 50% settles at 67% power. Change the label or the behaviour in 2.5.
+- Boron at 765 ppm or less, or an inlet at 283 °C or less, trips the stub PWR. Set the slider ranges in 2.5.
+- There is no limit for low coolant flow. Real PWRs trip on it. Decide in 2.1.
+
+Proposed, waiting for the owner:
+
+- A small neutron source in step 1.6, so that a restart after a long shutdown is realistic. Both the builder and the verifier raised it.
 
 ## Change log
 
