@@ -214,4 +214,10 @@
   .family:first-child .pages {
     margin-left: calc(-1 * var(--space-2));
   }
+
+  /* The first two names sit at the edge of the screen, so their labels start at the link. */
+  .family:first-child li:nth-child(-n + 2) .fullName {
+    left: var(--space-2);
+    transform: none;
+  }
 }

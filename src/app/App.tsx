@@ -43,8 +43,9 @@ function useNewPage(
     shownPath.current = pathname
     // Back and forward keep the scroll position that the browser restores.
     if (navigationType !== 'POP') window.scrollTo(0, 0)
-    // Focus stays in the selector while someone browses with it. It only moves if its element is gone.
-    if (document.activeElement === document.body) mainRef.current?.focus({ preventScroll: true })
+    // Focus stays in the top bar, so people can step through the reactors. From anywhere else, such as
+    // the footer or a link that is now gone, it moves to the new content.
+    if (!document.activeElement?.closest('header')) mainRef.current?.focus({ preventScroll: true })
     // Pages set the title in their own effect, which runs before this one.
     if (announcerRef.current) announcerRef.current.textContent = document.title
   }, [pathname, navigationType, mainRef, announcerRef])

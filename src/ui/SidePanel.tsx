@@ -1,6 +1,7 @@
 import type { PointerEvent, ReactNode } from 'react'
 import { useId, useRef } from 'react'
 import styles from './SidePanel.module.css'
+import { createSheetGesture, type SheetGesture } from './sheetGesture'
 
 interface SidePanelProps {
   readonly title: string
@@ -10,30 +11,18 @@ interface SidePanelProps {
   readonly children: ReactNode
 }
 
-/** Movement in pixels before a press counts as a drag, and before a drag opens or closes the sheet. */
-const DRAG_START_PX = 6
-const DRAG_COMMIT_PX = 32
-
 /** A panel beside the canvas on desktop, and a bottom sheet on phones. Tap or drag the sheet's header. */
 export function SidePanel({ title, open, onOpenChange, children }: SidePanelProps) {
   const bodyId = useId()
   const panelRef = useRef<HTMLElement>(null)
-  const startY = useRef<number | null>(null)
-  const dragged = useRef(false)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const gestureRef = useRef<SheetGesture>(null)
+  gestureRef.current ??= createSheetGesture()
 
-  const move = (event: PointerEvent) => {
-    if (startY.current === null) return
-    const distance = event.clientY - startY.current
-    if (Math.abs(distance) > DRAG_START_PX) dragged.current = true
-    if (!dragged.current) return
-    panelRef.current?.setAttribute('data-dragging', '')
-    panelRef.current?.style.setProperty('--drag', `${distance}px`)
-  }
-
-  const endDrag = () => {
-    startY.current = null
-    panelRef.current?.removeAttribute('data-dragging')
-    panelRef.current?.style.removeProperty('--drag')
+  /** Moves the sheet with the finger. Null lets it settle at its open or closed position. */
+  const follow = (distance: number | null) => {
+    panelRef.current?.toggleAttribute('data-dragging', distance !== null)
+    panelRef.current?.style.setProperty('--drag', `${distance ?? 0}px`)
   }
 
   return (
@@ -43,33 +32,45 @@ export function SidePanel({ title, open, onOpenChange, children }: SidePanelProp
       className={styles.panel}
       data-open={open}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') onOpenChange(false)
+        if (!open || event.key !== 'Escape') return
+        onOpenChange(false)
+        // The focused control is about to be hidden. On desktop the button is hidden and this does nothing.
+        buttonRef.current?.focus()
       }}
     >
       <h2 className={styles.title}>{title}</h2>
       <h2 className={styles.sheetTitle}>
         <button
+          ref={buttonRef}
           type="button"
           className={styles.sheetButton}
           aria-expanded={open}
           aria-controls={bodyId}
-          onClick={() => {
-            // A drag also ends in a click. It has already done its work.
-            if (!dragged.current) onOpenChange(!open)
-            dragged.current = false
+          onClick={(event) => {
+            const fromKeyboard = event.detail === 0
+            if (gestureRef.current!.acceptsClick(event.timeStamp, fromKeyboard)) onOpenChange(!open)
           }}
           onPointerDown={(event) => {
-            startY.current = event.clientY
-            dragged.current = false
+            if (!isMainPointer(event)) return
+            gestureRef.current!.down(event.clientY)
             event.currentTarget.setPointerCapture(event.pointerId)
           }}
-          onPointerMove={move}
-          onPointerUp={(event) => {
-            const distance = event.clientY - (startY.current ?? event.clientY)
-            endDrag()
-            if (Math.abs(distance) > DRAG_COMMIT_PX) onOpenChange(distance < 0)
+          onPointerMove={(event) => {
+            if (!event.isPrimary) return
+            const distance = gestureRef.current!.move(event.clientY)
+            if (distance !== null) follow(distance)
           }}
-          onPointerCancel={endDrag}
+          onPointerUp={(event) => {
+            if (!event.isPrimary) return
+            const next = gestureRef.current!.up(event.clientY, event.timeStamp, open)
+            follow(null)
+            if (next !== null) onOpenChange(next)
+          }}
+          onPointerCancel={(event) => {
+            if (!event.isPrimary) return
+            gestureRef.current!.cancel()
+            follow(null)
+          }}
         >
           {title}
           <svg viewBox="0 0 12 12" aria-hidden="true" className={styles.chevron}>
@@ -82,4 +83,9 @@ export function SidePanel({ title, open, onOpenChange, children }: SidePanelProp
       </div>
     </aside>
   )
+}
+
+/** The first finger, or the main mouse button. */
+function isMainPointer(event: PointerEvent): boolean {
+  return event.isPrimary && event.button === 0
 }

@@ -76,7 +76,6 @@ export function buildPhase(page: PageMeta): number {
 export const REACTOR_PAGE = {
   coolant: 'Coolant',
   variant: 'Plant type',
-  canvas: '3D model',
   canvasSoon: (phase: number) => `The 3D model comes in Phase ${phase}`,
   controls: 'Controls',
   controlsSoon: (phase: number) => `The controls come in Phase ${phase} of the build.`,

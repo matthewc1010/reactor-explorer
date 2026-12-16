@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { NavLink, useLocation, useMatch } from 'react-router'
+import { Link, useLocation, useMatch } from 'react-router'
 import { FAMILIES, PAGES, findPage, getReactorMeta } from '../data/catalog'
 import { accentStyle } from '../ui/accent'
 import { NAV } from '../ui/text'
@@ -76,15 +76,16 @@ export function ReactorSelector() {
             <ul className={styles.pages}>
               {PAGES.filter((page) => page.family === family.id).map((page) => (
                 <li key={page.id}>
-                  <NavLink
+                  <Link
                     to={`/reactor/${page.id}`}
                     className={styles.page}
+                    aria-current={page === current ? 'page' : undefined}
                     style={accentStyle(getReactorMeta(page.reactorIds[0]).coolant)}
                     onClick={close}
                   >
                     <span className={styles.shortName}>{page.shortName}</span>{' '}
                     <span className={styles.fullName}>{page.name}</span>
-                  </NavLink>
+                  </Link>
                 </li>
               ))}
             </ul>

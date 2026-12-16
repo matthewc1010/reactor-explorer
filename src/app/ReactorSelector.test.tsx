@@ -30,6 +30,9 @@ test('only the current reactor is marked', () => {
   expect(current[0]).toContain('href="/reactor/smr-bwr"')
 })
 
-test('nothing is marked on other pages', () => {
-  expect(links(render('/compare')).join()).not.toContain('aria-current')
-})
+test.each(['/', '/compare', '/reactor/PWR', '/reactor/pwr/foo', '/reactor/toaster'])(
+  'nothing is marked on %s',
+  (address) => {
+    expect(links(render(address)).join()).not.toContain('aria-current')
+  },
+)
