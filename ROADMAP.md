@@ -76,6 +76,8 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
 
 ## Phase 1: Foundation
 
+Setup before 1.1 (approved, see the change log): the orchestrator adds Playwright and type checking for `tests/e2e/`. Not started.
+
 - [ ] **1.1** Routing, layout shell, top bar and reactor selector (with placeholder entries).
   - Criteria: to be written before the step starts
   - Checks: code-reviewer, visual-reviewer: not started
@@ -389,11 +391,12 @@ grep -cE '^- \[[ x]\] \*\*[0-6]\.[0-9]+\*\*' ROADMAP.md  # total
 
 ## Minor issues for the phase review
 
-- `src/main.tsx`, `index.html` and `public/` have no named owner (0.4 code review, issue 7). Proposed owner: the orchestrator. Waiting for the owner's decision at Gate 0.
-- Playwright is not installed and `tests/e2e/` is not type checked (Gate 0 audit, issues 1 and 2). Proposed: the orchestrator adds both at the start of Phase 1, before 1.1. Waiting for the owner's decision at Gate 0.
+None open.
 
 ## Change log
 
 | Date | Change | Approved |
 |---|---|---|
 | 2026-12-16 | CI checks (format, lint, type check, tests, build) move from step 1.9 to step 0.5. `main` is pushed after each merged step so that CI can run. Step 1.9 keeps the GitHub Pages deployment. | Yes, by the owner on 2026-12-16 |
+| 2026-12-16 | Playwright is added at the start of Phase 1, before step 1.1, with type checking for `tests/e2e/`. The visual-reviewer needs it from 1.1. It is setup work, so the step count stays at 49. | Yes, by the owner on 2026-12-16 |
+| 2026-12-16 | `src/main.tsx`, `index.html` and `public/` belong to the orchestrator. Recorded in `CLAUDE.md`. | Yes, by the owner on 2026-12-16 |

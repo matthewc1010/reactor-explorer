@@ -22,7 +22,7 @@ You teach how each reactor works from first principles, in plain and simple lang
 ## Rules for every builder
 
 - Read `CLAUDE.md`, the acceptance criteria for your step in `ROADMAP.md`, and the spec sections named above before you start.
-- Edit only the paths you own. If you need a change anywhere else, stop and ask the orchestrator for it in your report. Shared files that only the orchestrator edits: `ROADMAP.md`, `CLAUDE.md`, `package.json`, the route table (`src/app/routes.tsx`), the Zustand store shape (`src/store/`), the reactor data types (`src/data/types.ts`), each reactor's `index.ts`, config files and `.github/`.
+- Edit only the paths you own. If you need a change anywhere else, stop and ask the orchestrator for it in your report. Shared files that only the orchestrator edits: `ROADMAP.md`, `CLAUDE.md`, `package.json`, the route table (`src/app/routes.tsx`), the Zustand store shape (`src/store/`), the reactor data types (`src/data/types.ts`), each reactor's `index.ts`, config files, `.github/`, `src/main.tsx`, `index.html` and `public/`.
 - Work in your own git worktree on your own branch, named like `step/2.3-scene`. Run `npm ci` first in a new worktree.
 - Build only the step you were given. Report extra problems as proposed steps. Do not fix them quietly.
 - Run `npm run check` before you hand over. Commit on your branch with a message that names the step. Do not merge or push.
