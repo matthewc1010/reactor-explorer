@@ -1,0 +1,127 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Phone: a bottom sheet */
+@media (max-width: 63.99rem) {
+  /* Room for the closed sheet below the last line of the page, footer included. */
+  :global(body):has(.panel) {
+    padding-bottom: var(--sheet-peek);
+  }
+
+  .panel {
+    --sheet-closed: calc(100% - var(--sheet-peek));
+    --sheet-rest: var(--sheet-closed);
+
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: var(--layer-sheet);
+    height: var(--sheet-height);
+    border-top: var(--hairline) solid var(--line-strong);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    background: var(--glass-dense);
+    transform: translateY(
+      clamp(0px, calc(var(--sheet-rest) + var(--drag, 0px)), var(--sheet-closed))
+    );
+    transition: transform var(--duration) var(--ease);
+  }
+
+  .panel[data-open='true'] {
+    --sheet-rest: 0px;
+  }
+
+  .panel[data-dragging] {
+    transition: none;
+  }
+
+  .title {
+    display: none;
+  }
+
+  .sheetTitle {
+    flex: none;
+  }
+
+  .sheetButton {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: var(--sheet-peek);
+    padding: var(--space-2) var(--gutter) 0;
+    font-size: var(--text-md);
+    font-weight: 500;
+    touch-action: none;
+  }
+
+  .sheetButton:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .sheetButton::before {
+    position: absolute;
+    top: var(--space-2);
+    left: 50%;
+    width: 2.25rem;
+    height: 3px;
+    border-radius: var(--radius-sm);
+    background: var(--line-strong);
+    content: '';
+    translate: -50%;
+  }
+
+  .chevron {
+    width: 1rem;
+    fill: none;
+    stroke: var(--text-soft);
+    stroke-width: 1.25;
+  }
+
+  .panel[data-open='true'] .chevron {
+    rotate: 180deg;
+  }
+
+  .body {
+    padding: 0 var(--gutter) var(--space-4);
+    border-top: var(--hairline) solid var(--line);
+  }
+
+  /* A closed sheet must not take focus or be read out. It hides once it has slid away. */
+  .panel:not([data-open='true'], [data-dragging]) .body {
+    visibility: hidden;
+    transition: visibility 0s var(--duration);
+  }
+}
+
+@media (min-width: 64rem) {
+  .panel {
+    height: var(--stage-height);
+    border-bottom: var(--hairline) solid var(--line);
+  }
+
+  .title {
+    padding: var(--space-5) var(--space-5) var(--space-4);
+  }
+
+  .sheetTitle {
+    display: none;
+  }
+
+  .body {
+    padding: 0 var(--space-5) var(--space-5);
+  }
+}

@@ -1,0 +1,45 @@
+.soon {
+  color: var(--text-soft);
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 100%;
+  padding-top: var(--space-4);
+}
+
+.disclaimer {
+  margin-top: auto;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.explainer {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--page-width);
+}
+
+.explainerBody {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.sentence {
+  font-size: var(--text-lg);
+  line-height: 1.4;
+}
+
+@media (min-width: 64rem) {
+  .controls {
+    padding-top: 0;
+  }
+
+  /* The sentence lines up with the heading, so both show at the bottom of the first screen. */
+  .explainer {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+    align-items: baseline;
+  }
+}

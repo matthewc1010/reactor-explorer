@@ -1,0 +1,72 @@
+.index {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.family {
+  padding-bottom: var(--space-2);
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-3) 0 var(--space-3) var(--space-4);
+  border-top: var(--hairline) solid var(--line);
+  text-decoration: none;
+}
+
+/* The bar is the colour of the coolant. */
+.entry::before {
+  position: absolute;
+  top: var(--space-3);
+  bottom: var(--space-3);
+  left: 0;
+  width: 3px;
+  background: var(--accent);
+  content: '';
+  transition: inset var(--duration) var(--ease);
+}
+
+.entry:hover {
+  background: color-mix(in srgb, var(--accent) var(--wash), transparent);
+}
+
+.entry:hover::before {
+  top: 0;
+  bottom: 0;
+}
+
+.name {
+  font-weight: 500;
+}
+
+.shortName {
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+.tagline {
+  grid-column: 1 / -1;
+  color: var(--text-soft);
+  font-size: var(--text-sm);
+}
+
+@media (min-width: 64rem) {
+  .entry {
+    grid-template-columns: 6.5rem 17.5rem 1fr;
+  }
+
+  .shortName {
+    order: -1;
+  }
+
+  .tagline {
+    grid-column: auto;
+  }
+}

@@ -1,0 +1,79 @@
+.layout {
+  /* The phone stage. The open sheet takes exactly the rest of the screen, so both stay visible. */
+  --stage-height: max(48svh, 17rem);
+  --sheet-height: max(calc(100dvh - var(--bar-height) - var(--stage-height)), 17rem);
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: var(--stage-height);
+  overflow: hidden;
+  border-bottom: var(--hairline) solid var(--line);
+  background: var(--bg-deep);
+}
+
+.layout[data-sheet-open='true'] .stage {
+  position: sticky;
+  top: var(--bar-height);
+  z-index: 1;
+}
+
+/* Phone: the heading sits above the canvas, so it never covers the model on a narrow screen. */
+.canvas {
+  flex: 1;
+  min-height: 0;
+}
+
+.heading {
+  order: -1;
+  padding: var(--space-3) var(--gutter);
+}
+
+.explainer {
+  padding: var(--space-5) var(--gutter) var(--space-7);
+}
+
+@media (min-width: 64rem) {
+  .layout {
+    /* The top of the explainer shows at the bottom of the first screen. */
+    --stage-height: max(calc(100svh - var(--bar-height) - 4rem), 32rem);
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--panel-width);
+  }
+
+  .stage {
+    border-right: var(--hairline) solid var(--line);
+  }
+
+  .layout[data-sheet-open='true'] .stage {
+    position: relative;
+  }
+
+  .canvas {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* Drags pass through the heading to the canvas. Controls inside it opt back in. */
+  .heading {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: 34rem;
+    padding: var(--space-5) var(--gutter);
+    pointer-events: none;
+  }
+
+  .heading :is(a, button, label, input) {
+    pointer-events: auto;
+  }
+
+  .explainer {
+    grid-column: 1 / -1;
+    padding-top: var(--space-4);
+    padding-bottom: var(--space-8);
+  }
+}
