@@ -58,14 +58,31 @@ export function createKinetics(params: KineticsParams): KineticsState {
   }
 }
 
+/** Upper bound on the growth rate w, from the inhour equation: w <= prompt rate + coupling / w. */
+function growthBound(promptRate: number, coupling: number): number {
+  return (promptRate + Math.sqrt(promptRate * promptRate + 4 * coupling)) / 2
+}
+
+/** The fastest that power can grow at this reactivity, 1/s. Never below zero. */
+export function maxGrowthRatePerS(params: KineticsParams, reactivityPcm: number): number {
+  let betaTotal = 0
+  let coupling = 0
+  for (let i = 0; i < GROUPS; i++) {
+    betaTotal += params.beta[i]!
+    coupling += (params.beta[i]! * params.lambdaPerS[i]!) / params.promptGenerationTimeS
+  }
+  return growthBound((reactivityPcm * PCM - betaTotal) / params.promptGenerationTimeS, coupling)
+}
+
 /**
  * Moves the state on by `dtS` seconds, with reactivity held still. Changes `state` in place.
  *
- * For the engine (step 1.6): reactivity cannot change inside one call. Above prompt critical, power
- * grows by a factor of exp((reactivity - beta) / generation time x dtS) before feedback can act. For
- * a fast reactor that can be many factors of ten in one fixed step. When the total is near or above
- * beta, split the fixed step: call this with a shorter `dtS`, and update the fuel temperature and
- * the reactivity between calls.
+ * Reactivity cannot change inside one call. Above prompt critical, power grows by a factor of
+ * exp((reactivity - beta) / generation time x dtS) before feedback can act. For a fast reactor that
+ * can be many factors of ten in one fixed step. So near and above beta, the engine splits its step
+ * and updates the fuel temperature and the reactivity between calls.
+ *
+ * Throws if reactivity is not a finite number, because that is always a bug somewhere else.
  */
 export function stepKinetics(
   state: KineticsState,
@@ -73,6 +90,9 @@ export function stepKinetics(
   reactivityPcm: number,
   dtS: number,
 ): void {
+  if (!Number.isFinite(reactivityPcm)) {
+    throw new RangeError(`Reactivity must be a number, not ${reactivityPcm}`)
+  }
   const { precursors } = state
   const { beta, lambdaPerS, promptGenerationTimeS } = params
 
@@ -86,9 +106,9 @@ export function stepKinetics(
   }
   const promptRate = (reactivityPcm * PCM - betaTotal) / promptGenerationTimeS
 
-  // Upper bound on how fast power can grow, 1/s, from the inhour equation: w <= a + coupling / w.
-  // Below prompt critical it is small and one step is enough. Near and above it, the step shrinks.
-  const growthRate = (promptRate + Math.sqrt(promptRate * promptRate + 4 * coupling)) / 2
+  // Below prompt critical the growth is slow and one step is enough. Near and above it, the step
+  // shrinks.
+  const growthRate = growthBound(promptRate, coupling)
   const steps = Math.max(1, Math.ceil((growthRate * dtS) / MAX_GROWTH_PER_STEP))
   const h = dtS / steps
 
@@ -113,6 +133,8 @@ export function stepKinetics(
 
   let power = state.power
   for (let step = 0; step < steps; step++) {
+    // NEUTRON SOURCE: a constant source would be added to `source` and `newSource`. It is not built:
+    // it waits for the owner's decision.
     let decayedSource = 0
     for (let i = 0; i < GROUPS; i++) decayedSource += lambdaPerS[i]! * precursors[i]! * decay[i]!
 

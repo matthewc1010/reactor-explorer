@@ -91,6 +91,8 @@ function feedbackPcm(
   return coefficient * (value - reference) + 0
 }
 
+export type MutableReactivity = { -readonly [part in keyof ReactivityBreakdown]: number }
+
 /**
  * Reactivity of each part, as the change from the reference point. Every part subtracts its own
  * reference value, so each one is exactly zero there.
@@ -99,6 +101,17 @@ export function reactivityPcm(
   physics: ReactorPhysics,
   conditions: CoreConditions,
 ): ReactivityBreakdown {
+  const result = { rods: 0, fuel: 0, coolant: 0, moderator: 0, void: 0, other: 0, total: 0 }
+  updateReactivity(result, physics, conditions)
+  return result
+}
+
+/** The same as `reactivityPcm`, but writes into `result`, so that an engine step creates no objects. */
+export function updateReactivity(
+  result: MutableReactivity,
+  physics: ReactorPhysics,
+  conditions: CoreConditions,
+): void {
   const { rods: rodParams, feedback, thermal, referenceInputs } = physics
   const { worthPcm, shutdownWorthPcm } = rodParams
 
@@ -130,6 +143,11 @@ export function reactivityPcm(
     other += feedbackPcm(feedback.linearPcm[id], conditions.inputs[id], referenceInputs[id])
   }
 
-  const total = rods + fuel + coolant + moderator + voidPart + other
-  return { rods, fuel, coolant, moderator, void: voidPart, other, total }
+  result.rods = rods
+  result.fuel = fuel
+  result.coolant = coolant
+  result.moderator = moderator
+  result.void = voidPart
+  result.other = other
+  result.total = rods + fuel + coolant + moderator + voidPart + other
 }
