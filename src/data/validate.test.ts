@@ -258,6 +258,11 @@ describe('the validator catches', () => {
     ],
     ['a reference load below 1', withInput({ load: 0.5 }), /"load" must be 1/],
     ['a reference flow below 1', withInput({ coolantFlow: 0.8 }), /"coolantFlow" must be 1/],
+    [
+      'an input rate of zero',
+      withPhysics({ inputRatesPerS: { rodWithdrawal: 0 } }),
+      /input rate of "rodWithdrawal" must be above 0/,
+    ],
     // Limits
     ['limits out of order', withPhysics({ limits: [{ ...power, red: 1 }] }), /not in order/],
     ['a limit listed twice', withPhysics({ limits: [power, power] }), /"power" is listed twice/],

@@ -5,13 +5,13 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 1 (Foundation)
-- **Step:** 1.1 (Routing and layout). 1.4 and 1.8 run at the same time (section 12.6).
+- **Step:** 1.1 (Routing and layout). 1.2, 1.6 and 1.8 run at the same time (section 12.6).
 - **Sub-item:** none
 - **Next gate:** Gate 1 after step 1.9
 
 ## Overall progress
 
-**7 of 49 steps done (14%)**
+**9 of 49 steps done (18%)**
 
 Counted from this file. A step counts when its box is ticked. Sub-items and gates do not count as steps.
 
@@ -108,7 +108,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - The stub PWR has all five controls from section 6 and passes the validator
     - The validator has tests that show it catches bad data, including control defaults that do not match the physics reference point
   - Checks: code-reviewer: PASS after fix round 1 ([report](reviews/1.3-code-reviewer.md))
-- [ ] **1.4** Physics: point kinetics with six delayed groups and a stable integrator, with tests.
+- [x] **1.4** Physics: point kinetics with six delayed groups and a stable integrator, with tests.
   - Criteria:
     - `src/physics/kinetics.ts` exports `createKinetics(params: KineticsParams): KineticsState` and `stepKinetics(state: KineticsState, params: KineticsParams, reactivityPcm: number, dtS: number): void`
     - `KineticsState` is `{ power: number; precursors: number[] }`. `createKinetics` gives power 1 in equilibrium. `stepKinetics` changes the state in place, and may use smaller steps inside
@@ -117,8 +117,8 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - It is stable for prompt generation times from 1e-7 s to 1e-3 s at the engine's fixed timestep
     - Above prompt critical, power stays finite and positive and rises
     - Halving the timestep changes the result of a standard transient by less than 1%
-  - Checks: physics-verifier: not started
-- [ ] **1.5** Physics: reactivity and feedback models (rods, boron, Doppler, moderator, void), with tests.
+  - Checks: physics-verifier: PASS ([report](reviews/1.4-physics-verifier.md))
+- [x] **1.5** Physics: reactivity and feedback models (rods, boron, Doppler, moderator, void), with tests.
   - Criteria:
     - `src/physics/reactivity.ts` exports `rodWorthPcm(withdrawal: number, worthPcm: number): number` and `reactivityPcm(physics: ReactorPhysics, conditions: CoreConditions): ReactivityBreakdown`
     - `CoreConditions` is `{ inputs, rodWithdrawal, shutdownRodWithdrawal, fuelTemperatureK, coolantTemperatureK, moderatorTemperatureK?, voidFraction? }`. Coolant temperature is the core average. The `rods` part includes the shutdown rods
@@ -127,13 +127,16 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Boron worth is linear. More boron gives less reactivity
     - Fuel temperature feedback is negative. Coolant, moderator and void feedback follow the sign in the reactor's data
     - A SCRAM inserts the full shutdown worth within the drop time
-  - Checks: physics-verifier: not started
+  - Checks: physics-verifier: PASS ([report](reviews/1.5-physics-verifier.md))
 - [ ] **1.6** Physics: lumped thermal model, decay heat and power conversion, with tests.
   - Criteria:
     - `src/physics/engine.ts` exports `FIXED_STEP_S: number` and `createEngine(physics: ReactorPhysics): ReactorEngine`, as typed in `src/data/types.ts`
     - The stub PWR holds 100% power for 10 simulated minutes with drift under 1%
     - At steady state, heat made equals heat removed within 0.1%, and power = mass flow x specific heat x temperature rise
     - A SCRAM takes fission power under 10% within 5 seconds and total heat under 10% within 10 seconds. Decay heat then follows the Way-Wigner curve
+    - Decay heat also stays after a slow shutdown with the rods, not only after a SCRAM
+    - Rods and other inputs move at the speed in `inputRatesPerS`. Both `pumped` and `natural` flow modes work
+    - A value that is not a number is never hidden: the engine ignores a bad input and fails loudly on bad reactivity
     - Inlet temperature, load and natural circulation follow the heat path rules written above `ThermalParams` in `src/data/types.ts`
     - Withdrawing rods raises power, and Doppler feedback settles it
     - Efficiency rises with outlet temperature, stays below the Carnot limit and respects its cap
@@ -476,7 +479,12 @@ From the 1.3 review:
 - The validator still accepts decay constants in the wrong order, a cold end that is too hot, positive boron worth, and temperatures in °C when there is no inlet control. Fix before 2.1.
 - The PWR inlet slider trips the reactor below about 283 °C with the stub values. Check the range in 2.5.
 - State the heat sink rule for the BWR before 3.1. With a sink near 310 K, recirculation flow cannot raise power much.
+- Guard against a missing void or moderator temperature before 3.1 (1.5 check). Today that feedback would be zero with no warning.
 - State the cold temperature of the PHWR moderator circuit before 3.2, and what a failed heat pipe changes before 5.3.
+
+Proposed, waiting for the owner:
+
+- A small neutron source in step 1.6, so that a restart after a long shutdown is realistic. Both the builder and the verifier raised it.
 
 ## Change log
 

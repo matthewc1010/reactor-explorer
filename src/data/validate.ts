@@ -153,6 +153,10 @@ function checkPhysics({ physics }: ReactorData): string[] {
   fraction('maxEfficiency', power.maxEfficiency)
   temperature('cold end of the cycle', power.coldTemperatureK)
 
+  for (const [id, rate] of Object.entries(physics.inputRatesPerS ?? {})) {
+    positive(`input rate of "${id}"`, rate)
+    require(id in referenceInputs, `the rate of "${id}" needs a reference input`)
+  }
   for (const id of RATED_INPUTS) {
     const value = referenceInputs[id]
     require(value === undefined || value === 1, `"${id}" must be 1 at the reference point`)
