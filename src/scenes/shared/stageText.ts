@@ -4,4 +4,11 @@ export const STAGE_TEXT = {
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
   resetView: 'Reset view',
+  parts: 'Parts',
+  partsList: 'Parts of the model',
+  partsHint: 'Pick a part to look at it closely.',
+  wholeView: 'Whole view',
+  /** Read out when the camera moves to a part. `{name}` and `{line}` come from its label. */
+  showingPart: 'Showing {name}. {line}',
+  showingWhole: 'Showing the whole model',
 } as const

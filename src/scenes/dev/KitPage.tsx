@@ -1,7 +1,16 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { RenderStats, Stage, useReducedMotion, type Subject, type View } from '../shared'
-import { EXAMPLES, extent, type ExampleId, type KitExample } from './examples'
+import {
+  budgetFor,
+  isWithinBudget,
+  RenderStats,
+  Stage,
+  useReducedMotion,
+  type Subject,
+  type View,
+} from '../shared'
+import { EXAMPLES, type ExampleId, type KitExample } from './examples'
+import { partSubject } from './subjects'
 import styles from './KitPage.module.css'
 import { LoopPipes, PipeRack, PumpAlone, TurbineAlone } from './KitMachines'
 import { KitParts, type PartId } from './KitParts'
@@ -47,27 +56,7 @@ const oneOf = <T extends string>(
 function subjectFor(example: KitExample, part: ShownId): Subject {
   if (isMachine(part)) return MACHINES[part].subject
   if (part === 'loop') return LOOP_SUBJECT
-  const { low, high } = extent(example)
-  const outer = (example.vessel.innerRadius + example.vessel.wall) * 2
-  if (part === 'fuel') {
-    const height = example.fuel.height + 1
-    return {
-      centre: [0, example.fuelY + example.fuel.height / 2, 0],
-      width: example.coreRadius * 2,
-      height,
-    }
-  }
-  if (part === 'rods') {
-    const height = example.rod.length + example.rod.shaft + example.fuel.height
-    const up = example.rodsFrom === 'top' ? 1 : -1
-    const start = example.rodsFrom === 'top' ? example.fuelY : example.fuelY + example.fuel.height
-    return { centre: [0, start + (up * height) / 2, 0], width: example.coreRadius * 2, height }
-  }
-  if (part === 'vessel') {
-    const top = example.vessel.height + (example.vessel.top?.shape === 'dome' ? 2.2 : 0.8)
-    return { centre: [0, (low + top) / 2, 0], width: outer + 1, height: top - low }
-  }
-  return { centre: [0, (low + high) / 2, 0], width: outer + 1, height: high - low }
+  return partSubject(example, part)
 }
 
 /** Shows each shared 3D part on its own, for checking. The address can set the first choices. */
@@ -100,9 +89,14 @@ export function KitPage() {
   const onSample = useCallback((drawCalls: number, triangles: number) => {
     const element = stats.current
     if (!element) return
+    const budget = budgetFor(window.innerWidth)
     element.dataset.drawCalls = String(drawCalls)
     element.dataset.triangles = String(triangles)
-    element.textContent = `${drawCalls} draw calls, ${triangles.toLocaleString('en')} triangles`
+    element.dataset.withinBudget = String(isWithinBudget({ drawCalls, triangles }, budget))
+    const count = (value: number) => value.toLocaleString('en')
+    element.textContent =
+      `${drawCalls} of ${budget.drawCalls} draw calls, ` +
+      `${count(triangles)} of ${count(budget.triangles)} triangles`
   }, [])
 
   const example: KitExample = part === 'loop' ? LOOP_EXAMPLE : EXAMPLES[exampleId]
@@ -126,6 +120,7 @@ export function KitPage() {
       <div className={styles.canvas}>
         <Stage
           label={`${PARTS[part]}: ${example.name}`}
+          defaultFocus={params.get('focus') ?? undefined}
           subject={subject}
           view={view}
           facing={facing}

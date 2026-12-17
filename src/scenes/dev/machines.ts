@@ -1,3 +1,4 @@
+import { Vector3 } from 'three'
 import type { CoolantId } from '../../data/types'
 import {
   pipePath,
@@ -24,6 +25,8 @@ export interface RackPipe {
   readonly path: FlowPath
   readonly openings: readonly PipeOpening[]
   readonly flanges: readonly number[]
+  /** Where the label card points. */
+  readonly anchor: Point3
 }
 
 const RACK: readonly { coolant: CoolantId; phase?: Phase }[] = [
@@ -53,6 +56,7 @@ export const RACK_PIPES: readonly RackPipe[] = RACK.map((kind, i) => {
     path,
     openings: [{ sweep: 150 * deg, from: 0.9, to: path.length - 0.7 }],
     flanges: [0.45],
+    anchor: [-2.6, y, 0],
   }
 })
 export const RACK_SUBJECT: Subject = { centre: [0, -0.3, 0], width: 10.4, height: 8.2 }
@@ -143,5 +147,13 @@ export const HOT_FLANGES: readonly number[] = [0.08, HOT_PATH.length - 0.08]
 export const COLD_OPENINGS: readonly PipeOpening[] = [
   { sweep: 150 * deg, from: 0.3, to: COLD_PATH.length - 0.3 },
 ]
+/** A point along a path, for a label card to point at. */
+function pointOn(path: FlowPath, distance: number): Point3 {
+  const place = new Vector3()
+  path.at(distance, place, new Vector3())
+  return [place.x, place.y, place.z]
+}
+export const HOT_ANCHOR = pointOn(HOT_PATH, 2.2)
+export const COLD_ANCHOR = pointOn(COLD_PATH, COLD_PATH.length / 2)
 export const COLD_FLANGES: readonly number[] = [0.08, COLD_PATH.length - 0.08]
 export const LOOP_SUBJECT: Subject = { centre: [2.3, 4.7, -2.3], width: 12.4, height: 13.6 }

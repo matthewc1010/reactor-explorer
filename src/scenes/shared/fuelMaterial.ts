@@ -1,6 +1,7 @@
 import { type Color, DoubleSide, FrontSide, MeshStandardMaterial, Vector3, Vector4 } from 'three'
 import { CUT_GLSL, cutFaces, type Cut } from './cut'
 import { createHeatRamp } from './heat'
+import { markCutForHits } from './hits'
 import { patchMaterial } from './patchMaterial'
 
 interface FuelLook {
@@ -115,7 +116,7 @@ export function createFuelMaterials({ glow, coreRadius, height, cut, openBehind 
       },
     )
   const whole = make(false)
-  const sliced = make(true)
+  const sliced = markCutForHits(make(true), faces, -openBehind)
   return {
     whole,
     sliced,
