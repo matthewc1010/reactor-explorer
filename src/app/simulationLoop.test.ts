@@ -145,6 +145,26 @@ describe('simulation loop', () => {
     expect(stats.frameCostMs).toBeGreaterThanOrEqual(0)
   })
 
+  it('makes no new options or stats objects from frame to frame', () => {
+    const { loop, store } = start(1)
+    const publish = vi.spyOn(store.getState(), 'publish')
+    loop.frame(16)
+    const stats = store.getState().stats
+    loop.frame(20)
+    expect(store.getState().stats).toBe(stats)
+    expect(stats?.stepsPerFrame).toBe(4)
+    store.getState().reset()
+    loop.frame(16)
+    loop.frame(16)
+    const options = publish.mock.calls.map(([, options]) => options)
+    expect(options).toHaveLength(4)
+    expect(options[1]).toBe(options[0])
+    expect(options[3]).toBe(options[0])
+    expect(options[2]).not.toBe(options[0])
+    expect(options[2]?.newRun).toBe(true)
+    expect(options[2]?.stats).toBe(stats)
+  })
+
   it('does not write to the store while paused with nothing to do', () => {
     const { loop, store } = start(0)
     const listener = vi.fn()

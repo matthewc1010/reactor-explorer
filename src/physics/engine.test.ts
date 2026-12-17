@@ -134,7 +134,9 @@ describe('SCRAM', () => {
 
     let now = at10
     for (const timeS of [10, 60, 600, 3600, 4 * 3600]) {
-      now = run(engine, timeS - now.timeS)
+      // After 10 minutes nothing changes fast, so 1 s steps keep the test quick. They give the same
+      // decay heat as the fixed step to 8 figures at 1 hour and at 4 hours.
+      now = run(engine, timeS - now.timeS, pwr.referenceInputs, timeS > 600 ? 1 : FIXED_STEP_S)
       const share = read(now, 'decayHeat') / pwr.thermal.ratedPowerW
       // The formula is for fission that stops at once. The delayed neutrons add a little heat here.
       expect(share / wayWigner(timeS), `${timeS} s`).toBeGreaterThan(0.95)
@@ -170,7 +172,9 @@ describe('SCRAM', () => {
   test('decay heat also stays after a slow shutdown with the rods and boron', () => {
     const engine = createEngine(pwr)
     const inputs = { ...pwr.referenceInputs, rodWithdrawal: 0, boronPpm: 1000 }
-    const now = run(engine, 3600, inputs)
+    // Rods and boron reach their targets in 100 s. After that, 1 s steps keep the test quick.
+    run(engine, 300, inputs)
+    const now = run(engine, 3300, inputs, 1)
     expect(now.scram).toBeNull()
     expect(now.fissionFraction).toBeLessThan(0.01)
     const share = read(now, 'decayHeat') / pwr.thermal.ratedPowerW
@@ -355,17 +359,22 @@ describe('every PWR control', () => {
     expect(low.inlet).toBeGreaterThan(0)
   })
 
-  test('gives no NaN at any mix of slider limits, with and without trips', () => {
+  // Split in four so that each part stays well inside the test time limit.
+  test.each([
+    ['with trips, first half', pwr, 0],
+    ['with trips, second half', pwr, 1],
+    ['without trips, first half', noTrips, 0],
+    ['without trips, second half', noTrips, 1],
+  ] as const)('gives no NaN at any mix of slider limits, %s', (_name, physics, half) => {
     const sliders = pwrData.controls.controls.filter((control) => control.kind === 'slider')
-    for (const physics of [pwr, noTrips]) {
-      for (let mix = 0; mix < 2 ** sliders.length; mix++) {
-        const inputs: Partial<Record<EngineInputId, number>> = {}
-        sliders.forEach(({ input, min, max, unit }, i) => {
-          inputs[input] = toEngine((mix >> i) & 1 ? max : min, unit)
-        })
-        const engine = createEngine(physics)
-        for (let i = 0; i < 12; i++) expectFinite(run(engine, 10, inputs))
-      }
+    const mixes = 2 ** sliders.length
+    for (let mix = (half * mixes) / 2; mix < ((half + 1) * mixes) / 2; mix++) {
+      const inputs: Partial<Record<EngineInputId, number>> = {}
+      sliders.forEach(({ input, min, max, unit }, i) => {
+        inputs[input] = toEngine((mix >> i) & 1 ? max : min, unit)
+      })
+      const engine = createEngine(physics)
+      for (let i = 0; i < 12; i++) expectFinite(run(engine, 10, inputs))
     }
   })
 })

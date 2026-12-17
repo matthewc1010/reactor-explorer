@@ -1,11 +1,5 @@
 import { useId, useRef, useState, useSyncExternalStore } from 'react'
-import type {
-  EngineInputId,
-  EngineSnapshot,
-  ReactorData,
-  ReadoutId,
-  SliderControl,
-} from '../data/types'
+import type { EngineSnapshot, ReactorData, ReadoutId, SliderControl } from '../data/types'
 import { toEngine } from '../data/units'
 import { SPEEDS, useSimulation } from '../store/simulation'
 import { Button } from '../ui/Button'
@@ -20,6 +14,7 @@ import { SIMULATION } from '../ui/text'
 import { subscribeToTicker, useTicker } from '../ui/ticker'
 import { TrendReadout } from '../ui/TrendReadout'
 import styles from './LiveControls.module.css'
+import { actualInput } from './liveValues'
 
 /** The status banner checks ten times a second. */
 const STATUS_MS = 100
@@ -34,15 +29,6 @@ const simulation = () => useSimulation.getState()
 const readoutOf = (id: ReadoutId) => () => simulation().snapshot?.readouts[id]
 const timeS = () => simulation().snapshot?.timeS ?? 0
 const run = () => simulation().run
-
-/**
- * Where an input really is, which lags its slider. Only the rods are in the snapshot today.
- * TODO(1.7 engine part): read every input from `snapshot.inputs` once it is merged.
- */
-function actualOf(input: EngineInputId): (() => number | undefined) | undefined {
-  if (input !== 'rodWithdrawal') return undefined
-  return () => simulation().snapshot?.rodWithdrawal
-}
 
 /** The SCRAM button for the header of the control panel. */
 export function LiveScramButton() {
@@ -126,7 +112,7 @@ function LiveSlider({ control }: { readonly control: SliderControl }) {
       control={control}
       value={target ?? toEngine(control.default, unit)}
       onChange={(value) => simulation().setTarget(input, value)}
-      getActual={actualOf(input)}
+      getActual={() => actualInput(simulation().snapshot, input)}
     />
   )
 }
