@@ -36,10 +36,16 @@
 }
 
 /* A page that covers part of the canvas can move the buttons with these two variables. */
-.buttons {
+.tools {
   position: absolute;
   right: calc(16px + var(--stage-inset-right, 0px));
   bottom: calc(16px + var(--stage-inset-bottom, 0px));
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+}
+
+.buttons {
   display: grid;
   overflow: hidden;
   border: 1px solid rgb(150 190 230 / 20%);
@@ -83,15 +89,240 @@
   stroke-width: 1.8;
 }
 
+/* The card that names a part. The tracker in the canvas moves it, the line and the dot. */
+.labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 160ms ease,
+    visibility 0s linear 160ms;
+}
+
+/* Hidden cards are also hidden from screen readers, which hear the list and the announcements. */
+.labels[data-visible='true'] {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 160ms ease;
+}
+
+.stage:has(.labels[data-pointing='true']) canvas {
+  cursor: pointer;
+}
+
+.leader {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.leader line {
+  stroke: rgb(150 205 255 / 85%);
+  stroke-width: 1.5;
+}
+
+.leader circle {
+  fill: rgb(8 14 24 / 70%);
+  stroke: #8fd0ff;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 4px rgb(110 190 255 / 80%));
+}
+
+.card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 3px;
+  width: max-content;
+  max-width: min(280px, calc(100% - 48px));
+  padding: 9px 13px 10px;
+  border: 1px solid rgb(150 190 230 / 24%);
+  border-left: 2px solid #7cc4ff;
+  border-radius: 8px;
+  background: rgb(8 14 24 / 84%);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  backdrop-filter: blur(8px);
+  color: #c9d7e5;
+  font-size: 13px;
+  line-height: 1.4;
+  will-change: transform;
+}
+
+.card strong {
+  color: #f1f6fb;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* Back to the whole model, shown while a part is focused. */
+.whole {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px 0 10px;
+  border: 1px solid rgb(150 190 230 / 26%);
+  border-radius: 999px;
+  background: rgb(8 14 24 / 82%);
+  backdrop-filter: blur(8px);
+  color: #e3edf7;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transform: translateX(-50%);
+}
+
+.whole svg,
+.partsToggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.whole:hover,
+.partsToggle:hover {
+  background: rgb(24 38 58 / 92%);
+  color: #fff;
+}
+
+.whole:focus-visible,
+.partsToggle:focus-visible,
+.partsList button:focus-visible {
+  outline: 2px solid #7cc4ff;
+  outline-offset: 2px;
+}
+
+/* The list of parts, for people who do not use a pointer, and for anyone who wants it. */
+.parts {
+  position: relative;
+}
+
+.partsToggle {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 40px;
+  padding: 0 12px 0 10px;
+  border: 1px solid rgb(150 190 230 / 20%);
+  border-radius: 10px;
+  background: rgb(8 14 24 / 72%);
+  color: #c6d6e6;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.partsToggle[aria-expanded='true'] {
+  border-color: rgb(124 196 255 / 60%);
+  color: #fff;
+}
+
+.partsToggle circle {
+  fill: currentcolor;
+  stroke: none;
+}
+
+.partsList {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: max-content;
+  min-width: 200px;
+  max-width: min(300px, calc(100vw - 48px));
+  max-height: min(420px, 60vh);
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid rgb(150 190 230 / 22%);
+  border-radius: 10px;
+  background: rgb(8 14 24 / 90%);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 40%);
+}
+
+.partsList[hidden] {
+  display: none;
+}
+
+.partsList p {
+  margin: 2px 6px 8px;
+  color: #8fa6bd;
+  font-size: 12px;
+}
+
+.partsList ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partsList button {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #d7e2ee;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.partsList button:hover {
+  background: rgb(120 170 220 / 14%);
+}
+
+.partsList button[aria-pressed='true'] {
+  background: rgb(124 196 255 / 18%);
+  color: #fff;
+}
+
+/* Read by screen readers but not shown. */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 @media (pointer: coarse) {
   .buttons button {
     width: 44px;
     height: 44px;
   }
+
+  .partsToggle,
+  .whole {
+    min-height: 44px;
+  }
+
+  .partsList button {
+    min-height: 44px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hint {
+  .hint,
+  .labels {
     transition: none;
   }
 }

@@ -1,9 +1,12 @@
 import { useCallback } from 'react'
-import { Pipe, Pump, Turbine, type Getter } from '../shared'
+import { Labelled, Pipe, Pump, Turbine, type Getter } from '../shared'
+import { coolantLabel, KIT_LABELS } from './labels'
 import {
+  COLD_ANCHOR,
   COLD_FLANGES,
   COLD_OPENINGS,
   COLD_PATH,
+  HOT_ANCHOR,
   HOT_FLANGES,
   HOT_OPENINGS,
   HOT_PATH,
@@ -33,44 +36,55 @@ const useCooler = (getTemperature: Getter) =>
 /** One pipe for each kind of coolant. */
 export function PipeRack({ getFlow, getTemperature }: MachineProps) {
   const getCooler = useCooler(getTemperature)
-  return RACK_PIPES.map((pipe, i) => (
-    <Pipe
-      key={i}
-      {...pipe}
-      radius={RACK_RADIUS}
-      towards={TOWARDS_FRONT}
-      getFlow={getFlow}
-      getInletTemperature={getTemperature}
-      getOutletTemperature={getCooler}
-      speed={pipe.coolant === 'co2' || pipe.phase ? 4 : 2}
-    />
+  return RACK.map(({ pipe, anchor, label }) => (
+    <Labelled key={label.id} label={label} anchor={anchor}>
+      <Pipe
+        {...pipe}
+        radius={RACK_RADIUS}
+        towards={TOWARDS_FRONT}
+        getFlow={getFlow}
+        getInletTemperature={getTemperature}
+        getOutletTemperature={getCooler}
+        speed={pipe.coolant === 'co2' || pipe.phase ? 4 : 2}
+      />
+    </Labelled>
   ))
 }
+
+const RACK = RACK_PIPES.map(({ anchor, ...pipe }, i) => ({
+  pipe,
+  anchor,
+  label: coolantLabel(i, pipe.coolant, pipe.phase),
+}))
 
 export function PumpAlone({ getFlow, getTemperature }: MachineProps) {
   const getCooler = useCooler(getTemperature)
   return (
-    <Pump
-      spec={PUMP}
-      cut={PUMP_CUT}
-      coolant="light-water"
-      getFlow={getFlow}
-      getInletTemperature={getCooler}
-    />
+    <Labelled label={KIT_LABELS.pump}>
+      <Pump
+        spec={PUMP}
+        cut={PUMP_CUT}
+        coolant="light-water"
+        getFlow={getFlow}
+        getInletTemperature={getCooler}
+      />
+    </Labelled>
   )
 }
 
 export function TurbineAlone({ getSteam, getTemperature }: MachineProps) {
   const getCooler = useCooler(getTemperature)
   return (
-    <Turbine
-      spec={TURBINE}
-      coolant="light-water"
-      phase="steam"
-      getFlow={getSteam}
-      getInletTemperature={getTemperature}
-      getOutletTemperature={getCooler}
-    />
+    <Labelled label={KIT_LABELS.turbine}>
+      <Turbine
+        spec={TURBINE}
+        coolant="light-water"
+        phase="steam"
+        getFlow={getSteam}
+        getInletTemperature={getTemperature}
+        getOutletTemperature={getCooler}
+      />
+    </Labelled>
   )
 }
 
@@ -85,30 +99,36 @@ export function LoopPipes({ getFlow, getTemperature }: MachineProps) {
   } as const
   return (
     <>
-      <Pipe
-        {...shared}
-        path={HOT_PATH}
-        openings={HOT_OPENINGS}
-        flanges={HOT_FLANGES}
-        getInletTemperature={getTemperature}
-        getOutletTemperature={getCooler}
-      />
+      <Labelled label={KIT_LABELS.hotPipe} anchor={HOT_ANCHOR}>
+        <Pipe
+          {...shared}
+          path={HOT_PATH}
+          openings={HOT_OPENINGS}
+          flanges={HOT_FLANGES}
+          getInletTemperature={getTemperature}
+          getOutletTemperature={getCooler}
+        />
+      </Labelled>
       <group position={LOOP_PUMP_PLACE}>
-        <Pump
-          spec={LOOP_PUMP}
-          cut={LOOP_PUMP_CUT}
-          coolant="light-water"
-          getFlow={getFlow}
+        <Labelled label={KIT_LABELS.pump}>
+          <Pump
+            spec={LOOP_PUMP}
+            cut={LOOP_PUMP_CUT}
+            coolant="light-water"
+            getFlow={getFlow}
+            getInletTemperature={getCooler}
+          />
+        </Labelled>
+      </group>
+      <Labelled label={KIT_LABELS.coldPipe} anchor={COLD_ANCHOR}>
+        <Pipe
+          {...shared}
+          path={COLD_PATH}
+          openings={COLD_OPENINGS}
+          flanges={COLD_FLANGES}
           getInletTemperature={getCooler}
         />
-      </group>
-      <Pipe
-        {...shared}
-        path={COLD_PATH}
-        openings={COLD_OPENINGS}
-        flanges={COLD_FLANGES}
-        getInletTemperature={getCooler}
-      />
+      </Labelled>
     </>
   )
 }

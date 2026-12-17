@@ -3,6 +3,7 @@ import { useMemo, useRef } from 'react'
 import { DoubleSide, FrontSide, MeshStandardMaterial, Vector4, type Group } from 'three'
 import { CUT_GLSL, cutFaces, keepOutsideCut, NO_CUT, sliceAt, type Cut } from './cut'
 import { channelGeometry, fuelCorners, type FuelSpec } from './fuelSpec'
+import { markCutForHits } from './hits'
 import { patchMaterial, type Place } from './patchMaterial'
 import { driveGeometry, rodGeometry, type RodSpec } from './rodSpec'
 import { SiteInstances } from './SiteInstances'
@@ -12,7 +13,7 @@ import { useDispose } from './useDispose'
 /** Painted by vertex, so that a part with several metals is one draw call. Opens along `cut`. */
 function createMetal(place: Place, metalness: number, roughness: number, cut: Cut = NO_CUT) {
   const faces = cutFaces(cut)
-  return patchMaterial(
+  const material = patchMaterial(
     new MeshStandardMaterial({
       vertexColors: true,
       metalness,
@@ -31,6 +32,7 @@ function createMetal(place: Place, metalness: number, roughness: number, cut: Cu
       fragmentStart: 'if (cutDepth(vPlace.xz) > 0.001) discard;',
     },
   )
+  return markCutForHits(material, faces, 0.001)
 }
 
 interface ControlRodsProps {

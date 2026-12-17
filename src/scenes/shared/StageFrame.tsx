@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import type { CameraHandle } from './CameraRig'
 import styles from './Stage.module.css'
 import { dragOwner, type DragOwner } from './drag'
+import type { StageLabels } from './labelContext'
+import { LabelLayer, PartsMenu } from './LabelLayer'
+import type { LabelView } from './labelView'
 import { STAGE_TEXT } from './stageText'
 import { wheelFactor, wheelZooms } from './wheel'
 
@@ -10,6 +13,8 @@ const ZOOM_STEP = 1.3
 
 interface StageFrameProps {
   readonly camera: RefObject<CameraHandle | null>
+  readonly labels: StageLabels
+  readonly labelView: LabelView
   readonly children: ReactNode
 }
 
@@ -17,7 +22,7 @@ interface StageFrameProps {
  * Sits around the canvas so that it never traps page scrolling. The wheel and one finger moving up or
  * down belong to the page. Also has buttons for people who do not use a wheel or touch.
  */
-export function StageFrame({ camera, children }: StageFrameProps) {
+export function StageFrame({ camera, labels, labelView, children }: StageFrameProps) {
   const frame = useRef<HTMLDivElement>(null)
   const [hintShown, setHintShown] = useState(false)
 
@@ -92,29 +97,34 @@ export function StageFrame({ camera, children }: StageFrameProps) {
     }
   }, [camera])
 
+  const toWhole = () => camera.current?.reset()
   const key = navigator.userAgent.includes('Mac') ? 'Cmd' : 'Ctrl'
   return (
     <div ref={frame} className={styles.stage}>
       {children}
+      <LabelLayer labels={labels} view={labelView} onWhole={toWhole} frame={frame} />
       <p className={styles.hint} data-shown={hintShown} aria-hidden="true">
         {STAGE_TEXT.zoomHint.replace('{key}', key)}
       </p>
-      <div className={styles.buttons}>
-        <IconButton
-          label={STAGE_TEXT.zoomIn}
-          path="M12 5v14M5 12h14"
-          onClick={() => camera.current?.zoomBy(1 / ZOOM_STEP)}
-        />
-        <IconButton
-          label={STAGE_TEXT.zoomOut}
-          path="M5 12h14"
-          onClick={() => camera.current?.zoomBy(ZOOM_STEP)}
-        />
-        <IconButton
-          label={STAGE_TEXT.resetView}
-          path="M4 5v5h5M4.6 10a8 8 0 1 1-.5 4"
-          onClick={() => camera.current?.reset()}
-        />
+      <div className={styles.tools}>
+        <PartsMenu labels={labels} />
+        <div className={styles.buttons}>
+          <IconButton
+            label={STAGE_TEXT.zoomIn}
+            path="M12 5v14M5 12h14"
+            onClick={() => camera.current?.zoomBy(1 / ZOOM_STEP)}
+          />
+          <IconButton
+            label={STAGE_TEXT.zoomOut}
+            path="M5 12h14"
+            onClick={() => camera.current?.zoomBy(ZOOM_STEP)}
+          />
+          <IconButton
+            label={STAGE_TEXT.resetView}
+            path="M4 5v5h5M4.6 10a8 8 0 1 1-.5 4"
+            onClick={toWhole}
+          />
+        </div>
       </div>
     </div>
   )

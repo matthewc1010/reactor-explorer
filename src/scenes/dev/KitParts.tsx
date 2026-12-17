@@ -6,6 +6,7 @@ import {
   CoreGlow,
   FuelAssemblies,
   GridPlate,
+  Labelled,
   NO_CUT,
   RodChannels,
   RodDrives,
@@ -17,6 +18,8 @@ import {
 } from '../shared'
 import { keepOutsideCut } from '../shared/cut'
 import { guideRadius, ROD_CLEARANCE, type KitExample } from './examples'
+import { KIT_LABELS, kitAnchors } from './labels'
+import { partSubject } from './subjects'
 
 export type PartId = 'all' | 'vessel' | 'fuel' | 'rods'
 
@@ -73,11 +76,25 @@ export function KitParts({
     [example, cut],
   )
 
+  const anchors = useMemo(() => kitAnchors(example), [example])
+  const focus = useMemo(
+    () => ({
+      vessel: partSubject(example, 'vessel'),
+      fuel: partSubject(example, 'fuel'),
+      rods: partSubject(example, 'rods'),
+    }),
+    [example],
+  )
+
   return (
     <>
       {showVessel && (
-        <>
+        <Labelled label={KIT_LABELS.vessel} focus={focus.vessel} anchor={anchors.vessel}>
           <Vessel spec={vessel} cut={cut} getTemperature={getTemperature} />
+        </Labelled>
+      )}
+      {showVessel && (
+        <Labelled label={KIT_LABELS.internals} anchor={anchors.internals}>
           <CoreBarrel
             innerRadius={barrel.innerRadius}
             wall={barrel.wall}
@@ -111,22 +128,24 @@ export function KitParts({
               radius={guideRadius(example)}
             />
           )}
-        </>
-      )}
-      {showFuel && example.rodChannels && (
-        <RodChannels fuel={fuel} sites={example.rodSites} cut={cut} y={fuelY} />
+        </Labelled>
       )}
       {showFuel && (
-        <FuelAssemblies
-          spec={fuel}
-          sites={example.fuelSites}
-          cut={cut}
-          y={fuelY}
-          openBehind={example.openBehind}
-          coolant={coolant}
-          getPower={getPower}
-          getTemperature={getTemperature}
-        />
+        <Labelled label={KIT_LABELS.fuel} focus={focus.fuel} anchor={anchors.fuel}>
+          {example.rodChannels && (
+            <RodChannels fuel={fuel} sites={example.rodSites} cut={cut} y={fuelY} />
+          )}
+          <FuelAssemblies
+            spec={fuel}
+            sites={example.fuelSites}
+            cut={cut}
+            y={fuelY}
+            openBehind={example.openBehind}
+            coolant={coolant}
+            getPower={getPower}
+            getTemperature={getTemperature}
+          />
+        </Labelled>
       )}
       {(showFuel || part === 'vessel') && (
         <CoreGlow
@@ -141,18 +160,22 @@ export function KitParts({
         />
       )}
       {showRods && (
-        <ControlRods
-          spec={example.rod}
-          sites={example.rodSites}
-          cut={part === 'rods' ? NO_CUT : cut}
-          y={fuelY}
-          travel={fuel.height}
-          from={rodsFrom}
-          getWithdrawal={getWithdrawal}
-        />
+        <Labelled label={KIT_LABELS.rods} focus={focus.rods} anchor={anchors.rods}>
+          <ControlRods
+            spec={example.rod}
+            sites={example.rodSites}
+            cut={part === 'rods' ? NO_CUT : cut}
+            y={fuelY}
+            travel={fuel.height}
+            from={rodsFrom}
+            getWithdrawal={getWithdrawal}
+          />
+        </Labelled>
       )}
       {showRods && part !== 'rods' && drives && (
-        <RodDrives sites={example.rodSites} cut={cut} from={rodsFrom} {...drives} />
+        <Labelled label={KIT_LABELS.drives} anchor={anchors.drives}>
+          <RodDrives sites={example.rodSites} cut={cut} from={rodsFrom} {...drives} />
+        </Labelled>
       )}
     </>
   )

@@ -1,11 +1,16 @@
-import { Canvas } from '@react-three/fiber'
+import { Canvas, events as pointerEvents, type RootStore } from '@react-three/fiber'
 import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
-import { useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { NeutralToneMapping } from 'three'
 import { Backdrop, Floor } from './Backdrop'
 import { CameraRig, type CameraHandle } from './CameraRig'
 import type { Subject, View } from './framing'
+import { keepSeenHits } from './hits'
+import { LabelContext, type LabelTarget } from './labelContext'
+import { createLabelStore } from './labelStore'
+import { LabelTracker } from './LabelTracker'
+import { createLabelView } from './labelView'
 import { Lighting } from './Lighting'
 import { StageFrame } from './StageFrame'
 import { createPalette, StageContext } from './palette'
@@ -26,8 +31,13 @@ export interface StageProps {
   readonly floorY?: number
   /** Describes the picture to people who use a screen reader. */
   readonly label: string
+  /** The id of a labelled part to focus on as soon as it is added, for links to one part. */
+  readonly defaultFocus?: string
   readonly children: ReactNode
 }
+
+/** Pointer events that skip what cannot be seen: hidden parts, and parts of a mesh in the cut. */
+const stageEvents = (store: RootStore) => ({ ...pointerEvents(store), filter: keepSeenHits })
 
 /** The canvas, lights, background, effects and camera that every reactor shares. Fills its parent. */
 export function Stage({
@@ -38,6 +48,7 @@ export function Stage({
   reducedMotion: reducedMotionOverride,
   floorY,
   label,
+  defaultFocus,
   children,
 }: StageProps) {
   const systemReducedMotion = useReducedMotion()
@@ -49,12 +60,29 @@ export function Stage({
     [palette, lowGraphics, reducedMotion],
   )
 
+  const labels = useMemo(() => createLabelStore<LabelTarget>(), [])
+  const labelView = useMemo(() => createLabelView(), [])
+  // A new subject or view is a new picture, so let go of the focused part.
+  useEffect(() => labels.focus(null), [labels, subject, view])
+  useEffect(() => {
+    if (!defaultFocus) return
+    const tryFocus = () => {
+      if (!labels.label(defaultFocus)) return
+      stop()
+      labels.focus(defaultFocus)
+    }
+    const stop = labels.subscribe(tryFocus)
+    tryFocus()
+    return stop
+  }, [labels, defaultFocus])
+
   const camera = useRef<CameraHandle>(null)
   return (
-    <StageFrame camera={camera}>
+    <StageFrame camera={camera} labels={labels} labelView={labelView}>
       <Canvas
         role="img"
         aria-label={label}
+        events={stageEvents}
         dpr={lowGraphics ? 1 : [1, 2]}
         shadows="percentage"
         camera={{ fov: 28, near: 0.2, far: 400 }}
@@ -65,11 +93,12 @@ export function Stage({
         }}
       >
         <StageContext value={settings}>
-          <CameraRig ref={camera} subject={subject} view={view} />
+          <CameraRig ref={camera} subject={subject} view={view} labels={labels} />
+          <LabelTracker labels={labels} view={labelView} />
           <Backdrop />
           <Lighting subject={subject} facing={facing} />
           {floorY !== undefined && <Floor y={floorY} radius={subject.width / 2} />}
-          {children}
+          <LabelContext value={labels}>{children}</LabelContext>
           {!lowGraphics && (
             <EffectComposer multisampling={4}>
               <Bloom

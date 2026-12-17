@@ -49,6 +49,10 @@
   color: #8fb4d4;
 }
 
+.panel output[data-within-budget='false'] {
+  color: #ffb27a;
+}
+
 .canvas {
   height: 100%;
 }
