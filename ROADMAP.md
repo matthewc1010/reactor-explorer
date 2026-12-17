@@ -5,13 +5,13 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 1 (Foundation)
-- **Step:** 1.2 (Design system), in fix round 1. 1.8 runs at the same time (section 12.6).
+- **Step:** 1.7 (Simulation loop). 1.8 runs at the same time (section 12.6).
 - **Sub-item:** none
 - **Next gate:** Gate 1 after step 1.9
 
 ## Overall progress
 
-**11 of 49 steps done (22%)**
+**12 of 49 steps done (24%)**
 
 Counted from this file. A step counts when its box is ticked. Sub-items and gates do not count as steps.
 
@@ -88,7 +88,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Phone (390 x 844): canvas on top, controls in a bottom sheet, explainer below, with no sideways scrolling
     - A deep link such as `#/reactor/pwr` still works after a reload of the production build
   - Checks: code-reviewer: PASS after fix round 1 ([report](reviews/1.1-code-reviewer.md)). visual-reviewer: PASS ([report](reviews/1.1-visual-reviewer.md))
-- [ ] **1.2** Design system: colours, type, glass panels, slider, readout and chart components.
+- [x] **1.2** Design system: colours, type, glass panels, slider, readout and chart components.
   - Criteria:
     - Colours, type, spacing and radius come from one set of tokens. Coolant colours and the heat scale come from `src/data/theme.ts`, which the 3D scenes also use
     - The slider works by mouse, touch and keyboard, and shows its label, value, unit and help text. Screen readers get the value with its unit
@@ -97,7 +97,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Glass panel, button, toggle, SCRAM button and status banner exist
     - `/dev/ui` shows every component in every state
     - Text contrast is at least 4.5 to 1, and `prefers-reduced-motion` is respected
-  - Checks: code-reviewer: FAIL, fix round 1 of 2 ([report](reviews/1.2-code-reviewer.md)), re-check of the fix running. visual-reviewer: PASS after fix round 1 (report on `check/1.2`, merged with the step)
+  - Checks: code-reviewer: PASS after fix round 1 ([report](reviews/1.2-code-reviewer.md)). visual-reviewer: PASS after fix round 1 ([report](reviews/1.2-visual-reviewer.md))
 - [x] **1.3** Reactor data schema (TypeScript types) and a stub PWR data file.
   - Criteria:
     - `src/data/types.ts` covers metadata, physics parameters, controls, readouts, limits and content, with no `any` and no React or three.js import
@@ -493,6 +493,21 @@ From the 1.1 checks:
 - Coolant colours in the desktop strip look close to grey.
 - The explainer and the 3D area need names for screen readers. Fix by 2.8.
 - Coolant names and the grouped page list move into `src/data/` after 1.2 is merged (orchestrator).
+
+From the 1.2 checks:
+
+- After a SCRAM the status banner hides every later limit. Show the worst limit with the SCRAM. Needed before Phase 4.
+- A value that falls from red to just under the amber line goes straight to normal, then back to amber (`src/ui/status.ts`). Drop from red to amber first.
+- The trend time label ("Last 60 s") has no spoken form for screen readers.
+- The sliders sit below 12 readouts, so they are hidden at first on desktop and phone. Major on the real PWR page: settle in 2.5.
+- Amber and danger red are close to the sodium and heat-pipe coolant colours. Decide before 4.1 and 5.3.
+- The desktop control panel looks solid, not glass, because nothing is behind it. Decide in 2.5.
+- Decided by the orchestrator: the trend chart covers 60 s of watched time and labels the simulated time it covers ("Last 9.5 min" at 10x).
+
+For 1.7, from the 1.2 checks:
+
+- The store must give the chart a run number that goes up at each reset, and update it together with the readouts.
+- Every readout that has a limit must be present from the first frame, or the banner shows "No data".
 
 From the 1.6 build, for Phase 2:
 
