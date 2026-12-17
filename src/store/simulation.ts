@@ -17,7 +17,11 @@ export type SimulationCommand =
   | { readonly kind: 'reset' }
   | { readonly kind: 'action'; readonly action: EngineActionId; readonly active: boolean }
 
-/** What the last frame cost, written by the loop. Used for the Web Worker decision and the dev pages. */
+/**
+ * What the last frame cost, written by the loop. Used for the Web Worker decision and the dev pages.
+ * Read-only for readers. The loop keeps one object and updates it in place each frame, so a hook that
+ * selects `stats` will not re-render. Read it with `getState()`.
+ */
 export interface LoopStats {
   /** Fixed engine steps run in the last frame. */
   readonly stepsPerFrame: number
@@ -42,6 +46,7 @@ export interface SimulationState {
   readonly snapshot: EngineSnapshot | null
   /** Commands the loop has not taken yet. */
   readonly commands: readonly SimulationCommand[]
+  /** The same object from frame to frame, updated in place by the loop. See `LoopStats`. */
   readonly stats: LoopStats | null
 }
 
