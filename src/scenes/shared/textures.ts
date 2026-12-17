@@ -47,10 +47,10 @@ function addNoise(
   }
 }
 
-function toTexture(values: Float32Array, size: number, metres: number): DataTexture {
+function toTexture(values: Float32Array, size: number, metres: number, middle = 0.75): DataTexture {
   const data = new Uint8Array(size * size * 4)
   values.forEach((value, i) => {
-    const byte = Math.round(Math.min(1, Math.max(0, 0.75 + value)) * 255)
+    const byte = Math.round(Math.min(1, Math.max(0, middle + value)) * 255)
     data.fill(byte, i * 4, i * 4 + 3)
     data[i * 4 + 3] = 255
   })
@@ -86,4 +86,14 @@ export function createMachinedTexture(size = 256): DataTexture {
   addNoise(values, size, 64, 1, 0.2, random)
   addNoise(values, size, 64, 64, 0.2, random)
   return toTexture(values, size, 0.8)
+}
+
+/** Soft noise for moving coolant, stretched along v. It repeats after exactly 1 in both directions. */
+export function createFlowTexture(size = 128): DataTexture {
+  const random = createRandom(37)
+  const values = new Float32Array(size * size)
+  addNoise(values, size, 16, 64, 0.75, random)
+  addNoise(values, size, 8, 32, 0.45, random)
+  addNoise(values, size, 4, 16, 0.25, random)
+  return toTexture(values, size, 1, 0.5)
 }

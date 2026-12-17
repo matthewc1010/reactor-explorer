@@ -19,3 +19,19 @@ export type { Getter, Site } from './types'
 export { useReducedMotion } from './useReducedMotion'
 export { Vessel } from './Vessel'
 export { vesselBottom, vesselTop, type NozzleSpec, type VesselSpec } from './vesselSpec'
+export type { Phase } from './coolantLook'
+export { Flow, type FlowValues } from './Flow'
+export { Pipe } from './Pipe'
+export { pipeWall, type PipeOpening } from './pipeGeometry'
+export { pipePath, tracePath, type FlowPath, type Point3 } from './pipePath'
+export { Pump } from './Pump'
+export { pumpHeight, pumpPorts, type PumpSpec } from './pumpSpec'
+export { Spinner } from './Spinner'
+export { Turbine } from './Turbine'
+export {
+  TURBINE_CUT,
+  turbineFloor,
+  turbinePorts,
+  turbineShaftReach,
+  type TurbineSpec,
+} from './turbineSpec'

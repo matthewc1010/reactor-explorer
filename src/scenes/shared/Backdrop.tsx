@@ -78,7 +78,7 @@ export function Floor({ y, radius }: FloorProps) {
     () =>
       patchMaterial(
         new MeshStandardMaterial({
-          color: '#0a0f17',
+          color: '#060d1a',
           roughness: 1,
           metalness: 0,
           envMapIntensity: 0.22,

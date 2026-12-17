@@ -1,4 +1,5 @@
 import { BufferGeometry } from 'three'
+import { pipeWall } from './pipeGeometry'
 import { Profile } from './profile'
 import { join, pin, prism } from './solids'
 import type { Getter } from './types'
@@ -170,12 +171,12 @@ export function skirtProfile(spec: VesselSpec): Profile | null {
  * A cut face starts at the outside of the wall, because the wall has its own cut face.
  */
 export function nozzleProfile(
-  { innerRadius, wall }: VesselSpec,
-  { radius, length }: NozzleSpec,
+  { innerRadius, wall }: Pick<VesselSpec, 'innerRadius' | 'wall'>,
+  { radius, length }: Pick<NozzleSpec, 'radius' | 'length'>,
   part: 'body' | 'face',
 ): Profile {
   const outerWall = innerRadius + wall
-  const thickness = Math.max(0.05, radius * 0.2)
+  const thickness = pipeWall(radius)
   const pipe = radius + thickness
   const flare = Math.min(radius * 0.55, length * 0.5)
   const end = outerWall + length
