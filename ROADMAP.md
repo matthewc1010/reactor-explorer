@@ -5,13 +5,13 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 1 (Foundation)
-- **Step:** 1.7 (Simulation loop). 1.8 runs at the same time (section 12.6).
+- **Step:** 1.8 (Shared 3D kit). Part B passed, part A is in its fix round 1 re-check, part C is being built.
 - **Sub-item:** none
 - **Next gate:** Gate 1 after step 1.9
 
 ## Overall progress
 
-**12 of 49 steps done (24%)**
+**13 of 49 steps done (27%)**
 
 Counted from this file. A step counts when its box is ticked. Sub-items and gates do not count as steps.
 
@@ -142,7 +142,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Efficiency rises with outlet temperature, stays below the Carnot limit and respects its cap
     - Every PWR control moves power and temperatures in the right direction, with no NaN at any slider limit
   - Checks: physics-verifier: PASS ([report](reviews/1.6-physics-verifier.md))
-- [ ] **1.7** Simulation loop on a fixed timestep (Web Worker if needed), wired to the Zustand store.
+- [x] **1.7** Simulation loop on a fixed timestep (Web Worker if needed), wired to the Zustand store.
   - Criteria:
     - Heat removed never cools the water below the heat sink, and the snapshot gives the engine's current inputs
     - `src/app/simulationLoop.ts` exports `createSimulationLoop(store: SimulationStoreApi, physics: ReactorPhysics): SimulationLoop`, where `SimulationLoop` is `{ frame(elapsedMs: number): void; dispose(): void }`. It publishes a snapshot as soon as it is made, so every readout with a limit has a value from the first frame
@@ -153,7 +153,8 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Changing reactor starts a clean simulation and leaves no old loop running
     - Time per frame is measured at 60x, and the Web Worker decision is recorded with that number
   - Built in two parts: the engine changes by `physics-builder` on `step/1.7-engine` (it owns `src/physics/`), and the loop and wiring by `ui-builder` on `step/1.7-loop`. The store in `src/store/simulation.ts` is the orchestrator's, on `step/1.7-loop`
-  - Checks: physics-verifier: tests being written. code-reviewer: not started
+  - Checks: physics-verifier: PASS ([report](reviews/1.7-physics-verifier.md)). code-reviewer: PASS after fix round 1 ([report](reviews/1.7-code-reviewer.md))
+  - Web Worker: not used. The measured cost is recorded in `docs/PLAN.md`
 - [ ] **1.8** Shared 3D kit: vessel cutaway, pipes with flow, pump, turbine, rods, labels, camera controls, bloom, low graphics toggle.
   - Criteria:
     - `/dev/kit` shows each part on its own: vessel cutaway, pipe with flow, pump, turbine, rods, labels, camera controls and bloom
@@ -164,7 +165,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - No objects are created per frame, and repeated parts are instanced
     - A render budget (draw calls and triangles) is set and recorded
     - It looks like a polished product in the desktop and phone screenshots
-  - Checks: visual-reviewer: part A FAIL, fix round 1 of 2 (4 major; report on `check/1.8a`, merged with the step). Part B check running. Part C not started
+  - Checks: visual-reviewer: part A FAIL, fix round 1 of 2 (4 major; report on `check/1.8a`), fix built, re-check running. Part B PASS (11 minor; report on `check/1.8b`). Part C being built. Reports merge with the step
 - [ ] **1.9** CI workflow and GitHub Pages deployment, with a placeholder page live.
   - Criteria:
     - A push to `main` deploys to GitHub Pages only after every check passes
@@ -505,16 +506,31 @@ From the 1.2 checks:
 - The desktop control panel looks solid, not glass, because nothing is behind it. Decide in 2.5.
 - Decided by the orchestrator: the trend chart covers 60 s of watched time and labels the simulated time it covers ("Last 9.5 min" at 10x).
 
-For 1.7, from the 1.2 checks:
+From the 1.7 checks:
 
-- The store must give the chart a run number that goes up at each reset, and update it together with the readouts.
-- Every readout that has a limit must be present from the first frame, or the banner shows "No data".
+- On a change of reactor, the new status banner first reads the old reactor's snapshot, so a warning can stay for up to 2 s. Fix before the floating variants (5.4).
+- Readouts and the banner read the store before the first snapshot is in it, so "No data" can show for a moment inside an aria-live region.
+- The fake animation frame setup is copied in `startSimulation.test.ts` and `ticker.test.ts`. Move it into one test helper.
+- `stepThermal` keeps the piece with the smallest error but never checks that the error is small (`src/physics/thermal.ts`).
+- Some test names in `src/physics/decayHeat.test.ts` print "after NaN s".
+- The layout test "works after a reload" sometimes fails under load, when the reload cuts off a font request. It passes when run alone. Make it ignore aborted requests (visual-reviewer).
+
+From the 1.8 part B check:
+
+- Steam and CO2 look nearly the same. Lead looks like an empty steel pipe with no heat shimmer (fix before 4.2). Molten salt is lime yellow, not green-gold.
+- A hard line in the coolant at the start of each pipe's cut-away window. Open pipe ends look hollow.
+- The dev loop has a nozzle with no pipe, the pump's arrow points away from its outlet, and exhaust steam goes straight on instead of down to the condenser. Close up, steam particles look like flat white shards.
+- On a phone the turbine is small and the zoom buttons cover the pump. The turbine may seem to turn backwards on a 30 fps phone at 120% steam.
+- On `/dev/kit`, the close view does not suit machines, and the panel covers the turbine's left bearing.
 
 From the 1.6 build, for Phase 2:
 
 - A turbine load of 50% settles at 67% power. Change the label or the behaviour in 2.5.
 - Boron at 765 ppm or less, or an inlet at 283 °C or less, trips the stub PWR. Set the slider ranges in 2.5.
-- The heat removed rule let the inlet water get colder than the heat sink below about 70% flow (1.6 check). The rule now has a cap. The engine change is part of 1.7 and the physics-verifier checks it.
+- The heat removed rule let the inlet water get colder than the heat sink below about 70% flow (1.6 check). Fixed in 1.7 with a cap. Low flow now gives lower power: 28% at the 20% flow minimum. Pumps off with no SCRAM trips on boiling margin at about 16 s.
+- After that pumps-off trip, the boiling margin dips to -0.04 K while the rods go in. Settle it with the low-flow limit in 2.1.
+- The coolant flow slider has no "now" mark, because only the pumps lag. Decide in 2.5 whether it should show the real flow.
+- Render budget: a full PWR page is estimated at 95 to 100 draw calls and 380k triangles. That is close to the phone limit of 400k triangles, so phones need lighter models or should start in low graphics (2.2 to 2.4).
 - There is no limit for low coolant flow. Real PWRs trip on it. Decide in 2.1.
 
 Proposed, waiting for the owner:
