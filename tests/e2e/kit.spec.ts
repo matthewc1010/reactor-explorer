@@ -26,6 +26,8 @@ const LANDED = (process.env.KIT_PARTS ?? 'AB').toUpperCase()
 const SHOTS_DIR = process.env.SHOTS_DIR
 /** Which parts to take shots of, for example SHOT_PARTS=B. The default is every landed part. */
 const SHOT_PARTS = (process.env.SHOT_PARTS ?? LANDED).toUpperCase()
+/** Name prefix for part A shots, for example SHOT_STEP=1.8a-r1 in a fix round. */
+const SHOT_STEP = process.env.SHOT_STEP ?? '1.8a'
 
 /**
  * The most that one whole frame of a reactor page may draw, every pass included. The reasons are in
@@ -888,12 +890,23 @@ test.describe('shots', () => {
     'pressurised-power-120': 'example=pressurised&power=120&temperature=100&view=close',
     // Plainer than normal, but still finished.
     'pressurised-low': 'example=pressurised&low=1',
+    // Added in fix round 1: the places where parts went through each other or hung in the air.
+    'boiling-rods-out-left': 'example=boiling&rods=100&view=left',
+    'boiling-rods-out-close': 'example=boiling&rods=100&view=close',
+    'boiling-back': 'example=boiling&view=back',
+    'fast-close': 'example=fast&view=close',
+    'fast-above': 'example=fast&view=above',
+    'fast-rods-out-close': 'example=fast&rods=100&view=close',
+    'pressurised-left': 'example=pressurised&view=left',
+    'pressurised-rods-out-close': 'example=pressurised&rods=100&view=close',
+    'gas-close': 'example=gas&view=close',
+    'gas-right': 'example=gas&view=right',
   }
   for (const [name, query] of Object.entries(SHOTS)) {
     test(name, async ({ page }) => {
       test.skip(!SHOT_PARTS.includes('A'), 'Part A shots not chosen')
       await openKit(page, `still=1&${query}`)
-      await shoot(page, name)
+      await shoot(page, name, SHOT_STEP)
     })
   }
 
