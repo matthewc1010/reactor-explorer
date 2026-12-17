@@ -1,0 +1,26 @@
+.button {
+  min-height: var(--touch);
+  padding: 0 var(--space-4);
+  border: var(--hairline) solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  transition: border-color var(--duration) var(--ease);
+}
+
+.button:hover {
+  border-color: var(--text-soft);
+}
+
+.button:active {
+  background: var(--bg-deep);
+}
+
+.button[aria-disabled='true'] {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: none;
+  color: var(--text-faint);
+  cursor: not-allowed;
+}

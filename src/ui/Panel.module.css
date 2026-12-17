@@ -1,0 +1,10 @@
+.panel {
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.title {
+  margin-bottom: var(--space-3);
+}

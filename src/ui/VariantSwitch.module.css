@@ -3,9 +3,6 @@
   overflow: hidden;
   border: var(--hairline) solid var(--line-strong);
   border-radius: var(--radius-sm);
-  background: var(--glass);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
 }
 
 .option {

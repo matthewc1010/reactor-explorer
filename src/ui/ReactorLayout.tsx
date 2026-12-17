@@ -10,6 +10,8 @@ interface ReactorLayoutProps {
   readonly canvas: ReactNode
   readonly controlsTitle: string
   readonly controls: ReactNode
+  /** Stays in view on phones when the control sheet is closed. Meant for the SCRAM button. */
+  readonly controlsAction?: ReactNode
   readonly explainer: ReactNode
 }
 
@@ -23,6 +25,7 @@ export function ReactorLayout({
   canvas,
   controlsTitle,
   controls,
+  controlsAction,
   explainer,
 }: ReactorLayoutProps) {
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -33,7 +36,12 @@ export function ReactorLayout({
         <div className={styles.canvas}>{canvas}</div>
         <div className={styles.heading}>{heading}</div>
       </div>
-      <SidePanel title={controlsTitle} open={sheetOpen} onOpenChange={setSheetOpen}>
+      <SidePanel
+        title={controlsTitle}
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        action={controlsAction}
+      >
         {controls}
       </SidePanel>
       <div className={styles.explainer}>{explainer}</div>

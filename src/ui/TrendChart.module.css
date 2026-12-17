@@ -1,0 +1,28 @@
+.chart {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-2);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  line-height: 1;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: var(--chart-height);
+}
+
+.scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 5ch;
+  font-family: var(--font-mono);
+}
+
+.times {
+  display: flex;
+  justify-content: space-between;
+}

@@ -21,6 +21,17 @@ test.each([16, 32, 200])('a drag of %d px goes the way it moved', (distance) => 
   }
 })
 
+test.each([true, false])('a drag out and back keeps the sheet as it was: %s', (open) => {
+  for (const turn of [-250, 250]) {
+    const gesture = createSheetGesture()
+    gesture.down(100)
+    gesture.move(100 + turn)
+    gesture.move(103)
+    expect(gesture.up(103, 1000, open)).toBe(open)
+    expect(gesture.acceptsClick(1001, false)).toBe(false)
+  }
+})
+
 test('the click that belongs to a press is ignored', () => {
   expect(press(0, false).gesture.acceptsClick(1001, false)).toBe(false)
   expect(press(-80, false).gesture.acceptsClick(1001, false)).toBe(false)

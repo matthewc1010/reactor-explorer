@@ -1,4 +1,4 @@
-import type { CoolantId, PageMeta } from '../data/types'
+import type { CoolantId, DisplayUnit, PageMeta } from '../data/types'
 
 /** Text for the site frame and the placeholders. Reactor names and facts come from `src/data/`. */
 
@@ -61,10 +61,57 @@ export const SITE_PAGES = {
     title: 'Glossary',
     text: 'Plain meanings for the terms used on this site. This page comes in Phase 6 of the build.',
   },
-  uiKit: {
-    title: 'UI kit',
-    text: 'Every interface component in every state. This page comes in step 1.2 of the build.',
+} as const
+
+export const UNITS: Readonly<Record<DisplayUnit, { symbol: string; spoken: string }>> = {
+  '%': { symbol: '%', spoken: 'percent' },
+  '°C': { symbol: '°C', spoken: 'degrees Celsius' },
+  'Δ°C': { symbol: '°C', spoken: 'degrees Celsius' },
+  MPa: { symbol: 'MPa', spoken: 'megapascals' },
+  MWt: { symbol: 'MWt', spoken: 'megawatts of heat' },
+  MWe: { symbol: 'MWe', spoken: 'megawatts of electricity' },
+  kWt: { symbol: 'kWt', spoken: 'kilowatts of heat' },
+  kWe: { symbol: 'kWe', spoken: 'kilowatts of electricity' },
+  pcm: { symbol: 'pcm', spoken: 'pcm' },
+  ppm: { symbol: 'ppm', spoken: 'parts per million' },
+  s: { symbol: 's', spoken: 'seconds' },
+  '°': { symbol: '°', spoken: 'degrees' },
+  pipes: { symbol: 'pipes', spoken: 'pipes' },
+}
+
+export const CONTROLS = {
+  on: 'On',
+  off: 'Off',
+  running: 'Running',
+  scram: 'SCRAM',
+  scramHelp: 'Emergency shutdown. Drops every control rod.',
+  scrammed: 'Shut down',
+  actual: 'now',
+  normalSetting: 'Normal setting:',
+} as const
+
+export const READOUTS = {
+  missing: 'No data',
+  steady: 'Steady',
+  limit: { above: { amber: 'High', red: 'Too high' }, below: { amber: 'Low', red: 'Too low' } },
+  trend: (label: string) => `${label}: trend chart`,
+  trendCovers: (time: string) => `Last ${time}`,
+  trendEnd: 'Now',
+} as const
+
+export const STATUS = {
+  level: {
+    normal: 'Normal',
+    amber: 'Warning',
+    red: 'Danger',
+    unknown: 'No data',
+    scram: 'Shut down',
   },
+  normal: 'Every reading is inside its normal range.',
+  limit: 'A reading is past its limit.',
+  missing: 'A reading that has a limit is missing, so the state of the reactor is not known.',
+  manualScram: 'You shut the reactor down. Decay heat still needs cooling.',
+  automaticScram: 'The reactor shut itself down because a limit was crossed.',
 } as const
 
 /** The build phase in `ROADMAP.md` that fills in each reactor page. */

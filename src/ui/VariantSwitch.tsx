@@ -15,7 +15,7 @@ interface VariantSwitchProps {
 export function VariantSwitch({ label, variants, value, onChange }: VariantSwitchProps) {
   const name = useId()
   return (
-    <fieldset className={styles.switch}>
+    <fieldset className={`glass ${styles.switch}`}>
       <legend className="visually-hidden">{label}</legend>
       {variants.map((id) => {
         const { shortName, coolant } = getReactorMeta(id)
