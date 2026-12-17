@@ -4,13 +4,19 @@
  *
  * Steady state, worked out from the heat path rules. With P the heat made and w the flow, both as
  * fractions of rated, L the load and S the sink (which the inlet slider shifts):
- *   average coolant  Ta = S + (Ta0 - S0) P / L
+ *   average coolant  Ta = S + P max((Ta0 - S0) / L, (outlet0 - inlet0) / 2 / w)
  *   average fuel     Tf = Ta + (Tf0 - Ta0) P / w^0.8
  *   inlet and outlet Ta -/+ (outlet0 - inlet0) P / w / 2
  *   reactivity       rods and boron + fuelPcm (Tf - Tf0) + coolantPcm (Ta - Ta0) = 0
  * For the stub PWR, Ta0 = 582.15, Ta0 - S0 = 24, Tf0 - Ta0 = 317.85 and the rise is 34 K.
- * Example by hand, flow at 50%: w^0.8 = 0.5743, so
- *   60 (1 - P) + 794.6 (1 - P / 0.5743) + 720 (1 - P) = 0, which gives P = 1574.6 / 2163.5 = 0.7278.
+ *
+ * Changed in step 1.7, because the heat path rules in src/data/types.ts changed (commit f928cd4): heat
+ * removed is now also capped at mass flow x specific heat x (outlet - sink). In steady state that cap
+ * gives P = w (Ta - S) / rise + P / 2, so Ta = S + P x rise / (2 w), and the inlet sits at the sink.
+ * The larger of the two values of Ta is the one that holds. The cap wins when w < (17 / 24) L.
+ * Example by hand, flow at 50%: 34 / 2 / 0.5 = 34 > 24, so Ta = S + 34 P, and with w^0.8 = 0.5743,
+ *   -30 (34 P - 24) - 2.5 (558.15 + 34 P + 553.47 P - 900) = 0, which gives
+ *   P = 1574.6 / 2488.7 = 0.6327. (Before the cap: 0.7278.)
  * Decay heat does not change this, because the rules use the total heat.
  *
  * A throwaway model built from the same rules was used to check that the tests can be passed.
@@ -167,7 +173,8 @@ function steady(physics: ReactorPhysics, inputs: EngineInputs, extraPcm = 0): St
   const at = (power: number) => {
     const pump = c.loop.flow.mode === 'natural' ? 0 : (inputs.coolantFlow ?? 1)
     const flow = Math.max(pump, Math.cbrt(c.buoyancy * power))
-    const averageK = sinkK + ((c.averageK - c.sinkK) * power) / load
+    // The heat sink cap (step 1.7): the larger of the two, see the top of this file.
+    const averageK = sinkK + power * Math.max((c.averageK - c.sinkK) / load, c.riseK / 2 / flow)
     const fuelK = averageK + ((c.fuel.temperatureK - c.averageK) * power) / flow ** 0.8
     const half = (c.riseK * power) / flow / 2
     return { power, flow, averageK, fuelK, inletK: averageK - half, outletK: averageK + half }
@@ -377,9 +384,11 @@ describe('steady states from the heat path rules', () => {
   const cases: [string, ReactorPhysics, EngineInputs, number][] = [
     // The last number is the power worked out by hand or by the solver above, as a fraction of rated.
     ['flow 110%', noTrips, { coolantFlow: 1.1 }, 1.0385],
-    ['flow 50%', noTrips, { coolantFlow: 0.5 }, 0.7278],
-    ['flow 20%', noTrips, { coolantFlow: 0.2 }, 0.4303],
-    ['pumps off', noTrips, { coolantFlow: 0 }, 0.3844],
+    // These three changed in step 1.7 because of the heat sink cap (0.7278, 0.4303 and 0.3844 before).
+    ['flow 75%, just above the cap', noTrips, { coolantFlow: 0.75 }, 0.8845],
+    ['flow 50%', noTrips, { coolantFlow: 0.5 }, 0.6328],
+    ['flow 20%', noTrips, { coolantFlow: 0.2 }, 0.2791],
+    ['pumps off', noTrips, { coolantFlow: 0 }, 0.194],
     ['load 105%', noTrips, { load: 1.05 }, 1.0242],
     ['load 50%', noTrips, { load: 0.5 }, 0.6687],
     ['load 20%', noTrips, { load: 0.2 }, 0.3354],
@@ -488,7 +497,7 @@ describe('energy balance during changes', () => {
     LONG,
   )
 
-  test('after a SCRAM, heat removal carries on by the same rule', () => {
+  test('after a SCRAM, heat removal carries on by the same rule, with its cap', () => {
     const c = constants(noTrips)
     const engine = createEngine(noTrips)
     engine.scram('manual')
@@ -496,8 +505,13 @@ describe('energy balance during changes', () => {
       c.fuel.heatCapacityJPerK * read(s, 'fuelTemperature') +
       c.loop.coreHeatCapacityJPerK * averageOf(s) +
       c.loopJPerK * inletOf(s)
-    const net = (s: EngineSnapshot) =>
-      (powerOf(s) - (averageOf(s) - c.sinkK) / (c.averageK - c.sinkK)) * c.ratedW
+    // Step 1.7: the rule, capped at mass flow x specific heat x (outlet - sink).
+    const removed = (s: EngineSnapshot) =>
+      Math.min(
+        (averageOf(s) - c.sinkK) / (c.averageK - c.sinkK),
+        (read(s, 'coolantFlow') * (outletOf(s) - c.sinkK)) / c.riseK,
+      )
+    const net = (s: EngineSnapshot) => (powerOf(s) - removed(s)) * c.ratedW
     let last = engine.snapshot()
     const startJ = stored(last)
     let netJ = 0
@@ -707,14 +721,25 @@ describe('slider limits', () => {
     ),
   )
 
-  test.each([
+  // Split into parts of 8 corners, so that no one test runs for long (step 1.7). Every corner is still
+  // run with every variant, for the same time and with the same checks.
+  const variants: [string, ReactorPhysics][] = [
     ['with limits', pwr],
     ['without limits', noTrips],
     ['without limits or input speeds', { ...noTrips, inputRatesPerS: {} }],
-  ])(
-    'every corner stays healthy %s',
-    (_name, physics) => {
-      for (const corner of corners) {
+  ]
+  const PART = 8
+  const parts = variants.flatMap(([name, physics]) =>
+    Array.from({ length: corners.length / PART }, (_, part) => ({ name, physics, part })),
+  )
+  test('the corner parts cover every corner', () => {
+    expect(corners.length % PART).toBe(0)
+    expect(new Set(corners.map((corner) => JSON.stringify(corner))).size).toBe(2 ** sliders.length)
+  })
+  test.each(parts)(
+    'every corner stays healthy $name, part $part',
+    ({ physics, part }) => {
+      for (const corner of corners.slice(part * PART, (part + 1) * PART)) {
         const engine = createEngine(physics)
         run(engine, 2, corner, expectHealthy, 10)
         run(engine, 148, corner, expectHealthy, 400)
@@ -865,14 +890,28 @@ describe('decay heat', () => {
   )
 
   test('is still within 5% after 24 hours', () => {
+    // Made faster in step 1.7: fixed steps for the first 10 minutes, then steps of 1 s (before: fixed
+    // steps for an hour, then 0.1 s). After 10 minutes the fastest decay heat group left is slow, so the
+    // larger step does not change the answer. The test proves that itself: at 1 hour the 1 s path
+    // must agree with an engine that used the fixed step all the way, to 1 part in a million.
     const physics = suddenStop(3.15e7)
+    const fixed = createEngine(physics)
     const engine = createEngine(physics)
+    fixed.scram('manual')
     engine.scram('manual')
-    // After an hour nothing changes fast, so use steps of 0.1 s to keep the test short.
-    run(engine, 3600)
-    let atS = 3600
-    for (const hours of [2, 6, 12, 24]) {
-      for (; atS < hours * 3600 - 0.05; atS += 0.1) engine.step(0.1, {})
+    run(fixed, 3600)
+    run(engine, 600)
+    let atS = 600
+    const stepTo = (endS: number) => {
+      for (; atS < endS - 0.5; atS += 1) engine.step(1, {})
+    }
+    stepTo(3600)
+    expect(engine.snapshot().timeS).toBeCloseTo(3600, 6)
+    expect(
+      Math.abs(decayOf(engine.snapshot(), physics) / decayOf(fixed.snapshot(), physics) - 1),
+    ).toBeLessThan(1e-6)
+    for (const hours of [1, 2, 6, 12, 24]) {
+      stepTo(hours * 3600)
       const s = engine.snapshot()
       expect(s.timeS).toBeCloseTo(hours * 3600, 1)
       const expected = wayWigner(hours * 3600, 3.15e7)
