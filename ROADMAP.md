@@ -5,13 +5,13 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 1 (Foundation)
-- **Step:** 1.8 (Shared 3D kit), Gate 1 fix round 1. Step 1.9 passed the gate audit, and is ticked with Gate 1.
+- **Step:** 1.8 (Shared 3D kit), Gate 1 fix round 1. Step 1.9 passed the gate audit and is ticked.
 - **Sub-item:** none
 - **Next gate:** Gate 1 after step 1.9
 
 ## Overall progress
 
-**13 of 49 steps done (27%)**
+**14 of 49 steps done (29%)**
 
 Counted from this file. A step counts when its box is ticked. Sub-items and gates do not count as steps.
 
@@ -167,7 +167,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - It looks like a polished product in the desktop and phone screenshots
   - Checks: visual-reviewer: part A PASS after fix round 1 ([report](reviews/1.8a-visual-reviewer.md)). Part B PASS ([report](reviews/1.8b-visual-reviewer.md)). Part C and the whole step PASS on the branch ([report](reviews/1.8c-visual-reviewer.md)). gate-auditor: FAIL on `main` after the merge, 1 major ([report](reviews/gate-1-gate-auditor.md)): the `/dev/kit` stage sits under the top bar, so "Whole view" cannot be clicked. The branch had not been rebased onto `main` and the kit suite was not run after the merge. Unticked until the Gate 1 fix passes the whole kit suite on `main`. Gate fix round 1 of 2
   - Render budget: 150 draw calls and 600,000 triangles on a laptop, 120 and 400,000 on a phone (`src/scenes/shared/renderBudget.ts`)
-- [ ] **1.9** CI workflow and GitHub Pages deployment, with a placeholder page live.
+- [x] **1.9** CI workflow and GitHub Pages deployment, with a placeholder page live.
   - Criteria:
     - A push to `main` deploys to GitHub Pages only after every check passes
     - The live site loads with no failed requests or console errors
