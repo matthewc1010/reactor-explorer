@@ -38,6 +38,12 @@ export function createSimulationLoop(
     disposed: false,
   }
 
+  // Reused on every frame, so a frame makes no objects apart from the snapshot. The store keeps this
+  // stats object and the loop updates it in place, so read it with `getState()`.
+  const stats = { stepsPerFrame: 0, frameCostMs: 0 }
+  const sameRun = { newRun: false, stats }
+  const nextRun = { newRun: true, stats }
+
   store.getState().publish(engine.snapshot())
 
   function frame(elapsedMs: number) {
@@ -68,9 +74,10 @@ export function createSimulationLoop(
     const { targets } = store.getState()
     const startMs = performance.now()
     for (let i = 0; i < steps; i++) engine.step(FIXED_STEP_S, targets)
-    const frameCostMs = performance.now() - startMs
+    stats.frameCostMs = performance.now() - startMs
+    stats.stepsPerFrame = steps
 
-    publish(engine.snapshot(), { newRun, stats: { stepsPerFrame: steps, frameCostMs } })
+    publish(engine.snapshot(), newRun ? nextRun : sameRun)
   }
 
   return {
