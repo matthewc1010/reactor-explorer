@@ -5,13 +5,13 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 1 (Foundation)
-- **Step:** 1.2 (Design system), in fix round 1. 1.6 and 1.8 run at the same time (section 12.6).
+- **Step:** 1.2 (Design system), in fix round 1. 1.8 runs at the same time (section 12.6).
 - **Sub-item:** none
 - **Next gate:** Gate 1 after step 1.9
 
 ## Overall progress
 
-**10 of 49 steps done (20%)**
+**11 of 49 steps done (22%)**
 
 Counted from this file. A step counts when its box is ticked. Sub-items and gates do not count as steps.
 
@@ -97,7 +97,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Glass panel, button, toggle, SCRAM button and status banner exist
     - `/dev/ui` shows every component in every state
     - Text contrast is at least 4.5 to 1, and `prefers-reduced-motion` is respected
-  - Checks: code-reviewer: FAIL, fix round 1 of 2 ([report](reviews/1.2-code-reviewer.md)). visual-reviewer: not started
+  - Checks: code-reviewer: FAIL, fix round 1 of 2 ([report](reviews/1.2-code-reviewer.md)), re-check of the fix running. visual-reviewer: PASS after fix round 1 (report on `check/1.2`, merged with the step)
 - [x] **1.3** Reactor data schema (TypeScript types) and a stub PWR data file.
   - Criteria:
     - `src/data/types.ts` covers metadata, physics parameters, controls, readouts, limits and content, with no `any` and no React or three.js import
@@ -128,7 +128,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Fuel temperature feedback is negative. Coolant, moderator and void feedback follow the sign in the reactor's data
     - A SCRAM inserts the full shutdown worth within the drop time
   - Checks: physics-verifier: PASS ([report](reviews/1.5-physics-verifier.md))
-- [ ] **1.6** Physics: lumped thermal model, decay heat and power conversion, with tests.
+- [x] **1.6** Physics: lumped thermal model, decay heat and power conversion, with tests.
   - Criteria:
     - `src/physics/engine.ts` exports `FIXED_STEP_S: number` and `createEngine(physics: ReactorPhysics): ReactorEngine`, as typed in `src/data/types.ts`
     - The stub PWR holds 100% power for 10 simulated minutes with drift under 1%
@@ -141,9 +141,11 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Withdrawing rods raises power, and Doppler feedback settles it
     - Efficiency rises with outlet temperature, stays below the Carnot limit and respects its cap
     - Every PWR control moves power and temperatures in the right direction, with no NaN at any slider limit
-  - Checks: physics-verifier: not started
+  - Checks: physics-verifier: PASS ([report](reviews/1.6-physics-verifier.md))
 - [ ] **1.7** Simulation loop on a fixed timestep (Web Worker if needed), wired to the Zustand store.
   - Criteria:
+    - Heat removed never cools the water below the heat sink, and the snapshot gives the engine's current inputs
+    - A slider touch that becomes a scroll never reaches the engine
     - The engine runs on a fixed timestep that does not depend on the frame rate
     - Pause, 1x, 10x and 60x advance simulated time at the right rate, and returning to a hidden tab does not cause a jump
     - Sliders change the engine inputs. SCRAM and reset work
@@ -161,7 +163,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - No objects are created per frame, and repeated parts are instanced
     - A render budget (draw calls and triangles) is set and recorded
     - It looks like a polished product in the desktop and phone screenshots
-  - Checks: visual-reviewer: not started
+  - Checks: visual-reviewer: part A FAIL, fix round 1 of 2 (4 major; report on `check/1.8a`, merged with the step). Part B check running. Part C not started
 - [ ] **1.9** CI workflow and GitHub Pages deployment, with a placeholder page live.
   - Criteria:
     - A push to `main` deploys to GitHub Pages only after every check passes
@@ -496,6 +498,7 @@ From the 1.6 build, for Phase 2:
 
 - A turbine load of 50% settles at 67% power. Change the label or the behaviour in 2.5.
 - Boron at 765 ppm or less, or an inlet at 283 °C or less, trips the stub PWR. Set the slider ranges in 2.5.
+- The heat removed rule let the inlet water get colder than the heat sink below about 70% flow (1.6 check). The rule now has a cap. The engine change is part of 1.7 and the physics-verifier checks it.
 - There is no limit for low coolant flow. Real PWRs trip on it. Decide in 2.1.
 
 Proposed, waiting for the owner:
