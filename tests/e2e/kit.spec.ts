@@ -3,7 +3,7 @@
  * Tested against the acceptance criteria in ROADMAP.md and sections 1, 4 and 5 of docs/SPEC.md.
  *
  * The kit lands in three parts. Choose the ones that have landed with KIT_PARTS, for example
- * KIT_PARTS=AB. The default is AB, because parts A and B have landed.
+ * KIT_PARTS=AB. The default is ABC, because all three parts have landed.
  *   A: stage (lights, background, bloom, camera, low graphics, reduced motion), vessel, fuel, rods
  *   B: pipes, pump and turbine
  *   C: labels and click to focus
@@ -22,7 +22,7 @@ import { expect, type Page, test } from '@playwright/test'
 // Close views are slow to draw in software.
 test.describe.configure({ timeout: 240_000 })
 
-const LANDED = (process.env.KIT_PARTS ?? 'AB').toUpperCase()
+const LANDED = (process.env.KIT_PARTS ?? 'ABC').toUpperCase()
 const SHOTS_DIR = process.env.SHOTS_DIR
 /** Which parts to take shots of, for example SHOT_PARTS=B. The default is every landed part. */
 const SHOT_PARTS = (process.env.SHOT_PARTS ?? LANDED).toUpperCase()
@@ -341,9 +341,14 @@ test.describe('part A: camera and scrolling', () => {
   }) => {
     test.skip(isMobile, 'Mouse only')
     await openKit(page)
-    const start = await picture(page)
+    // Since part C, a click on the model moves the camera to that part. Click empty background
+    // instead, so that only the wheel can change the view.
+    const box = (await page.locator('canvas').boundingBox())!
+    await page.mouse.click(box.x + box.width * 0.88, box.y + box.height * 0.12)
+    const start = await settle(page)
+    await expect(page.getByRole('button', { name: 'Whole view' })).toHaveCount(0)
     const { x, y } = await middle(page)
-    await page.mouse.click(x, y)
+    await page.mouse.move(x, y)
     await page.mouse.wheel(0, -200)
     expect(changed(start, await settle(page))).toBeGreaterThan(0.03)
     expect(await scrolled(page)).toBe(0)
@@ -461,7 +466,7 @@ test.describe('part A: low graphics and reduced motion', () => {
 })
 
 // ---------------------------------------------------------------------------------------------
-// Part B: pipes, pump and turbine. Part C is not built yet: its names are guesses to correct then.
+// Part B: pipes, pump and turbine.
 // ---------------------------------------------------------------------------------------------
 
 /** The most that the picture changes by itself while nobody touches anything. */
@@ -842,25 +847,187 @@ test.describe('part C: labels and focus', () => {
   test.skip(!LANDED.includes('C'), 'Part C has not landed')
 
   const label = (page: Page) => page.getByRole('tooltip')
+  const back = (page: Page) => page.getByRole('button', { name: 'Whole view' })
 
-  test('a hover, or a tap on a phone, shows a name and one line', async ({ page, isMobile }) => {
-    await openKit(page)
-    const { x, y } = await middle(page)
-    if (isMobile) await page.touchscreen.tap(x, y)
-    else await page.mouse.move(x, y)
-    await expect(label(page)).toBeVisible()
+  /** A point on the fuel of the pressurised example, in the front view. */
+  async function onCore(page: Page) {
+    const box = (await page.locator('canvas').boundingBox())!
+    return { x: box.x + box.width * 0.5, y: box.y + box.height * 0.66 }
+  }
+
+  async function expectOneLine(page: Page) {
+    await expect(label(page)).toBeVisible({ timeout: 30_000 })
+    const name = (await label(page).locator('strong').innerText()).trim()
     const words = (await label(page).innerText()).trim().split(/\s+/)
+    expect(name.length, 'has a name').toBeGreaterThan(2)
     expect(words.length, words.join(' ')).toBeGreaterThan(5)
     expect(words.length, 'one line, not a paragraph').toBeLessThan(35)
+  }
+
+  test('a hover shows a name and one line, and it goes when the pointer leaves', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'Mouse only')
+    const problems = await openKit(page)
+    await expect(label(page)).toHaveCount(0)
+    const { x, y } = await onCore(page)
+    await page.mouse.move(x, y)
+    await expectOneLine(page)
+    const box = (await page.locator('canvas').boundingBox())!
+    await page.mouse.move(box.x + box.width * 0.88, box.y + box.height * 0.12)
+    await expect(label(page)).toHaveCount(0, { timeout: 30_000 })
+    expect(problems).toEqual([])
   })
 
-  test('a click moves the camera to the part', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'A tap shows the label on a phone')
+  test('the label stays inside the screen near the edges', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Mouse only')
+    await openKit(page)
+    const box = (await page.locator('canvas').boundingBox())!
+    // The right hand nozzle of the pressurised vessel, near the right of the model.
+    await page.mouse.move(box.x + box.width * 0.62, box.y + box.height * 0.5)
+    await expect(label(page)).toBeVisible({ timeout: 30_000 })
+    const tip = (await label(page).boundingBox())!
+    expect(tip.x).toBeGreaterThanOrEqual(0)
+    expect(tip.x + tip.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+    expect(tip.y).toBeGreaterThanOrEqual(0)
+  })
+
+  test('a click moves the camera to the part, and "Whole view" goes back', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'Tap is tested on its own')
+    const problems = await openKit(page)
+    const start = await picture(page)
+    const { x, y } = await onCore(page)
+    await page.mouse.click(x, y)
+    await expect(back(page)).toBeVisible({ timeout: 30_000 })
+    const near = await settle(page)
+    expect(changed(start, near), 'the camera moved').toBeGreaterThan(0.1)
+    await back(page).click()
+    await expect(back(page)).toHaveCount(0, { timeout: 30_000 })
+    expect(changed(start, await settle(page)), 'back at the start').toBeLessThan(0.01)
+    expect(problems).toEqual([])
+  })
+
+  test('Escape also goes back to the whole view', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Keyboard')
     await openKit(page)
     const start = await picture(page)
-    const { x, y } = await middle(page)
+    const { x, y } = await onCore(page)
     await page.mouse.click(x, y)
-    expect(changed(start, await settle(page))).toBeGreaterThan(0.05)
+    await expect(back(page)).toBeVisible({ timeout: 30_000 })
+    await settle(page)
+    await page.keyboard.press('Escape')
+    await expect(back(page)).toHaveCount(0, { timeout: 30_000 })
+    // The pointer is still on the core, so its label shows. Move it off before comparing.
+    const box = (await page.locator('canvas').boundingBox())!
+    await page.mouse.move(box.x + box.width * 0.88, box.y + box.height * 0.12)
+    await expect(label(page)).toHaveCount(0, { timeout: 30_000 })
+    expect(changed(start, await settle(page))).toBeLessThan(0.01)
+  })
+
+  test('a tap on a phone shows the label, and the camera can come back', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'Touch only')
+    const problems = await openKit(page)
+    const start = await picture(page)
+    const { x, y } = await onCore(page)
+    await page.touchscreen.tap(x, y)
+    await expectOneLine(page)
+    // A tap may also focus. If it does, there must be a way back.
+    if (await back(page).isVisible()) {
+      await settle(page)
+      await back(page).tap()
+      await expect(back(page)).toHaveCount(0, { timeout: 30_000 })
+      expect(changed(start, await settle(page))).toBeLessThan(0.01)
+    }
+    expect(await scrolled(page), 'the tap did not scroll').toBe(0)
+    expect(problems).toEqual([])
+  })
+
+  test('keyboard: the parts list focuses a part and tells screen readers', async ({ page }) => {
+    await openKit(page)
+    const start = await picture(page)
+    const parts = page.getByRole('button', { name: 'Parts' })
+    await parts.focus()
+    await page.keyboard.press('Enter')
+    await expect(parts).toHaveAttribute('aria-expanded', 'true')
+    const list = page.getByRole('list', { name: 'Parts of the model' })
+    await expect(list).toBeVisible()
+    const items = list.getByRole('button')
+    expect(await items.count(), 'parts in the list').toBeGreaterThanOrEqual(4)
+    await page.keyboard.press('Tab')
+    await expect(items.first()).toBeFocused()
+    const first = (await items.first().innerText()).trim()
+    await page.keyboard.press('Enter')
+    await expect(back(page)).toBeVisible({ timeout: 30_000 })
+    const said = page.getByText(new RegExp(`^Showing ${first}`))
+    await expect(said).toBeAttached()
+    // A screen reader hears it only from a live region.
+    const live = await said.evaluate(
+      (element) =>
+        element
+          .closest('[aria-live], [role="status"], [role="alert"]')
+          ?.getAttribute('aria-live') ??
+        element.closest('[role="status"], [role="alert"]')?.getAttribute('role') ??
+        null,
+    )
+    expect(live, 'inside a live region').not.toBeNull()
+    expect(changed(start, await settle(page)), 'the camera moved').toBeGreaterThan(0.05)
+    // Keyboard focus must not be lost to the page body.
+    const active = await page.evaluate(() => document.activeElement?.tagName ?? 'none')
+    expect(active, 'focus is still on a control').not.toBe('BODY')
+    await back(page).focus()
+    await page.keyboard.press('Enter')
+    await expect(back(page)).toHaveCount(0, { timeout: 30_000 })
+    expect(changed(start, await settle(page))).toBeLessThan(0.01)
+  })
+
+  for (const part of ['vessel', 'fuel', 'rods', 'pipes', 'pump', 'turbine', 'loop'] as const) {
+    test(`${part}: has labelled parts in the list`, async ({ page }) => {
+      await openKit(page, `${PLAIN}&part=${part}`)
+      await page.getByRole('button', { name: 'Parts' }).click()
+      const items = page.getByRole('list', { name: 'Parts of the model' }).getByRole('listitem')
+      const count = await items.count()
+      const names: string[] = []
+      for (let i = 0; i < count; i++) {
+        const text = (await items.nth(i).innerText()).trim()
+        const words = (await items.nth(i).textContent())!.trim().split(/\s+/)
+        names.push(text.split('\n')[0]!)
+        expect(words.length, `${text}: name and one line`).toBeGreaterThan(5)
+        expect(words.length, `${text}: one line`).toBeLessThan(40)
+      }
+      console.log(`${part}: ${names.join(', ')}`)
+      expect(count).toBeGreaterThanOrEqual(1)
+    })
+  }
+
+  test('the render budget is shown with the counts', async ({ page, isMobile }) => {
+    await openKit(page)
+    const text = await page.getByRole('status').filter({ hasText: 'draw calls' }).innerText()
+    const budget = isMobile ? BUDGET.phone : BUDGET.desktop
+    expect(text).toContain(`of ${budget.calls} draw calls`)
+    expect(text).toContain(`of ${budget.triangles.toLocaleString('en')} triangles`)
+  })
+
+  test('with reduced motion, focus jumps', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Mouse only')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await openKit(page, 'low=1')
+    const start = await picture(page)
+    const { x, y } = await onCore(page)
+    await page.mouse.click(x, y)
+    let first = start
+    const end = Date.now() + 30_000
+    while (changed(start, first) < 0.05 && Date.now() < end) first = await picture(page)
+    const last = await settle(page)
+    expect(changed(start, last), 'the view changed').toBeGreaterThan(0.05)
+    // The label is in both pictures, so compare only the model: a small change is allowed.
+    expect(changed(first, last), 'the first new picture was already the last').toBeLessThan(0.01)
   })
 })
 
@@ -949,6 +1116,55 @@ test.describe('shots', () => {
       await openKit(page, query)
       await page.waitForTimeout(2_000)
       await shoot(page, name, '1.8b')
+    })
+  }
+
+  // Part C. Each shot opens a view, then points at or picks a part, given as a share of the canvas.
+  const SHOTS_C: Record<
+    string,
+    { query: string; at?: [number, number]; pick?: string; list?: boolean }
+  > = {
+    'hover-fuel': { query: 'still=1', at: [0.5, 0.66] },
+    'hover-nozzle': { query: 'still=1', at: [0.62, 0.5] },
+    'focus-fuel': { query: 'still=1', pick: 'Fuel assemblies' },
+    'focus-rods': { query: 'still=1', pick: 'Control rods' },
+    'focus-drives': { query: 'still=1', pick: 'Rod drives' },
+    'focus-vessel': { query: 'still=1', pick: 'Reactor vessel' },
+    'parts-list': { query: 'still=1', list: true },
+    'boiling-focus-rods': { query: 'still=1&example=boiling', pick: 'Control rods' },
+    'fast-hover': { query: 'still=1&example=fast', at: [0.5, 0.6] },
+    'pipes-hover': { query: 'still=1&part=pipes', at: [0.55, 0.17] },
+    'pump-focus': { query: 'still=1&part=pump', list: true },
+    'turbine-hover': { query: 'still=1&part=turbine', at: [0.5, 0.45] },
+    'loop-list': { query: 'still=1&part=loop', list: true },
+    'loop-hover-pump': { query: 'still=1&part=loop', at: [0.6, 0.53] },
+    'link-focus-rods': { query: 'still=1&focus=rods' },
+    'link-focus-turbine': { query: 'still=1&part=turbine&focus=turbine' },
+  }
+  for (const [name, { query, at, pick, list }] of Object.entries(SHOTS_C)) {
+    test(`C ${name}`, async ({ page, isMobile }) => {
+      test.skip(!SHOT_PARTS.includes('C'), 'Part C shots not chosen')
+      await openKit(page, query)
+      const box = (await page.locator('canvas').boundingBox())!
+      if (at) {
+        const x = box.x + box.width * at[0]
+        const y = box.y + box.height * at[1]
+        if (isMobile) await page.touchscreen.tap(x, y)
+        else await page.mouse.move(x, y)
+        await page
+          .getByRole('tooltip')
+          .waitFor({ timeout: 30_000 })
+          .catch(() => {})
+      }
+      if (pick || list) await page.getByRole('button', { name: 'Parts' }).click()
+      if (pick) {
+        await page
+          .getByRole('list', { name: 'Parts of the model' })
+          .getByRole('button', { name: pick })
+          .click()
+      }
+      await settle(page)
+      await shoot(page, name, '1.8c')
     })
   }
 })
