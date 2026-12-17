@@ -145,14 +145,15 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
 - [ ] **1.7** Simulation loop on a fixed timestep (Web Worker if needed), wired to the Zustand store.
   - Criteria:
     - Heat removed never cools the water below the heat sink, and the snapshot gives the engine's current inputs
-    - A slider touch that becomes a scroll never reaches the engine
+    - `src/app/simulationLoop.ts` exports `createSimulationLoop(store: SimulationStoreApi, physics: ReactorPhysics): SimulationLoop`, where `SimulationLoop` is `{ frame(elapsedMs: number): void; dispose(): void }`. It publishes a snapshot as soon as it is made, so every readout with a limit has a value from the first frame
     - The engine runs on a fixed timestep that does not depend on the frame rate
     - Pause, 1x, 10x and 60x advance simulated time at the right rate, and returning to a hidden tab does not cause a jump
-    - Sliders change the engine inputs. SCRAM and reset work
+    - Sliders change the engine inputs, and a slider touch that becomes a scroll never reaches the engine. SCRAM and reset work, and a reset raises the run number in the same store update as the new values
     - Crossing a hard limit triggers an automatic SCRAM and records the cause
     - Changing reactor starts a clean simulation and leaves no old loop running
     - Time per frame is measured at 60x, and the Web Worker decision is recorded with that number
-  - Checks: physics-verifier, code-reviewer: not started
+  - Built in two parts: the engine changes by `physics-builder` on `step/1.7-engine` (it owns `src/physics/`), and the loop and wiring by `ui-builder` on `step/1.7-loop`. The store in `src/store/simulation.ts` is the orchestrator's, on `step/1.7-loop`
+  - Checks: physics-verifier: tests being written. code-reviewer: not started
 - [ ] **1.8** Shared 3D kit: vessel cutaway, pipes with flow, pump, turbine, rods, labels, camera controls, bloom, low graphics toggle.
   - Criteria:
     - `/dev/kit` shows each part on its own: vessel cutaway, pipe with flow, pump, turbine, rods, labels, camera controls and bloom
