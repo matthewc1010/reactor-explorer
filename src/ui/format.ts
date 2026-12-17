@@ -44,6 +44,15 @@ export function formatDuration(seconds: number): string {
   return `${Math.round((minutes / 60) * 2) / 2} h`
 }
 
+/** Simulated time as a clock, such as "0:07", "12:05" or "1:02:03". */
+export function formatClock(seconds: number): string {
+  const whole = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0
+  const hours = Math.floor(whole / 3600)
+  const minutes = Math.floor(whole / 60) % 60
+  const secs = String(whole % 60).padStart(2, '0')
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${secs}` : `${minutes}:${secs}`
+}
+
 /** Decimals needed to show every position of a slider. */
 export function stepDecimals(step: number): number {
   return String(step).split('.')[1]?.length ?? 0

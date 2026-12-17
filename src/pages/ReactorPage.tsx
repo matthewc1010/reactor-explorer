@@ -1,5 +1,7 @@
 import { useParams, useSearchParams } from 'react-router'
+import { useSimulationLoop } from '../app/useSimulationLoop'
 import { findPage, getReactorMeta } from '../data/catalog'
+import { REACTOR_DATA } from '../data/reactors'
 import type { PageMeta } from '../data/types'
 import { accentStyle } from '../ui/accent'
 import { CanvasPlaceholder } from '../ui/CanvasPlaceholder'
@@ -9,6 +11,7 @@ import { ReactorLayout } from '../ui/ReactorLayout'
 import { REACTOR_PAGE, SITE, buildPhase } from '../ui/text'
 import { usePageTitle } from '../ui/usePageTitle'
 import { VariantSwitch } from '../ui/VariantSwitch'
+import { LiveControls, LiveScramButton } from './LiveControls'
 import { NotFoundPage } from './NotFoundPage'
 import styles from './ReactorPage.module.css'
 
@@ -24,6 +27,9 @@ function KnownReactorPage({ page }: { readonly page: PageMeta }) {
   const variant = searchParams.get('variant')
   const reactorId = page.reactorIds.find((id) => id === variant) ?? page.reactorIds[0]
   const reactor = getReactorMeta(reactorId)
+  // Only a reactor with data runs a simulation. The others show what is coming.
+  const data = REACTOR_DATA[reactorId]
+  useSimulationLoop(data)
   const hasVariants = page.reactorIds.length > 1
   const phase = buildPhase(page)
   usePageTitle(hasVariants ? `${page.name}, ${reactor.shortName}` : page.name)
@@ -45,10 +51,17 @@ function KnownReactorPage({ page }: { readonly page: PageMeta }) {
         }
         canvas={<CanvasPlaceholder text={REACTOR_PAGE.canvasSoon(phase)} />}
         controlsTitle={REACTOR_PAGE.controls}
+        controlsAction={data && <LiveScramButton />}
         controls={
           <div className={styles.controls}>
-            <p className={styles.soon}>{REACTOR_PAGE.controlsSoon(phase)}</p>
-            <PlanList items={REACTOR_PAGE.controlsPlan} />
+            {data ? (
+              <LiveControls key={reactorId} data={data} />
+            ) : (
+              <>
+                <p className={styles.soon}>{REACTOR_PAGE.controlsSoon(phase)}</p>
+                <PlanList items={REACTOR_PAGE.controlsPlan} />
+              </>
+            )}
             <p className={styles.disclaimer}>{SITE.disclaimer}</p>
           </div>
         }
