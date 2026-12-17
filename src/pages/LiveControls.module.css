@@ -1,0 +1,52 @@
+.live {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.bar {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.speed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.clock {
+  display: grid;
+}
+
+.clockLabel {
+  color: var(--text-soft);
+  font-size: var(--text-xs);
+}
+
+.clockValue {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.reset {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.help {
+  color: var(--text-soft);
+  font-size: var(--text-xs);
+}
+
+.sliders {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.readouts {
+  display: grid;
+  gap: var(--space-5);
+}

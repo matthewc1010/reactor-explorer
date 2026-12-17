@@ -1,4 +1,5 @@
 import type { CoolantId, DisplayUnit, PageMeta } from '../data/types'
+import type { Speed } from '../store/simulation'
 
 /** Text for the site frame and the placeholders. Reactor names and facts come from `src/data/`. */
 
@@ -112,6 +113,23 @@ export const STATUS = {
   missing: 'A reading that has a limit is missing, so the state of the reactor is not known.',
   manualScram: 'You shut the reactor down. Decay heat still needs cooling.',
   automaticScram: 'The reactor shut itself down because a limit was crossed.',
+} as const
+
+export const SIMULATION = {
+  speed: 'Simulation speed',
+  /** The spoken form starts with the label, so a voice command can use what it sees. */
+  speeds: {
+    0: { label: 'Pause', spoken: 'Pause' },
+    1: { label: '1x', spoken: '1x, real time' },
+    10: { label: '10x', spoken: '10x, ten times faster' },
+    60: { label: '60x', spoken: '60x, sixty times faster' },
+  } satisfies Readonly<Record<Speed, { label: string; spoken: string }>>,
+  time: 'Simulated time',
+  reset: 'Reset to normal operation',
+  resetHelp:
+    'Puts every control back to its normal setting and restarts the reactor at full power.',
+  readouts: 'Readings',
+  controls: 'Reactor controls',
 } as const
 
 /** The build phase in `ROADMAP.md` that fills in each reactor page. */

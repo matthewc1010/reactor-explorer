@@ -187,7 +187,8 @@ export function createEngine(physics: ReactorPhysics): ReactorEngine {
    * Heat leaving for the turbine or, after a SCRAM, the condenser, W. Water colder than the heat sink
    * takes heat back from it, which counts as zero here because it makes no steam.
    */
-  const steamHeatW = () => Math.max(0, heatRemovedW(temperatures, model, load(), sinkShiftK()))
+  const steamHeatW = () =>
+    Math.max(0, heatRemovedW(temperatures, model, coreFlow(), load(), sinkShiftK()))
 
   function scram(cause: ScramState['cause']) {
     scramState ??= { atTimeS: state.timeS, cause }
@@ -328,6 +329,7 @@ export function createEngine(physics: ReactorPhysics): ReactorEngine {
       shutdownRodWithdrawal: conditions.shutdownRodWithdrawal,
       turbineFlowFraction: (state.turbine * steamHeatW()) / ratedPowerW,
       scram: scramState && { ...scramState },
+      inputs: { ...inputs },
       activeActions: [],
     }
   }
