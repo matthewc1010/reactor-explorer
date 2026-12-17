@@ -3,7 +3,7 @@
  * Tested against the acceptance criteria in ROADMAP.md and sections 1, 4 and 5 of docs/SPEC.md.
  *
  * The kit lands in three parts. Choose the ones that have landed with KIT_PARTS, for example
- * KIT_PARTS=AB. The default is A, because only part A has landed so far.
+ * KIT_PARTS=AB. The default is AB, because parts A and B have landed.
  *   A: stage (lights, background, bloom, camera, low graphics, reduced motion), vessel, fuel, rods
  *   B: pipes, pump and turbine
  *   C: labels and click to focus
@@ -22,8 +22,10 @@ import { expect, type Page, test } from '@playwright/test'
 // Close views are slow to draw in software.
 test.describe.configure({ timeout: 240_000 })
 
-const LANDED = (process.env.KIT_PARTS ?? 'A').toUpperCase()
+const LANDED = (process.env.KIT_PARTS ?? 'AB').toUpperCase()
 const SHOTS_DIR = process.env.SHOTS_DIR
+/** Which parts to take shots of, for example SHOT_PARTS=B. The default is every landed part. */
+const SHOT_PARTS = (process.env.SHOT_PARTS ?? LANDED).toUpperCase()
 
 /**
  * The most that one whole frame of a reactor page may draw, every pass included. The reasons are in
@@ -214,8 +216,8 @@ async function touch(page: Page, fingers: readonly (readonly [Finger, Finger])[]
   await session.detach()
 }
 
-async function shoot(page: Page, name: string): Promise<void> {
-  const path = join(SHOTS_DIR!, `1.8a-${name}-${test.info().project.name}.png`)
+async function shoot(page: Page, name: string, step = '1.8a'): Promise<void> {
+  const path = join(SHOTS_DIR!, `${step}-${name}-${test.info().project.name}.png`)
   await page.screenshot({ path, timeout: 120_000 })
 }
 
@@ -457,7 +459,7 @@ test.describe('part A: low graphics and reduced motion', () => {
 })
 
 // ---------------------------------------------------------------------------------------------
-// Parts B and C. Not built yet: the names of parts and sliders are guesses to correct then.
+// Part B: pipes, pump and turbine. Part C is not built yet: its names are guesses to correct then.
 // ---------------------------------------------------------------------------------------------
 
 /** The most that the picture changes by itself while nobody touches anything. */
@@ -473,30 +475,364 @@ async function ownMotion(page: Page): Promise<number> {
   return most
 }
 
+/** One frame from the browser's own screen recording, with the time it was drawn, in seconds. */
+interface Frame {
+  readonly t: number
+  readonly data: string
+}
+
+/**
+ * Records what the screen shows for `ms`. Each frame carries the time it was drawn, so speeds can
+ * be worked out per second of real time even when software drawing skips frames.
+ */
+async function record(page: Page, ms: number): Promise<Frame[]> {
+  const session = await page.context().newCDPSession(page)
+  const frames: Frame[] = []
+  session.on('Page.screencastFrame', (frame) => {
+    frames.push({ t: frame.metadata.timestamp ?? 0, data: frame.data })
+    void session.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => {})
+  })
+  await session.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 })
+  await page.waitForTimeout(ms)
+  await session.send('Page.stopScreencast')
+  await session.detach()
+  return frames
+}
+
+interface Box {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
+/** For each frame: the brightness of each column of `box`, averaged down the box. */
+async function columns(page: Page, frames: readonly Frame[], box: Box): Promise<number[][]> {
+  return page.evaluate(
+    async ({ images, box }) => {
+      const out: number[][] = []
+      for (const data of images) {
+        const shot = new Image()
+        shot.src = `data:image/png;base64,${data}`
+        await shot.decode()
+        // The recording can be smaller than the page, so scale the box to it.
+        const scale = shot.width / window.innerWidth
+        const copy = document.createElement('canvas')
+        copy.width = Math.round(box.width)
+        copy.height = Math.round(box.height)
+        const context = copy.getContext('2d')!
+        context.drawImage(
+          shot,
+          box.x * scale,
+          box.y * scale,
+          box.width * scale,
+          box.height * scale,
+          0,
+          0,
+          copy.width,
+          copy.height,
+        )
+        const pixels = context.getImageData(0, 0, copy.width, copy.height).data
+        const sums = new Array<number>(copy.width).fill(0)
+        for (let i = 0; i < pixels.length; i += 4) {
+          const x = (i / 4) % copy.width
+          sums[x]! += (pixels[i]! + pixels[i + 1]! + pixels[i + 2]!) / 3
+        }
+        out.push(sums.map((sum) => sum / copy.height))
+      }
+      return out
+    },
+    { images: frames.map((frame) => frame.data), box },
+  )
+}
+
+/** How far, in pixels, the pattern in `b` has moved to the right of the pattern in `a`. */
+function shift(a: readonly number[], b: readonly number[], most: number): number {
+  let best = 0
+  let bestScore = Infinity
+  for (let s = -most; s <= most; s++) {
+    let sum = 0
+    let count = 0
+    for (let x = most; x < a.length - most; x++) {
+      sum += Math.abs(a[x]! - b[x + s]!)
+      count += 1
+    }
+    const score = sum / count
+    if (score < bestScore) {
+      bestScore = score
+      best = s
+    }
+  }
+  return best
+}
+
+/** Speed of the pattern in `box`, in pixels per second. Positive means to the right. */
+async function patternSpeed(page: Page, box: Box, most = 60): Promise<number> {
+  const frames = await record(page, 4_000)
+  const rows = await columns(page, frames, box)
+  let moved = 0
+  let time = 0
+  for (let i = 1; i < frames.length; i++) {
+    const dt = frames[i]!.t - frames[i - 1]!.t
+    if (dt <= 0) continue
+    moved += shift(rows[i - 1]!, rows[i]!, most)
+    time += dt
+  }
+  return moved / time
+}
+
+/** Share of pixels that change per second inside `box`, over the screen recording. */
+async function changePerSecond(page: Page, box: Box): Promise<number> {
+  const frames = await record(page, 4_000)
+  const rows = await columns(page, frames, box)
+  let share = 0
+  let time = 0
+  for (let i = 1; i < frames.length; i++) {
+    const dt = frames[i]!.t - frames[i - 1]!.t
+    if (dt <= 0) continue
+    const a = rows[i - 1]!
+    const b = rows[i]!
+    let moved = 0
+    for (let x = 0; x < a.length; x++) if (Math.abs(a[x]! - b[x]!) > 3) moved += 1
+    share += moved / a.length
+    time += dt
+  }
+  return share / time
+}
+
+/** The straight top leg of the first (top) pipe in the pipes view, at 1440 x 900, front view. */
+const TOP_PIPE: Box = { x: 430, y: 138, width: 560, height: 18 }
+/** The bladed part of the turbine rotor, at 1440 x 900, front view. */
+const ROTOR: Box = { x: 470, y: 330, width: 460, height: 120 }
+
+/** The six pipes in the pipes view, top to bottom, at 1440 x 900: their straight top legs. */
+const PIPE_LEGS: readonly Box[] = [148, 247, 347, 441, 537, 627].map((y) => ({
+  x: 440,
+  y: y - 8,
+  width: 150,
+  height: 16,
+}))
+
+/** Average colour of `box`, and how much the brightness varies inside it (its texture). */
+async function look(
+  page: Page,
+  box: Box,
+): Promise<{ readonly colour: readonly [number, number, number]; readonly spread: number }> {
+  const image = await page.screenshot({ clip: box })
+  return page.evaluate(async (data) => {
+    const shot = new Image()
+    shot.src = `data:image/png;base64,${data}`
+    await shot.decode()
+    const copy = document.createElement('canvas')
+    copy.width = shot.width
+    copy.height = shot.height
+    const context = copy.getContext('2d')!
+    context.drawImage(shot, 0, 0)
+    const pixels = context.getImageData(0, 0, copy.width, copy.height).data
+    const sum = [0, 0, 0]
+    const light: number[] = []
+    for (let i = 0; i < pixels.length; i += 4) {
+      sum[0]! += pixels[i]!
+      sum[1]! += pixels[i + 1]!
+      sum[2]! += pixels[i + 2]!
+      light.push((pixels[i]! + pixels[i + 1]! + pixels[i + 2]!) / 3)
+    }
+    const n = pixels.length / 4
+    const mean = light.reduce((a, b) => a + b, 0) / n
+    const spread = Math.sqrt(light.reduce((a, b) => a + (b - mean) ** 2, 0) / n)
+    return { colour: [sum[0]! / n, sum[1]! / n, sum[2]! / n] as const, spread }
+  }, image.toString('base64'))
+}
+
+const PART_B = ['pipes', 'pump', 'turbine', 'loop'] as const
+
 test.describe('part B: pipes, pump and turbine', () => {
   test.skip(!LANDED.includes('B'), 'Part B has not landed')
 
-  // "Faster with more" cannot be measured here, because software drawing skips frames unevenly.
-  // Judge speed and direction by eye, from several shots in a row.
-  for (const part of ['pipe', 'pump', 'turbine']) {
+  for (const part of PART_B) {
+    test(`${part}: is drawn, gives no errors and is inside the budget`, async ({
+      page,
+      isMobile,
+    }) => {
+      // Motion on, so that the flow particles are drawn and counted.
+      const problems = await openKit(page, `part=${part}`)
+      const image = await picture(page)
+      expect(edgeShare(image), 'share of pixels on an edge').toBeGreaterThan(0.01)
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth)
+      expect(wide, 'no sideways scrolling').toBeLessThanOrEqual(page.viewportSize()!.width)
+      await page.waitForTimeout(1_500)
+      const full = await readStats(page)
+      await page.getByRole('checkbox', { name: 'Low graphics' }).check()
+      await settle(page)
+      await page.waitForTimeout(1_500)
+      const low = await readStats(page)
+      console.log(
+        `[${test.info().project.name}] ${part}: full ${full.calls} calls, ${full.triangles} triangles; low ${low.calls} calls, ${low.triangles} triangles`,
+      )
+      const budget = isMobile ? BUDGET.phone : BUDGET.desktop
+      // The example loop is a vessel, a pump and pipes: less than a whole page.
+      const share = part === 'loop' ? 1 : 1 - PART_A_SHARE
+      expect(full.calls).toBeLessThanOrEqual(budget.calls * share)
+      expect(full.triangles).toBeLessThanOrEqual(budget.triangles * share)
+      expect(problems).toEqual([])
+    })
+  }
+
+  const MOVERS = [
+    ['pipes', /coolant flow/i],
+    ['pump', /coolant flow/i],
+    ['turbine', /steam to the turbine/i],
+  ] as const
+  for (const [part, slider] of MOVERS) {
     test(`${part}: stands still at zero flow and moves above it`, async ({ page }) => {
-      await openKit(page, `part=${part}&flow=0`)
-      expect(await ownMotion(page), 'at zero').toBeLessThan(0.002)
-      await setSlider(page, /flow/i, 100)
+      const query = part === 'turbine' ? `low=1&part=${part}&steam=0` : `low=1&part=${part}&flow=0`
+      await openKit(page, query)
+      // The turbine may still be running down from its start.
+      await expect.poll(() => ownMotion(page), { timeout: 120_000 }).toBeLessThan(0.002)
+      await page.getByRole('slider', { name: slider }).fill('100')
+      await page.waitForTimeout(3_000)
       expect(await ownMotion(page), 'at full').toBeGreaterThan(0.002)
     })
   }
 
-  test('the pipe turns from blue to a warm colour with temperature', async ({ page }) => {
-    await openKit(page, 'still=1&part=pipe&temperature=0')
-    const cold = warmth(await picture(page))
-    expect(warmth(await setSlider(page, /temperature/i, 75))).toBeGreaterThan(cold + 1)
+  test('pipes: flow speed follows the flow rate, and goes the right way', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'Measured at the desktop size')
+    await openKit(page, 'low=1&part=pipes&flow=25')
+    const speeds: number[] = []
+    for (const flow of [25, 50, 100]) {
+      await page.getByRole('slider', { name: /coolant flow/i }).fill(String(flow))
+      await page.waitForTimeout(1_500)
+      speeds.push(await patternSpeed(page, TOP_PIPE))
+    }
+    console.log(`pipe speed in px/s at 25, 50, 100%: ${speeds.map((s) => s.toFixed(1)).join(', ')}`)
+    expect(speeds[0]!, 'moves to the right, the way of the arrows').toBeGreaterThan(0)
+    expect(speeds[1]!).toBeGreaterThan(speeds[0]! * 1.4)
+    expect(speeds[2]!).toBeGreaterThan(speeds[1]! * 1.4)
   })
 
-  test('reduced motion is calm, and still shows if there is flow', async ({ page }) => {
-    await openKit(page, 'still=1&part=pipe&flow=0')
+  test('pipes: colour follows temperature', async ({ page }) => {
+    await openKit(page, 'still=1&part=pipes&temperature=0')
+    const cold = warmth(await picture(page))
+    const hot = warmth(await setSlider(page, /temperature/i, 100))
+    console.log(`pipes warmth: cold ${cold.toFixed(1)}, hot ${hot.toFixed(1)}`)
+    expect(hot).toBeGreaterThan(cold + 3)
+  })
+
+  test('pipes: each coolant has its own look', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Measured at the desktop size')
+    // Top to bottom: water, steam, carbon dioxide, sodium, lead, molten salt.
+    await openKit(page, 'still=1&part=pipes&flow=0')
+    const looks = []
+    for (const leg of PIPE_LEGS) looks.push(await look(page, leg))
+    console.log(
+      looks
+        .map(
+          ({ colour, spread }) => `${colour.map(Math.round).join(',')} spread ${spread.toFixed(1)}`,
+        )
+        .join(' | '),
+    )
+    for (let i = 0; i < looks.length; i++) {
+      for (let j = i + 1; j < looks.length; j++) {
+        const a = looks[i]!
+        const b = looks[j]!
+        const colour = Math.hypot(
+          a.colour[0] - b.colour[0],
+          a.colour[1] - b.colour[1],
+          a.colour[2] - b.colour[2],
+        )
+        const texture = Math.abs(a.spread - b.spread)
+        expect(colour > 20 || texture > 6, `pipes ${i + 1} and ${j + 1} look different`).toBe(true)
+      }
+    }
+  })
+
+  test('turbine: spins faster with more steam', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Measured at the desktop size')
+    // Software drawing gives about 7 frames a second here. Above about 20% a blade then moves more
+    // than half the gap to the next one between frames, and the measure stops meaning anything.
+    // At 60 frames a second that only happens far above 120%.
+    await openKit(page, 'low=1&part=turbine&steam=5')
+    const rates: number[] = []
+    for (const steam of [5, 10, 20]) {
+      await page.getByRole('slider', { name: /steam to the turbine/i }).fill(String(steam))
+      // Let it come up to speed.
+      await page.waitForTimeout(12_000)
+      rates.push(await changePerSecond(page, ROTOR))
+    }
+    console.log(
+      `rotor change per second at 5, 10, 20%: ${rates.map((r) => r.toFixed(2)).join(', ')}`,
+    )
+    expect(rates[1]!).toBeGreaterThan(rates[0]! * 1.3)
+    expect(rates[2]!).toBeGreaterThan(rates[1]! * 1.3)
+  })
+
+  test('turbine: runs down slowly when the steam stops', async ({ page }) => {
+    await openKit(page, 'low=1&part=turbine&steam=100')
+    await page.waitForTimeout(10_000)
+    await page.getByRole('slider', { name: /steam to the turbine/i }).fill('0')
+    const start = Date.now()
+    const after: string[] = []
+    let stoppedAt = -1
+    while (Date.now() - start < 120_000) {
+      const motion = await ownMotion(page)
+      const seconds = (Date.now() - start) / 1000
+      after.push(`${seconds.toFixed(1)}s: ${motion.toFixed(4)}`)
+      if (motion < 0.0005) {
+        stoppedAt = seconds
+        break
+      }
+    }
+    console.log(`turbine run down: ${after.join(', ')}`)
+    expect(stoppedAt, 'it stops in the end').toBeGreaterThan(0)
+    expect(stoppedAt, 'it does not stop at once').toBeGreaterThan(4)
+  })
+
+  test('reduced motion: nothing moves, and arrows show the flow', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await openKit(page, 'low=1&part=pipes&flow=0')
+    await expect(page.getByRole('checkbox', { name: 'Reduced motion' })).toBeChecked()
     const none = await picture(page)
-    expect(changed(none, await setSlider(page, /flow/i, 100))).toBeGreaterThan(0.002)
+    const some = await setSlider(page, /coolant flow/i, 100)
+    expect(changed(none, some), 'arrows came').toBeGreaterThan(0.002)
+    await page.waitForTimeout(3_000)
+    expect(changed(some, await picture(page)), 'nothing moves').toBeLessThan(0.001)
+  })
+
+  for (const part of ['pump', 'turbine'] as const) {
+    test(`reduced motion: the ${part} stands still and shows that it turns`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      const key = part === 'turbine' ? 'steam' : 'flow'
+      await openKit(page, `low=1&part=${part}&${key}=0`)
+      const none = await picture(page)
+      const slider = part === 'turbine' ? /steam to the turbine/i : /coolant flow/i
+      const some = await setSlider(page, slider, 100)
+      expect(changed(none, some), 'a sign of turning came').toBeGreaterThan(0.001)
+      await page.waitForTimeout(3_000)
+      expect(changed(some, await picture(page)), 'nothing moves').toBeLessThan(0.001)
+    })
+  }
+
+  test('low graphics lowers the particle count', async ({ page }) => {
+    // Particles are only drawn while things move. Compare with motion off to find their cost.
+    const read = async (query: string) => {
+      // A new address after # alone does not load the page again, so leave it first.
+      await page.goto('about:blank')
+      await openKit(page, `part=pipes&${query}`)
+      await page.waitForTimeout(1_500)
+      return readStats(page)
+    }
+    const fullMoving = await read('low=0')
+    const fullStill = await read('still=1')
+    const lowMoving = await read('low=1')
+    const lowStill = await read('low=1&still=1')
+    const full = fullMoving.triangles - fullStill.triangles
+    const low = lowMoving.triangles - lowStill.triangles
+    console.log(`particle triangles: full ${full}, low ${low}`)
+    expect(full).toBeGreaterThan(0)
+    expect(low).toBeLessThan(full * 0.7)
   })
 })
 
@@ -555,8 +891,51 @@ test.describe('shots', () => {
   }
   for (const [name, query] of Object.entries(SHOTS)) {
     test(name, async ({ page }) => {
+      test.skip(!SHOT_PARTS.includes('A'), 'Part A shots not chosen')
       await openKit(page, `still=1&${query}`)
       await shoot(page, name)
+    })
+  }
+
+  // Part B. "still=1" turns on reduced motion, which shows arrows. The others are moving.
+  const SHOTS_B: Record<string, string> = {
+    // Six coolants side by side: each must have its own look.
+    pipes: 'still=1&part=pipes',
+    'pipes-moving': 'part=pipes',
+    'pipes-moving-low': 'low=1&part=pipes',
+    'pipes-cold': 'still=1&part=pipes&temperature=0',
+    'pipes-hot': 'still=1&part=pipes&temperature=100',
+    'pipes-no-flow': 'still=1&part=pipes&flow=0',
+    'pipes-close': 'part=pipes&view=close',
+    'pipes-left': 'part=pipes&view=left',
+    'pipes-above': 'part=pipes&view=above',
+    pump: 'still=1&part=pump',
+    'pump-moving': 'part=pump',
+    'pump-left': 'part=pump&view=left',
+    'pump-above': 'part=pump&view=above',
+    'pump-close': 'part=pump&view=close',
+    turbine: 'still=1&part=turbine',
+    'turbine-moving': 'part=turbine',
+    'turbine-no-steam': 'still=1&part=turbine&steam=0',
+    'turbine-left': 'part=turbine&view=left',
+    'turbine-above': 'part=turbine&view=above',
+    'turbine-back': 'part=turbine&view=back',
+    'turbine-close': 'part=turbine&view=close',
+    loop: 'still=1&part=loop',
+    'loop-moving': 'part=loop',
+    'loop-low': 'low=1&part=loop',
+    'loop-left': 'part=loop&view=left',
+    'loop-right': 'part=loop&view=right',
+    'loop-above': 'part=loop&view=above',
+    'loop-back': 'part=loop&view=back',
+    'loop-close': 'part=loop&view=close',
+  }
+  for (const [name, query] of Object.entries(SHOTS_B)) {
+    test(`B ${name}`, async ({ page }) => {
+      test.skip(!SHOT_PARTS.includes('B'), 'Part B shots not chosen')
+      await openKit(page, query)
+      await page.waitForTimeout(2_000)
+      await shoot(page, name, '1.8b')
     })
   }
 })
