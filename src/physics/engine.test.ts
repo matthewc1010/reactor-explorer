@@ -207,10 +207,14 @@ describe('SCRAM', () => {
       const heat = read(now, 'thermalPowerFraction')
       const buoyancy = (75 * 9.80665 * 10) / 6e5
       expect(read(now, 'coolantFlow') ** 3).toBeCloseTo(heat * buoyancy, 9)
-      // Heat removed, from the water temperature, because a SCRAM stops the turbine.
+      // Heat removed, from the water temperature, because a SCRAM stops the turbine. Flow is so low
+      // that the cap acts: the water gives up all its heat down to the sink temperature. Decay heat
+      // still falls slowly, so the inlet is not quite steady.
       const inletK = read(now, 'coolantInletTemperature')
-      const coolantK = (inletK + read(now, 'coolantOutletTemperature')) / 2
-      expect((coolantK - 558.15) / 24 / heat).toBeCloseTo(1, 2)
+      const outletK = read(now, 'coolantOutletTemperature')
+      expect(inletK).toBeCloseTo(558.15, 3)
+      expect((read(now, 'coolantFlow') * (outletK - 558.15)) / riseK / heat).toBeCloseTo(1, 2)
+      expect(((inletK + outletK) / 2 - 558.15) / 24).toBeGreaterThan(heat)
       expect(read(now, 'boilingMargin')).toBeGreaterThan(5)
       if (withScram) expect(heat).toBeLessThan(0.02)
       else expect(heat).toBeLessThan(0.6)
@@ -363,6 +367,131 @@ describe('every PWR control', () => {
         for (let i = 0; i < 12; i++) expectFinite(run(engine, 10, inputs))
       }
     }
+  })
+})
+
+describe('heat removed never cools the water below the heat sink', () => {
+  const sinkK = pwr.thermal.sinkTemperatureK
+  const flowSlider = pwrData.controls.controls.find(
+    (control) => control.kind === 'slider' && control.input === 'coolantFlow',
+  )
+  if (flowSlider?.kind !== 'slider') throw new Error('the PWR has no flow slider')
+  const flowMin = toEngine(flowSlider.min, flowSlider.unit)
+  const flowMax = toEngine(flowSlider.max, flowSlider.unit)
+
+  /** Runs and returns the lowest inlet seen at any step, and the last snapshot. */
+  function lowestInlet(engine: ReactorEngine, durationS: number, inputs: EngineInputs) {
+    let lowestK = Infinity
+    for (let i = 0; i < Math.round(durationS / FIXED_STEP_S); i++) {
+      engine.step(FIXED_STEP_S, inputs)
+      if (i % 4 === 0) {
+        lowestK = Math.min(lowestK, read(engine.snapshot(), 'coolantInletTemperature'))
+      }
+    }
+    return { lowestK, now: engine.snapshot() }
+  }
+
+  test('the cap does not act at the reference point', () => {
+    const now = run(createEngine(pwr), 600)
+    expect(read(now, 'coolantInletTemperature')).toBeCloseTo(loop.inletTemperatureK, 9)
+    expect(Math.abs(now.turbineFlowFraction - 1)).toBeLessThan(1e-9)
+    expect(Math.abs(read(now, 'thermalPowerFraction') - 1)).toBeLessThan(1e-9)
+  })
+
+  test.each([0, 0.25, 0.5, 0.75, 1])(
+    'flow at %d of the way from the slider minimum to maximum: steady inlet at or above the sink, heat balanced',
+    (share) => {
+      const flow = flowMin + share * (flowMax - flowMin)
+      const { lowestK, now } = lowestInlet(createEngine(noTrips), 1500, {
+        ...pwr.referenceInputs,
+        coolantFlow: flow,
+      })
+      expect(lowestK).toBeGreaterThanOrEqual(sinkK - 1e-6)
+      expect(read(now, 'coolantFlow')).toBeCloseTo(flow, 6)
+      const removed = now.turbineFlowFraction / read(now, 'thermalPowerFraction')
+      expect(Math.abs(removed - 1)).toBeLessThan(1e-3)
+    },
+  )
+
+  test.each([
+    ['the slider minimum', flowMin],
+    ['pumps off', 0],
+  ])('flow drop to %s: the inlet stays at or above the sink at every step', (_name, flow) => {
+    for (const physics of [pwr, noTrips]) {
+      const { lowestK, now } = lowestInlet(createEngine(physics), 600, {
+        ...pwr.referenceInputs,
+        coolantFlow: flow,
+      })
+      expect(lowestK).toBeGreaterThanOrEqual(sinkK - 1e-6)
+      expectFinite(now)
+    }
+  })
+
+  test('in a loop with no pumps, through load changes and a SCRAM', () => {
+    const engine = createEngine(noPumps)
+    for (const load of [0.4, 1.05, 0.2]) {
+      const { lowestK } = lowestInlet(engine, 200, { ...noPumps.referenceInputs, load })
+      expect(lowestK).toBeGreaterThanOrEqual(sinkK - 1e-6)
+    }
+    engine.scram('manual')
+    const { lowestK, now } = lowestInlet(engine, 600, noPumps.referenceInputs)
+    expect(lowestK).toBeGreaterThanOrEqual(sinkK - 1e-6)
+    expect(read(now, 'coolantInletTemperature')).toBeCloseTo(sinkK, 3)
+  })
+
+  test('a slow flow drop through the point where the cap starts gives smooth power, with no ringing', () => {
+    const engine = createEngine(noTrips)
+    const powers: number[] = []
+    // The pumps take 10 s to follow, so a target of 0.5 crosses the cap point (about 0.71) smoothly.
+    for (let i = 0; i < 300 / FIXED_STEP_S; i++) {
+      engine.step(FIXED_STEP_S, { ...pwr.referenceInputs, coolantFlow: 0.5 })
+      if (i % 20 === 0) powers.push(read(engine.snapshot(), 'thermalPowerFraction'))
+    }
+    // Power falls the whole way: no rise means no ringing, and no step is a jump.
+    for (let i = 1; i < powers.length; i++) {
+      expect(powers[i]!).toBeLessThanOrEqual(powers[i - 1]! + 1e-9)
+      expect(powers[i - 1]! - powers[i]!).toBeLessThan(0.01)
+    }
+    expect(powers.at(-1)!).toBeLessThan(0.7)
+  })
+})
+
+describe('the inputs in the snapshot', () => {
+  test('start at the reference inputs', () => {
+    expect(createEngine(pwr).snapshot().inputs).toEqual(pwr.referenceInputs)
+  })
+
+  test('follow the targets at the input speeds', () => {
+    const engine = createEngine(noTrips)
+    const target = { ...pwr.referenceInputs, rodWithdrawal: 0.8, boronPpm: 790, coolantFlow: 0.9 }
+    const early = run(engine, 2, target).inputs
+    expect(early.rodWithdrawal).toBeCloseTo(0.7 + 2 * 0.02, 9)
+    expect(early.boronPpm).toBeCloseTo(800 - 2 * 2, 9)
+    // The flow target has no speed, so it changes at once. The pumps then take time to follow.
+    expect(early.coolantFlow).toBe(0.9)
+    expect(read(engine.snapshot(), 'coolantFlow')).toBeGreaterThan(0.9)
+    const later = run(engine, 10, target).inputs
+    expect(later).toEqual(target)
+  })
+
+  test('keep the last good value of a bad number and leave out unknown inputs', () => {
+    const engine = createEngine(pwr)
+    run(engine, 1, { ...pwr.referenceInputs, load: 0.95 })
+    const now = run(engine, 1, { ...pwr.referenceInputs, load: NaN, feedwaterFlow: 0 }).inputs
+    expect(now.load).toBeCloseTo(0.95, 9)
+    expect(Object.keys(now).sort()).toEqual(Object.keys(pwr.referenceInputs).sort())
+  })
+
+  test('are a new object that later steps and a reset do not change', () => {
+    const engine = createEngine(pwr)
+    const first = run(engine, 1, { ...pwr.referenceInputs, rodWithdrawal: 0.6 })
+    const copy = structuredClone(first.inputs)
+    run(engine, 5, { ...pwr.referenceInputs, rodWithdrawal: 0.5, load: 0.8 })
+    expect(first.inputs).toEqual(copy)
+    engine.reset()
+    expect(first.inputs).toEqual(copy)
+    expect(engine.snapshot().inputs).toEqual(pwr.referenceInputs)
+    expect(engine.snapshot().inputs).not.toBe(engine.snapshot().inputs)
   })
 })
 
