@@ -4,13 +4,19 @@
  *
  * Steady state, worked out from the heat path rules. With P the heat made and w the flow, both as
  * fractions of rated, L the load and S the sink (which the inlet slider shifts):
- *   average coolant  Ta = S + (Ta0 - S0) P / L
+ *   average coolant  Ta = S + P max((Ta0 - S0) / L, (outlet0 - inlet0) / 2 / w)
  *   average fuel     Tf = Ta + (Tf0 - Ta0) P / w^0.8
  *   inlet and outlet Ta -/+ (outlet0 - inlet0) P / w / 2
  *   reactivity       rods and boron + fuelPcm (Tf - Tf0) + coolantPcm (Ta - Ta0) = 0
  * For the stub PWR, Ta0 = 582.15, Ta0 - S0 = 24, Tf0 - Ta0 = 317.85 and the rise is 34 K.
- * Example by hand, flow at 50%: w^0.8 = 0.5743, so
- *   60 (1 - P) + 794.6 (1 - P / 0.5743) + 720 (1 - P) = 0, which gives P = 1574.6 / 2163.5 = 0.7278.
+ *
+ * Changed in step 1.7, because the heat path rules in src/data/types.ts changed (commit f928cd4): heat
+ * removed is now also capped at mass flow x specific heat x (outlet - sink). In steady state that cap
+ * gives P = w (Ta - S) / rise + P / 2, so Ta = S + P x rise / (2 w), and the inlet sits at the sink.
+ * The larger of the two values of Ta is the one that holds. The cap wins when w < (17 / 24) L.
+ * Example by hand, flow at 50%: 34 / 2 / 0.5 = 34 > 24, so Ta = S + 34 P, and with w^0.8 = 0.5743,
+ *   -30 (34 P - 24) - 2.5 (558.15 + 34 P + 553.47 P - 900) = 0, which gives
+ *   P = 1574.6 / 2488.7 = 0.6327. (Before the cap: 0.7278.)
  * Decay heat does not change this, because the rules use the total heat.
  *
  * A throwaway model built from the same rules was used to check that the tests can be passed.
@@ -167,7 +173,8 @@ function steady(physics: ReactorPhysics, inputs: EngineInputs, extraPcm = 0): St
   const at = (power: number) => {
     const pump = c.loop.flow.mode === 'natural' ? 0 : (inputs.coolantFlow ?? 1)
     const flow = Math.max(pump, Math.cbrt(c.buoyancy * power))
-    const averageK = sinkK + ((c.averageK - c.sinkK) * power) / load
+    // The heat sink cap (step 1.7): the larger of the two, see the top of this file.
+    const averageK = sinkK + power * Math.max((c.averageK - c.sinkK) / load, c.riseK / 2 / flow)
     const fuelK = averageK + ((c.fuel.temperatureK - c.averageK) * power) / flow ** 0.8
     const half = (c.riseK * power) / flow / 2
     return { power, flow, averageK, fuelK, inletK: averageK - half, outletK: averageK + half }
@@ -377,9 +384,11 @@ describe('steady states from the heat path rules', () => {
   const cases: [string, ReactorPhysics, EngineInputs, number][] = [
     // The last number is the power worked out by hand or by the solver above, as a fraction of rated.
     ['flow 110%', noTrips, { coolantFlow: 1.1 }, 1.0385],
-    ['flow 50%', noTrips, { coolantFlow: 0.5 }, 0.7278],
-    ['flow 20%', noTrips, { coolantFlow: 0.2 }, 0.4303],
-    ['pumps off', noTrips, { coolantFlow: 0 }, 0.3844],
+    // These three changed in step 1.7 because of the heat sink cap (0.7278, 0.4303 and 0.3844 before).
+    ['flow 75%, just above the cap', noTrips, { coolantFlow: 0.75 }, 0.8845],
+    ['flow 50%', noTrips, { coolantFlow: 0.5 }, 0.6328],
+    ['flow 20%', noTrips, { coolantFlow: 0.2 }, 0.2791],
+    ['pumps off', noTrips, { coolantFlow: 0 }, 0.194],
     ['load 105%', noTrips, { load: 1.05 }, 1.0242],
     ['load 50%', noTrips, { load: 0.5 }, 0.6687],
     ['load 20%', noTrips, { load: 0.2 }, 0.3354],
@@ -488,7 +497,7 @@ describe('energy balance during changes', () => {
     LONG,
   )
 
-  test('after a SCRAM, heat removal carries on by the same rule', () => {
+  test('after a SCRAM, heat removal carries on by the same rule, with its cap', () => {
     const c = constants(noTrips)
     const engine = createEngine(noTrips)
     engine.scram('manual')
@@ -496,8 +505,13 @@ describe('energy balance during changes', () => {
       c.fuel.heatCapacityJPerK * read(s, 'fuelTemperature') +
       c.loop.coreHeatCapacityJPerK * averageOf(s) +
       c.loopJPerK * inletOf(s)
-    const net = (s: EngineSnapshot) =>
-      (powerOf(s) - (averageOf(s) - c.sinkK) / (c.averageK - c.sinkK)) * c.ratedW
+    // Step 1.7: the rule, capped at mass flow x specific heat x (outlet - sink).
+    const removed = (s: EngineSnapshot) =>
+      Math.min(
+        (averageOf(s) - c.sinkK) / (c.averageK - c.sinkK),
+        (read(s, 'coolantFlow') * (outletOf(s) - c.sinkK)) / c.riseK,
+      )
+    const net = (s: EngineSnapshot) => (powerOf(s) - removed(s)) * c.ratedW
     let last = engine.snapshot()
     const startJ = stored(last)
     let netJ = 0
