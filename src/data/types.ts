@@ -105,7 +105,8 @@ export interface FeedbackParams {
  *   average coolant temperature, or the pipe temperature for heat pipes. `intermediateFlow` and
  *   `feedwaterFlow` multiply it in the same way as `load`.
  * - In a coolant loop, heat removed is never more than core mass flow x specific heat x (outlet - sink),
- *   so the water cannot leave the heat exchanger colder than the sink.
+ *   so the water cannot leave the heat exchanger colder than the sink. That cap is zero, not negative,
+ *   when the outlet is colder than the sink. Heat from the sink into colder water follows the rule above.
  * - The inlet temperature is a result, not a fixed value. The `inletTemperatureK` input shifts the
  *   sink by (input - reference), and the real inlet follows. `feedwaterTemperatureK` does the same.
  *   The readout shows the real inlet.
