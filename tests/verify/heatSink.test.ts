@@ -18,6 +18,17 @@
  * Tin >= S it stays there. With an explicit step the same holds as long as m cp dt / C < 1, which is
  * true here (w x 0.005 / 10). So the margin used below is only for rounding: 0.001 K.
  *
+ * Changed after the engine landed (my first version was wrong): when the sink itself moves up (the
+ * inlet slider raises it at 1 K/s), the mixed loop water lags behind it, so the inlet can sit below the
+ * sink for a while without any heat removal doing it. The prep version failed there, at 0.04 K and
+ * 0.004 K below a rising sink. The same inequality still holds in that case, step by step (backward
+ * or forward Euler alike):
+ *   Tin(now) - Tin(before) >= w x dt / loopTime x (S - Tin(now)),
+ * with equality when the cap is the piece in use. So when the inlet is below the sink, every step is
+ * checked against this, with 1% and 1e-9 K for rounding. Heat removed over the cap would break it. A
+ * first try that checked it over 10 steps at once was also wrong, because the gap grows during those
+ * steps. The cap check itself is unchanged.
+ *
  * Steady state with the cap binding (worked by hand, the same as the header of engine.test.ts):
  *   P = w (Ta + 17 P / w - S) / 34  gives  Ta = S + 17 P / w, so the inlet Ta - 17 P / w = S exactly.
  * The cap binds when 17 / w > 24 / L, that is w < 0.708 L. Powers (bisection on the same formulas):
@@ -117,19 +128,54 @@ function sinkOf(physics: ReactorPhysics, snapshot: EngineSnapshot): number {
   return physics.thermal.sinkTemperatureK + shift
 }
 
-/** The checks of the criterion, for one snapshot. */
-function expectAboveSink(physics: ReactorPhysics, s: EngineSnapshot) {
+/**
+ * The checks of the criterion. Returns a watcher that keeps the last snapshot, so it can tell whether
+ * an inlet below a moving sink is on its way up (see the top of the file).
+ */
+function sinkCheck(physics: ReactorPhysics): Watch {
   const loop = loopOf(physics)
-  const sinkK = sinkOf(physics, s)
-  const inletK = read(s, 'coolantInletTemperature')
-  expect(inletK, `inlet ${inletK} K, sink ${sinkK} K at ${s.timeS} s`).toBeGreaterThanOrEqual(
-    sinkK - SINK_MARGIN_K,
-  )
-  if (s.scram === null) {
-    const rise0 = loop.outletTemperatureK - loop.inletTemperatureK
-    const cap = (read(s, 'coolantFlow') * (read(s, 'coolantOutletTemperature') - sinkK)) / rise0
-    expect(s.turbineFlowFraction, `heat removed over the cap at ${s.timeS} s`).toBeLessThanOrEqual(
-      cap + CAP_MARGIN,
+  let last: EngineSnapshot | null = null
+  return (s) => {
+    const sinkK = sinkOf(physics, s)
+    const inletK = read(s, 'coolantInletTemperature')
+    if (inletK < sinkK - SINK_MARGIN_K) {
+      const label = `inlet ${inletK} K, sink ${sinkK} K at ${s.timeS} s`
+      expect(last, `${label}, below the sink with no earlier snapshot`).not.toBeNull()
+      const dtS = s.timeS - last!.timeS
+      expect(dtS, `${label}: watch every step when the sink moves up`).toBeLessThan(
+        1.5 * FIXED_STEP_S,
+      )
+      const mixing = (read(s, 'coolantFlow') * dtS) / loop.loopTimeS
+      const rise = inletK - read(last!, 'coolantInletTemperature')
+      expect(rise, `${label}, not moving up to the sink`).toBeGreaterThanOrEqual(
+        0.99 * mixing * (sinkK - inletK) - 1e-9,
+      )
+      // Only a sink that has moved up can be above the water.
+      expect(sinkK, `${label}, but the sink has not moved up`).toBeGreaterThan(
+        physics.thermal.sinkTemperatureK,
+      )
+    }
+    if (s.scram === null) {
+      const rise0 = loop.outletTemperatureK - loop.inletTemperatureK
+      const cap = (read(s, 'coolantFlow') * (read(s, 'coolantOutletTemperature') - sinkK)) / rise0
+      expect(
+        s.turbineFlowFraction,
+        `heat removed over the cap at ${s.timeS} s`,
+      ).toBeLessThanOrEqual(cap + CAP_MARGIN)
+    }
+    last = s
+  }
+}
+
+/** The strict form, for runs where the sink never moves up: the inlet never goes below it. */
+function strictSinkCheck(physics: ReactorPhysics): Watch {
+  const check = sinkCheck(physics)
+  return (s) => {
+    check(s)
+    const sinkK = sinkOf(physics, s)
+    const inletK = read(s, 'coolantInletTemperature')
+    expect(inletK, `inlet ${inletK} K, sink ${sinkK} K at ${s.timeS} s`).toBeGreaterThanOrEqual(
+      sinkK - SINK_MARGIN_K,
     )
   }
 }
@@ -141,7 +187,7 @@ describe('heat removed never cools the water below the heat sink', () => {
     'flow %d of rated, full load: holds all the way from the reference point',
     (coolantFlow) => {
       const engine = createEngine(noTrips)
-      run(engine, 600, { coolantFlow }, (s) => expectAboveSink(noTrips, s), 10)
+      run(engine, 600, { coolantFlow }, strictSinkCheck(noTrips), 10)
     },
     LONG,
   )
@@ -157,7 +203,32 @@ describe('heat removed never cools the water below the heat sink', () => {
     'with other sliders at their ends: %o',
     (inputs) => {
       const engine = createEngine(noTrips)
-      run(engine, 600, inputs, (s) => expectAboveSink(noTrips, s), 10)
+      // A sink that moves up is the one case where the water may lag below it (top of the file).
+      const sinkUp = (inputs.inletTemperatureK ?? 0) > loopOf(noTrips).inletTemperatureK
+      const check = sinkUp ? sinkCheck(noTrips) : strictSinkCheck(noTrips)
+      check(engine.snapshot())
+      const end = run(engine, 600, inputs, check, sinkUp ? 1 : 10)
+      // By the end the water has caught up with the sink.
+      expect(read(end, 'coolantInletTemperature')).toBeGreaterThanOrEqual(
+        sinkOf(noTrips, end) - 0.01,
+      )
+    },
+    LONG,
+  )
+
+  test.each([0.5, 1])(
+    'flow %d: after a sudden 10 K rise of the sink, the water climbs to it and stops there',
+    (coolantFlow) => {
+      const physics: ReactorPhysics = { ...noTrips, inputRatesPerS: {} }
+      const engine = createEngine(physics)
+      const inputs = { coolantFlow, inletTemperatureK: 575.15 }
+      const check = sinkCheck(physics)
+      check(engine.snapshot())
+      run(engine, 60, inputs, check)
+      const end = run(engine, 1200, inputs, check)
+      expect(read(end, 'coolantInletTemperature')).toBeGreaterThanOrEqual(568.15 - 0.01)
+      // At 50% flow the cap holds the inlet at the sink, so it must not end far above it either.
+      if (coolantFlow === 0.5) expect(read(end, 'coolantInletTemperature')).toBeLessThan(568.25)
     },
     LONG,
   )
@@ -169,8 +240,8 @@ describe('heat removed never cools the water below the heat sink', () => {
       // trip on the way is allowed, and the inlet must still stay above the sink after it.
       for (const coolantFlow of [0.2, 0]) {
         const engine = createEngine(pwr)
-        run(engine, 120, { coolantFlow }, (s) => expectAboveSink(pwr, s))
-        run(engine, 300, { coolantFlow }, (s) => expectAboveSink(pwr, s), 20)
+        run(engine, 120, { coolantFlow }, strictSinkCheck(pwr))
+        run(engine, 300, { coolantFlow }, strictSinkCheck(pwr), 20)
       }
     },
     LONG,
@@ -181,7 +252,7 @@ describe('heat removed never cools the water below the heat sink', () => {
     () => {
       const engine = createEngine(noTrips)
       const inputs = { coolantFlow: 0.2, load: 1.05, inletTemperatureK: 545.15 }
-      run(engine, 300, inputs, (s) => expectAboveSink(noTrips, s))
+      run(engine, 300, inputs, strictSinkCheck(noTrips))
     },
     LONG,
   )
@@ -194,8 +265,8 @@ describe('heat removed never cools the water below the heat sink', () => {
       for (const coolantFlow of [1, 0.5, 0]) {
         const engine = createEngine(noTrips)
         engine.scram('manual')
-        run(engine, 60, { coolantFlow }, (s) => expectAboveSink(noTrips, s))
-        run(engine, 1200, { coolantFlow }, (s) => expectAboveSink(noTrips, s), 100)
+        run(engine, 60, { coolantFlow }, strictSinkCheck(noTrips))
+        run(engine, 1200, { coolantFlow }, strictSinkCheck(noTrips), 100)
       }
     },
     LONG,
@@ -206,9 +277,9 @@ describe('heat removed never cools the water below the heat sink', () => {
     () => {
       // Cap binds when 60 / w > 133 / L, that is w < 0.45 L.
       const engine = createEngine(hotLoop)
-      run(engine, 600, { coolantFlow: 0.2 }, (s) => expectAboveSink(hotLoop, s), 10)
+      run(engine, 600, { coolantFlow: 0.2 }, strictSinkCheck(hotLoop), 10)
       engine.scram('manual')
-      run(engine, 600, { coolantFlow: 0.2 }, (s) => expectAboveSink(hotLoop, s), 10)
+      run(engine, 600, { coolantFlow: 0.2 }, strictSinkCheck(hotLoop), 10)
     },
     LONG,
   )
