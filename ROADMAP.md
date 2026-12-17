@@ -5,13 +5,13 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 1 (Foundation)
-- **Step:** 1.9 (CI and GitHub Pages), built and live. It is checked by the gate-auditor at Gate 1.
+- **Step:** 1.8 (Shared 3D kit), Gate 1 fix round 1. Step 1.9 passed the gate audit, and is ticked with Gate 1.
 - **Sub-item:** none
 - **Next gate:** Gate 1 after step 1.9
 
 ## Overall progress
 
-**14 of 49 steps done (29%)**
+**13 of 49 steps done (27%)**
 
 Counted from this file. A step counts when its box is ticked. Sub-items and gates do not count as steps.
 
@@ -155,7 +155,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
   - Built in two parts: the engine changes by `physics-builder` on `step/1.7-engine` (it owns `src/physics/`), and the loop and wiring by `ui-builder` on `step/1.7-loop`. The store in `src/store/simulation.ts` is the orchestrator's, on `step/1.7-loop`
   - Checks: physics-verifier: PASS ([report](reviews/1.7-physics-verifier.md)). code-reviewer: PASS after fix round 1 ([report](reviews/1.7-code-reviewer.md))
   - Web Worker: not used. The measured cost is recorded in `docs/PLAN.md`
-- [x] **1.8** Shared 3D kit: vessel cutaway, pipes with flow, pump, turbine, rods, labels, camera controls, bloom, low graphics toggle.
+- [ ] **1.8** Shared 3D kit: vessel cutaway, pipes with flow, pump, turbine, rods, labels, camera controls, bloom, low graphics toggle.
   - Criteria:
     - `/dev/kit` shows each part on its own: vessel cutaway, pipe with flow, pump, turbine, rods, labels, camera controls and bloom
     - Parts take their live values through getter props, so they do not depend on the store
@@ -165,7 +165,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - No objects are created per frame, and repeated parts are instanced
     - A render budget (draw calls and triangles) is set and recorded
     - It looks like a polished product in the desktop and phone screenshots
-  - Checks: visual-reviewer: part A PASS after fix round 1 ([report](reviews/1.8a-visual-reviewer.md)). Part B PASS ([report](reviews/1.8b-visual-reviewer.md)). Part C and the whole step PASS ([report](reviews/1.8c-visual-reviewer.md))
+  - Checks: visual-reviewer: part A PASS after fix round 1 ([report](reviews/1.8a-visual-reviewer.md)). Part B PASS ([report](reviews/1.8b-visual-reviewer.md)). Part C and the whole step PASS on the branch ([report](reviews/1.8c-visual-reviewer.md)). gate-auditor: FAIL on `main` after the merge, 1 major ([report](reviews/gate-1-gate-auditor.md)): the `/dev/kit` stage sits under the top bar, so "Whole view" cannot be clicked. The branch had not been rebased onto `main` and the kit suite was not run after the merge. Unticked until the Gate 1 fix passes the whole kit suite on `main`. Gate fix round 1 of 2
   - Render budget: 150 draw calls and 600,000 triangles on a laptop, 120 and 400,000 on a phone (`src/scenes/shared/renderBudget.ts`)
 - [ ] **1.9** CI workflow and GitHub Pages deployment, with a placeholder page live.
   - Criteria:
@@ -174,10 +174,10 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - A deep link works on the live site after a reload
     - Pull requests and other branches run the checks but do not deploy
   - Built and live: https://matthewc1010.github.io/reactor-explorer/. The smoke test passes on the live site.
-  - Checks: gate-auditor: at Gate 1
+  - Checks: gate-auditor: PASS ([report](reviews/gate-1-gate-auditor.md))
 
 - [ ] **Gate 1** Live link, test results, short demo of the shared 3D parts. Wait for "go".
-  - Checks: gate-auditor: not started
+  - Checks: gate-auditor: FAIL, 1 major, 12 minor ([report](reviews/gate-1-gate-auditor.md)). Fix round 1 of 2, then the auditor re-checks
 
 ## Phase 2: PWR, the reference page
 
@@ -539,6 +539,26 @@ From the 1.8 part B check:
 - The dev loop has a nozzle with no pipe, the pump's arrow points away from its outlet, and exhaust steam goes straight on instead of down to the condenser. Close up, steam particles look like flat white shards.
 - On a phone the turbine is small and the zoom buttons cover the pump. The turbine may seem to turn backwards on a 30 fps phone at 120% steam.
 - On `/dev/kit`, the close view does not suit machines, and the panel covers the turbine's left bearing.
+
+Open items that had dropped off this list (Gate 1 audit, minor 1):
+
+- 1.6 physics minor 2: a readout that is not a number is left out, so a limit on it cannot trip (`src/physics/engine.ts`).
+- 1.6 physics minor 3: a limit on a readout this reactor does not have is accepted (`engine.ts`).
+- 1.6 physics minor 4: the decay heat fit is wrong for less than a day at power, and the validator should refuse it (`src/data/validate.ts`).
+- 1.6 physics minor 6: the comment above `createThermalModel` still says "a pumped loop", but it also serves loops with no pumps.
+- 1.1 code minor 2: axe reports `scrollable-region-focusable` with the phone sheet open. Check again in 2.5 (`src/ui/SidePanel.tsx`).
+- 1.1 code minor 10: focus after a page change and the selector list still have no unit tests.
+- 1.3 code minor 1, in full: also a flow slider down to -50%, a step that cannot reach the maximum, negative decimals, empty labels and the same demo button twice. Check which of these the validator refuses.
+- 1.2 visual minor 3: on `/dev/ui` the sample signal raises the run number before it works out the readouts, so charts start with one old value after a reset.
+
+From the Gate 1 audit:
+
+- CI runs no Playwright tests. Two quick pushes could deploy out of order.
+- The `/dev/kit` selector test (`layout.spec.ts:299`) times out under 4 workers and passes alone.
+- The kit chunk is 1.25 MB. `/dev/kit` does not set its page title.
+- Page text shows faintly through the phone control sheet. May come from software drawing.
+
+Process, from the Gate 1 audit (orchestrator): rebase every open branch onto `main` after each merge, and run every browser suite on `main` after a merge, before the tick. Put the tick in the merge commit. Wait for CI before a tick counts. Keep criteria to 3 to 8 per step.
 
 From the 1.6 build, for Phase 2:
 
