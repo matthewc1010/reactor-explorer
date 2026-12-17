@@ -721,14 +721,25 @@ describe('slider limits', () => {
     ),
   )
 
-  test.each([
+  // Split into parts of 8 corners, so that no one test runs for long (step 1.7). Every corner is still
+  // run with every variant, for the same time and with the same checks.
+  const variants: [string, ReactorPhysics][] = [
     ['with limits', pwr],
     ['without limits', noTrips],
     ['without limits or input speeds', { ...noTrips, inputRatesPerS: {} }],
-  ])(
-    'every corner stays healthy %s',
-    (_name, physics) => {
-      for (const corner of corners) {
+  ]
+  const PART = 8
+  const parts = variants.flatMap(([name, physics]) =>
+    Array.from({ length: corners.length / PART }, (_, part) => ({ name, physics, part })),
+  )
+  test('the corner parts cover every corner', () => {
+    expect(corners.length % PART).toBe(0)
+    expect(new Set(corners.map((corner) => JSON.stringify(corner))).size).toBe(2 ** sliders.length)
+  })
+  test.each(parts)(
+    'every corner stays healthy $name, part $part',
+    ({ physics, part }) => {
+      for (const corner of corners.slice(part * PART, (part + 1) * PART)) {
         const engine = createEngine(physics)
         run(engine, 2, corner, expectHealthy, 10)
         run(engine, 148, corner, expectHealthy, 400)
@@ -879,14 +890,28 @@ describe('decay heat', () => {
   )
 
   test('is still within 5% after 24 hours', () => {
+    // Made faster in step 1.7: fixed steps for the first 10 minutes, then steps of 1 s (before: fixed
+    // steps for an hour, then 0.1 s). After 10 minutes the fastest decay heat group left is slow, so the
+    // larger step does not change the answer. The test proves that itself: at 1 hour the 1 s path
+    // must agree with an engine that used the fixed step all the way, to 1 part in a million.
     const physics = suddenStop(3.15e7)
+    const fixed = createEngine(physics)
     const engine = createEngine(physics)
+    fixed.scram('manual')
     engine.scram('manual')
-    // After an hour nothing changes fast, so use steps of 0.1 s to keep the test short.
-    run(engine, 3600)
-    let atS = 3600
-    for (const hours of [2, 6, 12, 24]) {
-      for (; atS < hours * 3600 - 0.05; atS += 0.1) engine.step(0.1, {})
+    run(fixed, 3600)
+    run(engine, 600)
+    let atS = 600
+    const stepTo = (endS: number) => {
+      for (; atS < endS - 0.5; atS += 1) engine.step(1, {})
+    }
+    stepTo(3600)
+    expect(engine.snapshot().timeS).toBeCloseTo(3600, 6)
+    expect(
+      Math.abs(decayOf(engine.snapshot(), physics) / decayOf(fixed.snapshot(), physics) - 1),
+    ).toBeLessThan(1e-6)
+    for (const hours of [1, 2, 6, 12, 24]) {
+      stepTo(hours * 3600)
       const s = engine.snapshot()
       expect(s.timeS).toBeCloseTo(hours * 3600, 1)
       const expected = wayWigner(hours * 3600, 3.15e7)
