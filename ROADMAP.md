@@ -5,13 +5,13 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 1 (Foundation)
-- **Step:** 1.8 (Shared 3D kit). Part B passed, part A is in its fix round 1 re-check, part C is being built.
+- **Step:** 1.9 (CI and GitHub Pages), built and live. It is checked by the gate-auditor at Gate 1.
 - **Sub-item:** none
 - **Next gate:** Gate 1 after step 1.9
 
 ## Overall progress
 
-**13 of 49 steps done (27%)**
+**14 of 49 steps done (29%)**
 
 Counted from this file. A step counts when its box is ticked. Sub-items and gates do not count as steps.
 
@@ -155,7 +155,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
   - Built in two parts: the engine changes by `physics-builder` on `step/1.7-engine` (it owns `src/physics/`), and the loop and wiring by `ui-builder` on `step/1.7-loop`. The store in `src/store/simulation.ts` is the orchestrator's, on `step/1.7-loop`
   - Checks: physics-verifier: PASS ([report](reviews/1.7-physics-verifier.md)). code-reviewer: PASS after fix round 1 ([report](reviews/1.7-code-reviewer.md))
   - Web Worker: not used. The measured cost is recorded in `docs/PLAN.md`
-- [ ] **1.8** Shared 3D kit: vessel cutaway, pipes with flow, pump, turbine, rods, labels, camera controls, bloom, low graphics toggle.
+- [x] **1.8** Shared 3D kit: vessel cutaway, pipes with flow, pump, turbine, rods, labels, camera controls, bloom, low graphics toggle.
   - Criteria:
     - `/dev/kit` shows each part on its own: vessel cutaway, pipe with flow, pump, turbine, rods, labels, camera controls and bloom
     - Parts take their live values through getter props, so they do not depend on the store
@@ -165,7 +165,8 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - No objects are created per frame, and repeated parts are instanced
     - A render budget (draw calls and triangles) is set and recorded
     - It looks like a polished product in the desktop and phone screenshots
-  - Checks: visual-reviewer: part A FAIL, fix round 1 of 2 (4 major; report on `check/1.8a`), fix built, re-check running. Part B PASS (11 minor; report on `check/1.8b`). Part C being built. Reports merge with the step
+  - Checks: visual-reviewer: part A PASS after fix round 1 ([report](reviews/1.8a-visual-reviewer.md)). Part B PASS ([report](reviews/1.8b-visual-reviewer.md)). Part C and the whole step PASS ([report](reviews/1.8c-visual-reviewer.md))
+  - Render budget: 150 draw calls and 600,000 triangles on a laptop, 120 and 400,000 on a phone (`src/scenes/shared/renderBudget.ts`)
 - [ ] **1.9** CI workflow and GitHub Pages deployment, with a placeholder page live.
   - Criteria:
     - A push to `main` deploys to GitHub Pages only after every check passes
@@ -514,6 +515,22 @@ From the 1.7 checks:
 - `stepThermal` keeps the piece with the smallest error but never checks that the error is small (`src/physics/thermal.ts`).
 - Some test names in `src/physics/decayHeat.test.ts` print "after NaN s".
 - The layout test "works after a reload" sometimes fails under load, when the reload cuts off a font request. It passes when run alone. Make it ignore aborted requests (visual-reviewer).
+
+From the 1.8 part A check:
+
+- Low graphics changes the colour of the core (blue to cyan, gas fuel orange to yellow).
+- Zooming in misses the core. Wide models are cut off in some views (`src/scenes/shared/framing.ts`).
+- Flicker where cut fuel pins end on the same plane as the top plate (`src/scenes/shared/fuelSpec.ts`).
+- Single bright specks of core light on solid walls. May come from software drawing: the owner should look at Gate 1.
+- The core barrel has no support in the boiling and fast designs. Control rods shown alone are nearly black on a dark background.
+- Console warning on every load: `THREE.Clock` is deprecated, use `THREE.Timer`.
+- The taller boiling vessel is half empty above the core until 3.1 adds the steam separators.
+
+From the 1.8 part C check:
+
+- On a phone, the top of a long parts list is cut off (`Stage.module.css`), and the label card and buttons cover the model.
+- Some focus views barely change the picture. "Whole view" covers the top of the model.
+- A coolant with no label text would show its raw id (`src/scenes/dev/labels.ts`).
 
 From the 1.8 part B check:
 
