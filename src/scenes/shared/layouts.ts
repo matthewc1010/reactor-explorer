@@ -48,3 +48,8 @@ export function everyNth(sites: readonly Site[], pitch: number, step: number): S
     return i % step === 0 && j % step === 0
   })
 }
+
+/** The places in `sites` that are not also in `taken`, such as fuel places left free for rods. */
+export function withoutSites(sites: readonly Site[], taken: readonly Site[]): Site[] {
+  return sites.filter(([x, z]) => !taken.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 1e-4))
+}

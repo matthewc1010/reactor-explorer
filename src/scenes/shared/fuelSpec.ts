@@ -1,6 +1,16 @@
 import type { BufferGeometry } from 'three'
 import { hexSites, ringSites, squareSites } from './layouts'
-import { block, join, pin, prism, prismCorners, sleeve, withKind, type Sides } from './solids'
+import {
+  block,
+  join,
+  pin,
+  prism,
+  prismCorners,
+  sleeve,
+  withColour,
+  withKind,
+  type Sides,
+} from './solids'
 import type { Site } from './types'
 
 export type FuelShape = 'square' | 'hex' | 'round'
@@ -154,4 +164,38 @@ export function fuelGeometry(spec: FuelSpec, detail: FuelDetail, facing = 0): Bu
     steel(sleeve(16, half * 0.5, half * 0.36, height + fitting * 0.22, height + fitting * 1.1))
   }
   return join(pieces)
+}
+
+/**
+ * An empty duct the size of one assembly, for a control rod that has a place of its own in the core.
+ * y = 0 is the bottom of the fuel pins, as for the fuel. Painted by vertex.
+ */
+export function channelGeometry(spec: FuelSpec): BufferGeometry {
+  const { width, fitting = 0.22 } = spec
+  const sides = SIDES[spec.shape]
+  const half = width / 2
+  const wall = Math.max(0.006, width * 0.025)
+  const top = channelTop(spec)
+  const duct = '#9aa5b1'
+  const fittings = '#c3cbd3'
+  return join([
+    withColour(sleeve(sides, half, half - wall, -fitting * 0.3, top), duct),
+    // A collar that stiffens the open top, and a floor the rod comes to rest on.
+    withColour(sleeve(sides, half, half - wall * 2.5, top - fitting * 0.2, top), fittings),
+    withColour(block(sides, half * 0.93, -fitting * 0.28, 0), fittings),
+    withColour(
+      prism(sides, [
+        { apothem: 0, y: -fitting },
+        { apothem: half * 0.5, y: -fitting },
+        { apothem: half * 0.6, y: -fitting * 0.75 },
+        { apothem: half * 0.94, y: -fitting * 0.28 },
+      ]),
+      fittings,
+    ),
+  ])
+}
+
+/** Top of a channel made by `channelGeometry`, above the bottom of the fuel. */
+export function channelTop({ height, fitting = 0.22 }: FuelSpec): number {
+  return height + fitting * 0.5
 }

@@ -15,6 +15,7 @@ import {
   bodyLinerProfile,
   bodyProfile,
   boltGeometry,
+  boltLayout,
   headLinerProfile,
   headProfile,
   nozzleLinerProfile,
@@ -83,24 +84,16 @@ export function Vessel({ spec, cut, getTemperature }: VesselProps) {
   )
   const lining = useMemo(() => createLining(palette, spec.nozzles ?? []), [palette, spec])
 
-  const boltRadius = spec.flange ? Math.min(0.055, spec.flange.width * 0.2) : 0.05
-  const bolts = useMemo(
-    () =>
-      boltGeometry(
-        spec.top?.shape === 'flat' ? spec.top.thickness : (spec.flange?.height ?? 1),
-        boltRadius,
-      ),
-    [spec, boltRadius],
-  )
+  const layout = useMemo(() => boltLayout(spec), [spec])
+  const bolts = useMemo(() => (layout ? boltGeometry(layout) : null), [layout])
   const boltSites = useMemo(() => {
-    if (!spec.flange || !spec.top) return []
-    const { bolts: count, width } = spec.flange
+    if (!layout || !spec.flange) return []
+    const count = spec.flange.bolts
     const faces = cutFaces(cut)
-    const radius = spec.innerRadius + spec.wall + width * 0.52
     return Array.from({ length: count }, (_, i) =>
-      siteAt(cut.centre + ((i + 0.5) / count) * Math.PI * 2, radius),
-    ).filter(([x, z]) => cutDepth(faces, x, z) < -boltRadius * 2)
-  }, [spec, cut, boltRadius])
+      siteAt(cut.centre + ((i + 0.5) / count) * Math.PI * 2, layout.circle),
+    ).filter(([x, z]) => cutDepth(faces, x, z) < -layout.radius * 2)
+  }, [spec, cut, layout])
   useDispose(wall, lining, bolts)
   useFrame(() => lining.update(getTemperature()))
 
@@ -122,12 +115,14 @@ export function Vessel({ spec, cut, getTemperature }: VesselProps) {
           segments={segments}
         />
       )}
-      <SiteInstances
-        geometry={bolts}
-        material={palette.material.polished}
-        sites={boltSites}
-        y={spec.height}
-      />
+      {bolts && (
+        <SiteInstances
+          geometry={bolts}
+          material={palette.material.polished}
+          sites={boltSites}
+          y={spec.height}
+        />
+      )}
       {spec.nozzles?.map((nozzle, i) => (
         <Nozzle key={i} vessel={spec} nozzle={nozzle} cut={cut} getTemperature={getTemperature} />
       ))}

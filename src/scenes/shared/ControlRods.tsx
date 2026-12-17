@@ -1,7 +1,8 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { DoubleSide, FrontSide, MeshStandardMaterial, Vector4, type Group } from 'three'
-import { CUT_GLSL, cutFaces, keepOutsideCut, NO_CUT, type Cut } from './cut'
+import { CUT_GLSL, cutFaces, keepOutsideCut, NO_CUT, sliceAt, type Cut } from './cut'
+import { channelGeometry, fuelCorners, type FuelSpec } from './fuelSpec'
 import { patchMaterial, type Place } from './patchMaterial'
 import { driveGeometry, rodGeometry, type RodSpec } from './rodSpec'
 import { SiteInstances } from './SiteInstances'
@@ -127,4 +128,28 @@ export function RodDrives({ sites, cut, y, height, radius, stem, from = 'top' }:
       />
     </group>
   )
+}
+
+interface RodChannelsProps {
+  /** The fuel that the channels stand among. They take its outline and height. */
+  readonly fuel: FuelSpec
+  readonly sites: readonly Site[]
+  readonly cut: Cut
+  /** Height of the bottom of the fuel. */
+  readonly y: number
+}
+
+/**
+ * Empty ducts that take the place of fuel assemblies, one for each rod that has a place of its own.
+ * The cut opens them, so that the rod inside shows.
+ */
+export function RodChannels({ fuel, sites, cut, y }: RodChannelsProps) {
+  const geometry = useMemo(() => channelGeometry(fuel), [fuel])
+  const material = useMemo(() => createMetal('inside', 0.6, 0.4, cut), [cut])
+  const kept = useMemo(() => {
+    const corners = fuelCorners(fuel)
+    return sites.filter((site) => sliceAt(cut, site, corners) !== 'removed')
+  }, [fuel, sites, cut])
+  useDispose(geometry, material)
+  return <SiteInstances geometry={geometry} material={material} sites={kept} y={y} />
 }

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { DoubleSide } from 'three'
 import type { Cut } from './cut'
-import { boreShader, holeShader, type Bore, type HolePattern } from './openings'
+import { boreShader, holeShader, type Bore, type HolePattern, type PlateOpening } from './openings'
 import { useStage } from './palette'
 import { Profile } from './profile'
 import { Shell } from './Shell'
@@ -12,6 +12,7 @@ import type { Site } from './types'
 import { useDispose } from './useDispose'
 
 const NO_BORES: readonly Bore[] = []
+const NO_OPENINGS: readonly PlateOpening[] = []
 
 interface CoreBarrelProps {
   readonly innerRadius: number
@@ -77,11 +78,20 @@ interface GridPlateProps {
   readonly y: number
   readonly thickness: number
   readonly holes: HolePattern
+  /** Larger holes for parts that pass through, such as control rods. Keep the array the same. */
+  readonly openings?: readonly PlateOpening[]
   readonly cut: Cut
 }
 
 /** A thick plate full of flow holes, above or below the core. The cut goes through the holes too. */
-export function GridPlate({ radius, y, thickness, holes, cut }: GridPlateProps) {
+export function GridPlate({
+  radius,
+  y,
+  thickness,
+  holes,
+  openings = NO_OPENINGS,
+  cut,
+}: GridPlateProps) {
   const { palette } = useStage()
   const profile = useMemo(
     () =>
@@ -93,9 +103,9 @@ export function GridPlate({ radius, y, thickness, holes, cut }: GridPlateProps) 
     [radius, y, thickness],
   )
   const metal = useMemo(() => {
-    const patch = { key: 'holes', ...holeShader(holes) }
+    const patch = { key: 'holes', ...holeShader(holes, openings) }
     return createShellMetals(palette, 'internal', patch, { side: DoubleSide })
-  }, [palette, holes])
+  }, [palette, holes, openings])
   useDispose(metal)
   return (
     <Shell
