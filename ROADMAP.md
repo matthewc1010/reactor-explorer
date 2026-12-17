@@ -147,7 +147,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Heat removed never cools the water below the heat sink, and the snapshot gives the engine's current inputs
     - `src/app/simulationLoop.ts` exports `createSimulationLoop(store: SimulationStoreApi, physics: ReactorPhysics): SimulationLoop`, where `SimulationLoop` is `{ frame(elapsedMs: number): void; dispose(): void }`. It publishes a snapshot as soon as it is made, so every readout with a limit has a value from the first frame
     - The engine runs on a fixed timestep that does not depend on the frame rate
-    - Pause, 1x, 10x and 60x advance simulated time at the right rate, and returning to a hidden tab does not cause a jump
+    - Pause, 1x, 10x and 60x advance simulated time at the right rate (wall time x speed, in whole fixed steps with the rest carried over). One `frame()` counts at most 100 ms of wall time, so returning to a hidden tab does not cause a jump
     - Sliders change the engine inputs, and a slider touch that becomes a scroll never reaches the engine. SCRAM and reset work, and a reset raises the run number in the same store update as the new values
     - Crossing a hard limit triggers an automatic SCRAM and records the cause
     - Changing reactor starts a clean simulation and leaves no old loop running
