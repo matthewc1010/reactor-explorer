@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import type { DisplayUnit, ReadoutId } from '../data/types'
 import { toEngine } from '../data/units'
 import {
+  formatClock,
   formatDuration,
   formatNumber,
   formatReadout,
@@ -64,4 +65,15 @@ test('snapping follows the step and starts at the minimum', () => {
   expect(snapToStep(603, 601, 5)).toBe(601)
   expect(snapToStep(604, 601, 5)).toBe(606)
   expect([1, 0.5, 0.25].map(stepDecimals)).toEqual([0, 1, 2])
+})
+
+test.each([
+  [0, '0:00'],
+  [7.9, '0:07'],
+  [725, '12:05'],
+  [3723, '1:02:03'],
+  [-3, '0:00'],
+  [Number.NaN, '0:00'],
+])('simulated time %s s shows as %s', (seconds, text) => {
+  expect(formatClock(seconds)).toBe(text)
 })
