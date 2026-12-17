@@ -104,6 +104,8 @@ export interface FeedbackParams {
  * - Heat removed = rated power x load x (T - sink) / (T - sink at the reference point), where T is the
  *   average coolant temperature, or the pipe temperature for heat pipes. `intermediateFlow` and
  *   `feedwaterFlow` multiply it in the same way as `load`.
+ * - In a coolant loop, heat removed is never more than core mass flow x specific heat x (outlet - sink),
+ *   so the water cannot leave the heat exchanger colder than the sink.
  * - The inlet temperature is a result, not a fixed value. The `inletTemperatureK` input shifts the
  *   sink by (input - reference), and the real inlet follows. `feedwaterTemperatureK` does the same.
  *   The readout shows the real inlet.
@@ -410,6 +412,8 @@ export interface EngineSnapshot {
   /** Steam or gas to the turbine as a fraction of rated. Zero after a SCRAM. Drives the turbine speed. */
   readonly turbineFlowFraction: number
   readonly scram: ScramState | null
+  /** The inputs the engine is using now. They lag the sliders, because of `inputRatesPerS`. */
+  readonly inputs: EngineInputs
   /** Demonstrations that are running. */
   readonly activeActions: readonly EngineActionId[]
 }
