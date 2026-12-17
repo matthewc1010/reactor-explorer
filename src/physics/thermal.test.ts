@@ -169,14 +169,16 @@ describe('heat removed is capped so the water never leaves colder than the sink'
     'keeps the inlet at or above the sink in every step after flow drops to %d (step %d s)',
     (flow, dtS) => {
       const state = createThermalState(fuel, loop)
+      let lowestK = Infinity
       for (let i = 0; i < 600 / dtS; i++) {
         // Flow falls over 10 s, and heat with it but more slowly, as after a pump trip.
         const timeS = i * dtS
         const nowFlow = flow + (1 - flow) * Math.max(0, 1 - timeS / 10)
         const heat = 0.3 + 0.7 * Math.exp(-timeS / 60)
         stepThermal(state, model, heat * ratedPowerW, nowFlow, 1, 0, dtS)
-        expect(state.inletK).toBeGreaterThanOrEqual(sinkTemperatureK - 1e-9)
+        lowestK = Math.min(lowestK, state.inletK)
       }
+      expect(lowestK).toBeGreaterThanOrEqual(sinkTemperatureK - 1e-9)
     },
   )
 
