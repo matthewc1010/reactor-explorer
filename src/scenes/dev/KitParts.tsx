@@ -7,14 +7,16 @@ import {
   FuelAssemblies,
   GridPlate,
   NO_CUT,
+  RodChannels,
   RodDrives,
+  rodOpening,
   Vessel,
   type Bore,
   type Getter,
   type Site,
 } from '../shared'
 import { keepOutsideCut } from '../shared/cut'
-import type { KitExample } from './examples'
+import { guideRadius, ROD_CLEARANCE, type KitExample } from './examples'
 
 export type PartId = 'all' | 'vessel' | 'fuel' | 'rods'
 
@@ -46,6 +48,11 @@ export function KitParts({
         .filter(({ y, radius }) => y + radius < barrel.topY)
         .map(({ angle, y, radius }) => ({ angle, y, radius: radius * 0.95 })),
     [vessel, barrel],
+  )
+  // The plate that the rods pass through on their way into the core has a hole for each one.
+  const openings = useMemo(
+    () => example.rodSites.map((site) => rodOpening(example.rod, site, ROD_CLEARANCE)),
+    [example],
   )
   // Guide tubes stand behind the cut, so that they do not hide the rods on its faces.
   const guides = useMemo(
@@ -85,6 +92,7 @@ export function KitParts({
             y={fuelY - fitting - 0.28}
             thickness={0.26}
             holes={example.plateHoles}
+            openings={rodsFrom === 'bottom' ? openings : undefined}
             cut={cut}
           />
           <GridPlate
@@ -92,6 +100,7 @@ export function KitParts({
             y={fuelY + fuel.height + fitting + 0.05}
             thickness={0.12}
             holes={example.plateHoles}
+            openings={rodsFrom === 'top' ? openings : undefined}
             cut={cut}
           />
           {rodsFrom === 'top' && (
@@ -99,10 +108,13 @@ export function KitParts({
               sites={guides}
               from={fuelY + fuel.height + fitting + 0.17}
               to={barrel.topY - 0.1}
-              radius={0.075}
+              radius={guideRadius(example)}
             />
           )}
         </>
+      )}
+      {showFuel && example.rodChannels && (
+        <RodChannels fuel={fuel} sites={example.rodSites} cut={cut} y={fuelY} />
       )}
       {showFuel && (
         <FuelAssemblies

@@ -45,6 +45,8 @@ export interface VesselSpec {
 }
 
 const DOWN = -Math.PI / 2
+/** The body flange meets the wall this many flange heights below the joint. */
+const FLANGE_ROOT = 1.9
 const UP = Math.PI / 2
 /** Space between the two halves of a bolted joint. */
 const JOINT = 0.012
@@ -62,6 +64,32 @@ export function vesselTop(spec: VesselSpec): number {
     : spec.height + JOINT + spec.top.thickness
 }
 
+/** Height of an ellipse with half widths `radius` and `depth`, at distance `r` from its middle. */
+function ellipseAt(radius: number, depth: number, r: number): number {
+  const s = Math.min(1, Math.abs(r) / radius)
+  return depth * Math.sqrt(1 - s * s)
+}
+
+/** Height of the inside of the bottom head, lining included, at distance `r` from the axis. */
+export function insideBottomAt({ innerRadius, liner, bottom }: VesselSpec, r: number): number {
+  if (bottom.shape === 'flat') return liner
+  return -ellipseAt(innerRadius - liner, bottom.depth - liner, r)
+}
+
+/** Height of the outside of the bottom head at distance `r` from the axis. */
+export function outsideBottomAt({ innerRadius, wall, bottom }: VesselSpec, r: number): number {
+  if (bottom.shape === 'flat') return -bottom.thickness
+  return -ellipseAt(innerRadius + wall, bottom.depth + wall, r)
+}
+
+/** Height of the inside of the top head, lining included, at distance `r`. Infinity when open. */
+export function insideTopAt(spec: VesselSpec, r: number): number {
+  const { innerRadius, liner, height, top, flange } = spec
+  if (!top) return Infinity
+  if (top.shape === 'flat') return height + (flange ? JOINT : 0)
+  return headStart(spec) + ellipseAt(innerRadius - liner, top.depth - liner, r)
+}
+
 /** The lowest point of the vessel, outside. */
 export function vesselBottom({ bottom, wall }: VesselSpec): number {
   return bottom.shape === 'dome' ? -(bottom.depth + wall) : -bottom.thickness
@@ -77,7 +105,7 @@ export function bodyProfile(spec: VesselSpec): Profile {
   for (const y of welds) profile.weld(outer, y, 0.11)
   if (flange) {
     profile
-      .line(outer, height - flange.height * 1.9, 0.08)
+      .line(outer, height - flange.height * FLANGE_ROOT, 0.08)
       .line(outer + flange.width, height - flange.height, 0.03)
       .line(outer + flange.width, height, 0.025)
   } else profile.line(outer, height, spec.top ? 0 : 0.03)
@@ -115,14 +143,17 @@ export function headProfile(spec: VesselSpec): Profile | null {
   const edge = outer + (flange?.width ?? 0)
   if (top.shape === 'flat') {
     const y = base + top.thickness
-    return new Profile(0, base).line(edge, base, 0.025).line(edge, y, 0.06).line(0, y).line(0, base)
+    return new Profile(0, base).line(edge, base, 0.025).line(edge, y, 0.03).line(0, y).line(0, base)
   }
   const start = headStart(spec)
   const profile = new Profile(innerRadius, base)
-  if (flange) {
+  const bolts = boltLayout(spec)
+  if (flange && bolts) {
+    // A flat seat for the nuts, then a slope up to the dome.
     profile
       .line(edge, base, 0.025)
       .line(edge, base + flange.height, 0.03)
+      .line(bolts.seat, base + flange.height, 0.03)
       .line(outer, start, 0.08)
       .line(outer, start + 0.001)
   } else profile.line(outer, base).weld(outer, base + 0.08, 0.11)
@@ -148,13 +179,27 @@ export function headLinerProfile(spec: VesselSpec): Profile | null {
     .line(innerRadius, base)
 }
 
+function skirtThickness({ wall }: VesselSpec): number {
+  return Math.max(0.08, wall * 0.45)
+}
+
+/**
+ * Height of the top of the stand. It ends halfway through the head, where the two are welded together,
+ * so it shows neither inside the vessel nor as a gap outside it.
+ */
+export function skirtTop(spec: VesselSpec): number {
+  if (!spec.skirt) return 0
+  const { radius } = spec.skirt
+  const outside = outsideBottomAt(spec, radius + skirtThickness(spec))
+  return (outside + insideBottomAt(spec, radius)) / 2
+}
+
 export function skirtProfile(spec: VesselSpec): Profile | null {
   if (!spec.skirt) return null
   const { radius, bottomY } = spec.skirt
-  const thickness = Math.max(0.08, spec.wall * 0.45)
+  const thickness = skirtThickness(spec)
   const foot = thickness * 2.4
-  // Reaches up into the vessel wall, where the two are welded together.
-  const top = 0.35
+  const top = skirtTop(spec)
   return Profile.ring([
     [radius + foot, bottomY, 0.02],
     [radius + foot, bottomY + thickness * 1.2, 0.02],
@@ -214,9 +259,50 @@ export function nozzleLinerProfile(
     .line(radius, start)
 }
 
+/** Where the studs of a bolted joint go, worked out from the shape of the joint. */
+export interface BoltLayout {
+  /** Distance of each stud from the axis. */
+  readonly circle: number
+  /** Radius of a stud. */
+  readonly radius: number
+  /** Height of the top surface where the nuts sit, above the joint. */
+  readonly above: number
+  /** Depth of the body flange under the studs, below the joint. */
+  readonly below: number
+  /** The flat seat for the nuts reaches in this far from the axis. */
+  readonly seat: number
+}
+
+export function boltLayout({ innerRadius, wall, top, flange }: VesselSpec): BoltLayout | null {
+  if (!flange || !top) return null
+  const { width, height } = flange
+  const outer = innerRadius + wall
+  const radius = Math.min(0.055, width * 0.2)
+  const share = 0.52
+  const circle = outer + width * share
+  // The underside of the body flange slopes from the wall out to the rim.
+  const below = height * FLANGE_ROOT - height * (FLANGE_ROOT - 1) * share
+  return {
+    circle,
+    radius,
+    above: (top.shape === 'flat' ? top.thickness : height) + JOINT,
+    below,
+    // Nuts are hexagons of half width 1.75 radius, so their corners reach about 2 radius out. The
+    // rounded corner at the inner end of the seat needs a little more room.
+    seat: Math.max(outer + width * 0.04, circle - radius * 2.3 - 0.03),
+  }
+}
+
+/** Top of the nut and bottom of the stud, from the joint. */
+export function boltReach({ above, below, radius }: BoltLayout): { top: number; bottom: number } {
+  return { top: above + radius * 4.4, bottom: -below * 0.85 }
+}
+
 /** One stud with its nut and washer. y = 0 is the joint. */
-export function boltGeometry(flangeHeight: number, radius: number): BufferGeometry {
-  const top = flangeHeight + JOINT
+export function boltGeometry(layout: BoltLayout): BufferGeometry {
+  const { radius } = layout
+  const top = layout.above
+  const reach = boltReach(layout)
   const nut = (from: number, to: number) =>
     prism(6, [
       { apothem: radius, y: from },
@@ -226,7 +312,7 @@ export function boltGeometry(flangeHeight: number, radius: number): BufferGeomet
       { apothem: 0, y: to },
     ])
   return join([
-    pin([0, 0], radius, -flangeHeight * 1.12, top + radius * 4.4, 10),
+    pin([0, 0], radius, reach.bottom, reach.top, 10),
     pin([0, 0], radius * 2.1, top, top + radius * 0.4, 14),
     nut(top + radius * 0.4, top + radius * 3),
   ])

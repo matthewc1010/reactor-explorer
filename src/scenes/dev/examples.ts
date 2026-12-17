@@ -11,7 +11,9 @@ import {
   type HolePattern,
   type RodSpec,
   type Site,
+  rodReach,
   type VesselSpec,
+  withoutSites,
 } from '../shared'
 
 /** Four very different reactors, to prove that the parts are not tied to one design. */
@@ -29,6 +31,8 @@ export interface KitExample {
   readonly rod: RodSpec
   readonly rodSites: readonly Site[]
   readonly rodsFrom: 'top' | 'bottom'
+  /** Each rod has an empty duct of its own in place of a fuel assembly. */
+  readonly rodChannels?: boolean
   readonly drives?: {
     readonly y: number
     readonly height: number
@@ -75,7 +79,10 @@ const fastFuel: FuelSpec = {
   wrapper: true,
   fitting: 0.5,
 }
-const fastSites = hexSites(6, 0.312, 1.75)
+const fastPitch = 0.312
+// Rods take the places of some assemblies, three rings apart, each in an empty duct of its own.
+const fastRodSites = hexSites(1, fastPitch * 3)
+const fastSites = withoutSites(hexSites(6, fastPitch, 1.75), fastRodSites)
 
 const gasFuel: FuelSpec = {
   shape: 'round',
@@ -138,28 +145,29 @@ export const EXAMPLES = {
       innerRadius: 2.75,
       wall: 0.18,
       liner: 0.03,
-      height: 6.6,
+      // Tall, because the blades need room below the core when they are pulled out.
+      height: 7.8,
       bottom: { shape: 'dome', depth: 2.3 },
       top: { shape: 'dome', depth: 1.9 },
       flange: { width: 0.28, height: 0.3, bolts: 52 },
-      welds: [0.02, 2.2, 4.2],
+      welds: [0.02, 2.6, 5.2],
       nozzles: [
-        { angle: 180 * deg, y: 5.5, radius: 0.3, length: 0.6 },
-        { angle: 0, y: 5.5, radius: 0.3, length: 0.6 },
+        { angle: 180 * deg, y: 6.9, radius: 0.3, length: 0.6 },
+        { angle: 0, y: 6.9, radius: 0.3, length: 0.6 },
         { angle: 285 * deg, y: 1.2, radius: 0.26, length: 0.6 },
       ],
       skirt: { radius: 2.35, bottomY: -5.6 },
     },
     fuel: bwrFuel,
     fuelSites: bwrSites,
-    fuelY: 0.95,
+    fuelY: 2,
     openBehind: 0.066,
     coreRadius: 2.2,
-    rod: { kind: 'blade', length: 3, shaft: 3.2, span: 0.74, thickness: 0.035 },
+    rod: { kind: 'blade', length: 3, shaft: 3.6, span: 0.74, thickness: 0.035 },
     rodSites: squareSites(5, bwrPitch * 2, 1.9),
     rodsFrom: 'bottom',
     drives: { y: -2.95, height: 2.3, radius: 0.15, stem: 1.6 },
-    barrel: { innerRadius: 2.3, wall: 0.05, topY: 4.4 },
+    barrel: { innerRadius: 2.3, wall: 0.05, topY: 5.6 },
     plateHoles: { grid: 'square', pitch: 0.215, radius: 0.07, within: 2.2 },
   },
   fast: {
@@ -182,8 +190,9 @@ export const EXAMPLES = {
     fuelY: 0.3,
     coreRadius: 1.8,
     rod: { kind: 'single', length: 1.75, shaft: 2.6, radius: 0.085 },
-    rodSites: hexSites(1, 0.936),
+    rodSites: fastRodSites,
     rodsFrom: 'top',
+    rodChannels: true,
     drives: { y: 4.97, height: 1.7, radius: 0.16, stem: 0.8 },
     barrel: { innerRadius: 1.92, wall: 0.06, topY: 2.9 },
     plateHoles: { grid: 'hex', pitch: 0.156, radius: 0.045, within: 1.7 },
@@ -228,4 +237,12 @@ export function extent({ vessel, drives, rodsFrom }: KitExample): { low: number;
   return rodsFrom === 'top'
     ? { low: bottom, high: Math.max(top, drives.y + drives.height) }
     : { low: Math.min(bottom, drives.y - drives.height), high: top }
+}
+
+/** Space left all round a rod in the holes and tubes it passes through. */
+export const ROD_CLEARANCE = 0.012
+
+/** Guide tubes above the core are wide enough for the whole rod to rise into them. */
+export function guideRadius({ rod }: KitExample): number {
+  return Math.max(0.075, rodReach(rod) + ROD_CLEARANCE + 0.01)
 }
