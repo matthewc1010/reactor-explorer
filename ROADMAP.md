@@ -5,7 +5,7 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 1 (Foundation)
-- **Step:** 1.8 (Shared 3D kit), Gate 1 fix round 1. Step 1.9 passed the gate audit and is ticked.
+- **Step:** 1.8 (Shared 3D kit), Gate 1 fix round 2 of 2. Step 1.9 passed the gate audit and is ticked.
 - **Sub-item:** none
 - **Next gate:** Gate 1 after step 1.9
 
@@ -165,7 +165,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - No objects are created per frame, and repeated parts are instanced
     - A render budget (draw calls and triangles) is set and recorded
     - It looks like a polished product in the desktop and phone screenshots
-  - Checks: visual-reviewer: part A PASS after fix round 1 ([report](reviews/1.8a-visual-reviewer.md)). Part B PASS ([report](reviews/1.8b-visual-reviewer.md)). Part C and the whole step PASS on the branch ([report](reviews/1.8c-visual-reviewer.md)). gate-auditor: FAIL on `main` after the merge, 1 major ([report](reviews/gate-1-gate-auditor.md)): the `/dev/kit` stage sits under the top bar, so "Whole view" cannot be clicked. The branch had not been rebased onto `main` and the kit suite was not run after the merge. Unticked until the Gate 1 fix passes the whole kit suite on `main`. Gate fix round 1 of 2
+  - Checks: visual-reviewer: part A PASS after fix round 1 ([report](reviews/1.8a-visual-reviewer.md)). Part B PASS ([report](reviews/1.8b-visual-reviewer.md)). Part C and the whole step PASS on the branch ([report](reviews/1.8c-visual-reviewer.md)). gate-auditor: FAIL on `main` after the merge, 1 major ([report](reviews/gate-1-gate-auditor.md)): the `/dev/kit` stage sits under the top bar, so "Whole view" cannot be clicked. The branch had not been rebased onto `main` and the kit suite was not run after the merge. Unticked until the Gate 1 fix passes the whole kit suite on `main`. Gate fix round 1: visual-reviewer FAIL, 1 major ([report](reviews/1.8-gate-fix-visual-reviewer.md)). The stage now sits below the top bar and "Whole view" works, but on a short phone the open parts list goes under the bar. The kit suite also fails `kit.spec.ts:753` (steam and CO2 look the same). Gate fix round 2 of 2 in progress
   - Render budget: 150 draw calls and 600,000 triangles on a laptop, 120 and 400,000 on a phone (`src/scenes/shared/renderBudget.ts`)
 - [x] **1.9** CI workflow and GitHub Pages deployment, with a placeholder page live.
   - Criteria:
@@ -177,7 +177,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
   - Checks: gate-auditor: PASS ([report](reviews/gate-1-gate-auditor.md))
 
 - [ ] **Gate 1** Live link, test results, short demo of the shared 3D parts. Wait for "go".
-  - Checks: gate-auditor: FAIL, 1 major, 12 minor ([report](reviews/gate-1-gate-auditor.md)). Fix round 1 of 2, then the auditor re-checks
+  - Checks: gate-auditor: FAIL, 1 major, 12 minor ([report](reviews/gate-1-gate-auditor.md)). Fix round 2 of 2 in progress, then the auditor re-checks
 
 ## Phase 2: PWR, the reference page
 
@@ -557,6 +557,10 @@ From the Gate 1 audit:
 - The `/dev/kit` selector test (`layout.spec.ts:299`) times out under 4 workers and passes alone.
 - The kit chunk is 1.25 MB. `/dev/kit` does not set its page title.
 - Page text shows faintly through the phone control sheet. May come from software drawing.
+
+From the 1.8 Gate 1 fix check, round 1:
+
+- On a phone held sideways (844 x 390), the `/dev/kit` stage is taller than the screen, so Reset view starts below it (`KitPage.module.css:60`). Dev page only. Sent to round 2 as optional.
 
 Process, from the Gate 1 audit (orchestrator): rebase every open branch onto `main` after each merge, and run every browser suite on `main` after a merge, before the tick. Put the tick in the merge commit. Wait for CI before a tick counts. Keep criteria to 3 to 8 per step.
 
