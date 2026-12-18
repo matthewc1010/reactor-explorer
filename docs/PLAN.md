@@ -41,12 +41,14 @@ These go in `CLAUDE.md` under "Project additions", kept apart from the copied ru
 |---|---|---|---|
 | 0 Setup | 6 | Rules, tracker, agents, scaffold, repo | Rules copied inexactly |
 | 1 Foundation | 9 | Engine, design system, 3D kit, live placeholder | Data types wrong, since everything depends on them |
-| 2 PWR | 9 | The reference page | Visual quality. Your Gate 2 feedback matters most |
+| 2 PWR | 10 | Neutron source (2.0), then the reference page | Visual quality. Your Gate 2 feedback matters most |
 | 3 Today's fleet | 5 | BWR, PHWR, AGR, RBMK | BWR void model, RBMK accuracy |
 | 4 Gen IV | 5 | SFR, LFR, MSR, HTGR | Fast reactor stiffness, MSR precursor loss |
 | 5 SMR and floating | 6 | Two SMRs, heat-pipe, two floating variants | Natural circulation stability |
 | 6 Polish | 9 | Home, compare, basics, glossary, README, v1.0 | Performance on phones |
-| **Total** | **49** | | |
+| **Total** | **50** | | |
+
+Step 2.0 (a small neutron source in the shared engine) was added on 2026-12-18 with the owner's approval, so the total went from 49 to 50. The Phase 0 checks below were written when there were 49.
 
 ## Phase 0 steps
 

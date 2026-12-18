@@ -5,7 +5,7 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 1 (Foundation)
-- **Step:** Gate 1. Steps 1.8 and 1.9 are ticked. The gate-auditor re-checks the gate.
+- **Step:** Gate 1. All Phase 1 steps are ticked and the gate re-check passed. Waiting for the owner's "go".
 - **Sub-item:** none
 - **Next gate:** Gate 1 after step 1.9
 
@@ -177,7 +177,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
   - Checks: gate-auditor: PASS ([report](reviews/gate-1-gate-auditor.md))
 
 - [ ] **Gate 1** Live link, test results, short demo of the shared 3D parts. Wait for "go".
-  - Checks: gate-auditor: FAIL, 1 major, 12 minor ([report](reviews/gate-1-gate-auditor.md)). Both fix rounds done and 1.8 ticked. The gate-auditor re-checks
+  - Checks: gate-auditor: FAIL, 1 major, 12 minor ([report](reviews/gate-1-gate-auditor.md)). Both fix rounds done and 1.8 ticked. Re-check: PASS, 0 blocker, 0 major, 7 minor ([report](reviews/gate-1-recheck-gate-auditor.md)). Phase report sent. Waiting for "go"
 
 ## Phase 2: PWR, the reference page
 
@@ -542,7 +542,7 @@ From the 1.8 part C check:
 
 From the 1.8 part B check:
 
-- Steam and CO2 look nearly the same. Lead looks like an empty steel pipe with no heat shimmer (fix before 4.2). Molten salt is lime yellow, not green-gold.
+- Lead looks like an empty steel pipe with no heat shimmer (fix before 4.2). Molten salt is lime yellow, not green-gold.
 - A hard line in the coolant at the start of each pipe's cut-away window. Open pipe ends look hollow.
 - The dev loop has a nozzle with no pipe, the pump's arrow points away from its outlet, and exhaust steam goes straight on instead of down to the condenser. Close up, steam particles look like flat white shards.
 - On a phone the turbine is small and the zoom buttons cover the pump. The turbine may seem to turn backwards on a 30 fps phone at 120% steam.
@@ -564,11 +564,18 @@ From the Gate 1 audit:
 - CI runs no Playwright tests. Two quick pushes could deploy out of order.
 - The `/dev/kit` selector test (`layout.spec.ts:299`) times out under 4 workers and passes alone.
 - The kit chunk is 1.25 MB. `/dev/kit` does not set its page title.
+
+From the Gate 1 re-check:
+
+- The `/dev/kit` selector test (`layout.spec.ts:298-311`) fails whenever the machine is busy, not only with 4 workers. Its time limit is too tight. Replaces the item above about 4 workers.
+- Some test names in `tests/verify/kinetics.test.ts` (`:181`, `:187`, `:240`) print "NaN" or "undefined".
+- Process: work on 1.9 and the route table started while 1.3 was still under review (first audit, minor 6). The gate fix branch was not rebased onto `main` (no harm: `main` had only tracker and report changes).
+- Owner to decide: step 1.8 had three fix rounds in all (one in part A, two for the gate). How should gate fix rounds count from Phase 2 on?
 - Page text shows faintly through the phone control sheet. May come from software drawing.
 
 From the 1.8 Gate 1 fix check, round 1:
 
-- On a phone held sideways (844 x 390), the `/dev/kit` stage is taller than the screen, so Reset view starts below it (`KitPage.module.css:60`). Dev page only. Fixed in round 2.
+- None left open. The sideways phone stage and the steam and CO2 look were fixed in round 2.
 
 From the 1.8 Gate 1 fix check, round 2:
 
