@@ -102,15 +102,33 @@ export function LabelLayer({ labels, view, onWhole, frame }: LabelLayerProps) {
 
 interface PartsMenuProps {
   readonly labels: StageLabels
+  /** The stage. The list never reaches past its top, so nothing on the page covers it. */
+  readonly frame: RefObject<HTMLDivElement | null>
 }
 
+/** Space kept between the open list and the top of the stage, in pixels. */
+const LIST_MARGIN_PX = 16
+/** The tallest that the list grows, in pixels, however much room there is. */
+const LIST_TALLEST_PX = 420
+
 /** Lists every labelled part, so that each one can be reached without a pointer. */
-export function PartsMenu({ labels }: PartsMenuProps) {
+export function PartsMenu({ labels, frame }: PartsMenuProps) {
   const { parts, focused } = useSyncExternalStore(labels.subscribe, labels.getState)
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
   const listId = useId()
+
+  // The list opens upwards from the button. Fit it into the stage above the button.
+  useLayoutEffect(() => {
+    const stage = frame.current
+    const button = toggle.current
+    if (!open || !stage || !list.current || !button) return
+    const room = button.getBoundingClientRect().top - stage.getBoundingClientRect().top
+    const fits = Math.min(LIST_TALLEST_PX, room - LIST_MARGIN_PX - 8)
+    list.current.style.maxHeight = `${Math.max(120, fits)}px`
+  }, [open, frame])
 
   // A press anywhere else closes the list.
   useEffect(() => {
@@ -152,7 +170,7 @@ export function PartsMenu({ labels }: PartsMenuProps) {
         </svg>
         {STAGE_TEXT.parts}
       </button>
-      <div id={listId} className={styles.partsList} hidden={!open}>
+      <div ref={list} id={listId} className={styles.partsList} hidden={!open}>
         <p>{STAGE_TEXT.partsHint}</p>
         <ul aria-label={STAGE_TEXT.partsList}>
           {parts.map((part) => (
