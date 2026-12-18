@@ -57,7 +57,6 @@
 
 .canvas {
   height: calc(100svh - var(--bar-height));
-  min-height: 24rem;
 }
 
 .below {

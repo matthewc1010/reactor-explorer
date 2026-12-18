@@ -253,6 +253,13 @@
   box-shadow: 0 10px 30px rgb(0 0 0 / 40%);
 }
 
+/* On a short stage the list opens to the left of the button and runs down. */
+.partsList[data-side='true'] {
+  top: 0;
+  right: calc(100% + 8px);
+  bottom: auto;
+}
+
 .partsList[hidden] {
   display: none;
 }

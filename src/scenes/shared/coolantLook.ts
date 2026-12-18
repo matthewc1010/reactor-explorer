@@ -50,7 +50,7 @@ const BASE: Record<Phase, Omit<CoolantLook, 'colour'>> = {
     roughness: 1,
     metalness: 0,
     heat: 0.1,
-    light: 0.22,
+    light: 0.3,
     particles: 70,
     size: 0.03,
     stretch: 9,
@@ -70,6 +70,7 @@ export function coolantPhase(coolant: CoolantId): Phase {
 
 export function coolantLook(coolant: CoolantId, phase: Phase): CoolantLook {
   const colour = new Color(COOLANT_THEMES[coolant].flow)
-  if (phase === 'steam') return { ...BASE.steam, colour: new Color('#dfeaf4') }
+  // Steam is dense white cloud with cool blue shade, so it never looks like a clear gas such as CO2.
+  if (phase === 'steam') return { ...BASE.steam, colour: new Color('#f2f8ff') }
   return { ...BASE[phase], ...(phase === 'liquid' ? SPECIAL[coolant] : undefined), colour }
 }
