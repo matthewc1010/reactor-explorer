@@ -107,7 +107,7 @@ export function StageFrame({ camera, labels, labelView, children }: StageFramePr
         {STAGE_TEXT.zoomHint.replace('{key}', key)}
       </p>
       <div className={styles.tools}>
-        <PartsMenu labels={labels} />
+        <PartsMenu labels={labels} frame={frame} />
         <div className={styles.buttons}>
           <IconButton
             label={STAGE_TEXT.zoomIn}

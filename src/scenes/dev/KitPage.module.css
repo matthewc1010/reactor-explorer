@@ -1,7 +1,9 @@
+/*
+ * The page sits in the app layout, below the sticky top bar, and scrolls with the window like every
+ * other page. The stage fills the rest of the first screen, so no part of it is under the bar.
+ */
 .page {
-  position: fixed;
-  inset: 0;
-  overflow-y: auto;
+  position: relative;
   background: #04070d;
   color: #d7e2ee;
   font-size: 14px;
@@ -9,10 +11,10 @@
 
 .panel {
   position: absolute;
-  top: 72px;
+  top: 16px;
   left: 16px;
   width: 248px;
-  max-height: calc(100% - 120px);
+  max-height: calc(100svh - var(--bar-height) - 32px);
   overflow: auto;
   padding: 14px 16px;
   box-sizing: border-box;
@@ -54,18 +56,23 @@
 }
 
 .canvas {
-  height: 100%;
+  height: calc(100svh - var(--bar-height));
 }
 
 .below {
-  min-height: 80%;
+  min-height: 60svh;
   padding: 32px 24px;
   border-top: 1px solid rgb(140 180 220 / 18%);
 }
 
+/*
+ * Phone: the same stage height as a reactor page, so that the panel below it fits on the first screen
+ * and moving a slider does not scroll the stage out of sight.
+ */
 @media (max-width: 640px) {
   .canvas {
-    height: 72%;
+    height: max(48svh, 17rem);
+    min-height: 0;
   }
 
   .panel {

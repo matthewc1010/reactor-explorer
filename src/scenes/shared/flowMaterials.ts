@@ -74,16 +74,16 @@ const BODY_COLOUR: Record<Phase, string> = {
     diffuseColor.rgb = mix(uColour, flowHeat(), uHeatShow);
     diffuseColor.a = opacity + 0.22 * line + 0.25 * rim;`,
   steam: /* glsl */ `
-    diffuseColor.rgb = mix(uColour * 0.75, uColour, cloud);
+    diffuseColor.rgb = mix(uColour * vec3(0.46, 0.56, 0.72), uColour, cloud);
     diffuseColor.rgb = mix(diffuseColor.rgb, flowHeat(), uHeatShow);
-    diffuseColor.a = mix(0.3, 0.8, cloud) + 0.12 * rim;`,
+    diffuseColor.a = mix(0.5, 0.97, cloud) + 0.12 * rim;`,
 }
 
 const BODY_LIGHT: Record<Phase, string> = {
   liquid:
     'diffuseColor.rgb * uLight + mix(uColour, flowHeat(), min(1.0, uHeatShow * 1.6)) * line * 0.3 + uColour * rim * 0.22',
   gas: 'diffuseColor.rgb * (uLight + line * 0.4 + rim * 0.12)',
-  steam: 'diffuseColor.rgb * uLight * (0.4 + cloud)',
+  steam: 'diffuseColor.rgb * uLight * (0.3 + 1.4 * cloud)',
 }
 
 export function createBodyMaterial({ uniforms }: FlowState, look: CoolantLook, phase: Phase) {
@@ -136,7 +136,7 @@ export function createBodyMaterial({ uniforms }: FlowState, look: CoolantLook, p
         // The same noise squeezed along the pipe, so that it makes round puffs instead of streaks.
         float puff = texture2D(uFlowNoise, vec2(vFlow.x * 2.0 + 0.21, (vFlow.y - uBodyTravel) * 1.4)).g;
         float puffs = texture2D(uFlowNoise, vec2(vFlow.x * 3.0, (vFlow.y - uBodyTravel * 1.5) * 2.2)).g;
-        cloud = smoothstep(0.24, 0.86, puff * 0.6 + puffs * 0.4) * mix(0.45, 1.0, moving);
+        cloud = smoothstep(0.26, 0.84, puff * 0.6 + puffs * 0.4) * mix(0.75, 1.0, moving);
         rim = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0);`,
       colour: `float opacity = uCover; ${BODY_COLOUR[phase]}`,
       emissive: `totalEmissiveRadiance += ${BODY_LIGHT[phase]};`,

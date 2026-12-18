@@ -5,13 +5,13 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 1 (Foundation)
-- **Step:** 1.8 (Shared 3D kit), Gate 1 fix round 2 of 2. Step 1.9 passed the gate audit and is ticked.
+- **Step:** Gate 1. Steps 1.8 and 1.9 are ticked. The gate-auditor re-checks the gate.
 - **Sub-item:** none
 - **Next gate:** Gate 1 after step 1.9
 
 ## Overall progress
 
-**14 of 49 steps done (29%)**
+**15 of 49 steps done (31%)**
 
 Counted from this file. A step counts when its box is ticked. Sub-items and gates do not count as steps.
 
@@ -155,7 +155,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
   - Built in two parts: the engine changes by `physics-builder` on `step/1.7-engine` (it owns `src/physics/`), and the loop and wiring by `ui-builder` on `step/1.7-loop`. The store in `src/store/simulation.ts` is the orchestrator's, on `step/1.7-loop`
   - Checks: physics-verifier: PASS ([report](reviews/1.7-physics-verifier.md)). code-reviewer: PASS after fix round 1 ([report](reviews/1.7-code-reviewer.md))
   - Web Worker: not used. The measured cost is recorded in `docs/PLAN.md`
-- [ ] **1.8** Shared 3D kit: vessel cutaway, pipes with flow, pump, turbine, rods, labels, camera controls, bloom, low graphics toggle.
+- [x] **1.8** Shared 3D kit: vessel cutaway, pipes with flow, pump, turbine, rods, labels, camera controls, bloom, low graphics toggle.
   - Criteria:
     - `/dev/kit` shows each part on its own: vessel cutaway, pipe with flow, pump, turbine, rods, labels, camera controls and bloom
     - Parts take their live values through getter props, so they do not depend on the store
@@ -165,7 +165,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - No objects are created per frame, and repeated parts are instanced
     - A render budget (draw calls and triangles) is set and recorded
     - It looks like a polished product in the desktop and phone screenshots
-  - Checks: visual-reviewer: part A PASS after fix round 1 ([report](reviews/1.8a-visual-reviewer.md)). Part B PASS ([report](reviews/1.8b-visual-reviewer.md)). Part C and the whole step PASS on the branch ([report](reviews/1.8c-visual-reviewer.md)). gate-auditor: FAIL on `main` after the merge, 1 major ([report](reviews/gate-1-gate-auditor.md)): the `/dev/kit` stage sits under the top bar, so "Whole view" cannot be clicked. The branch had not been rebased onto `main` and the kit suite was not run after the merge. Unticked until the Gate 1 fix passes the whole kit suite on `main`. Gate fix round 1: visual-reviewer FAIL, 1 major ([report](reviews/1.8-gate-fix-visual-reviewer.md)). The stage now sits below the top bar and "Whole view" works, but on a short phone the open parts list goes under the bar. The kit suite also fails `kit.spec.ts:753` (steam and CO2 look the same). Gate fix round 2 of 2 in progress
+  - Checks: visual-reviewer: part A PASS after fix round 1 ([report](reviews/1.8a-visual-reviewer.md)). Part B PASS ([report](reviews/1.8b-visual-reviewer.md)). Part C and the whole step PASS on the branch ([report](reviews/1.8c-visual-reviewer.md)). gate-auditor: FAIL on `main` after the merge, 1 major ([report](reviews/gate-1-gate-auditor.md)): the `/dev/kit` stage sits under the top bar, so "Whole view" cannot be clicked. The branch had not been rebased onto `main` and the kit suite was not run after the merge. Unticked until the Gate 1 fix passes the whole kit suite on `main`. Gate fix round 1: visual-reviewer FAIL, 1 major ([report](reviews/1.8-gate-fix-visual-reviewer.md)). The stage now sits below the top bar and "Whole view" works, but on a short phone the open parts list goes under the bar. The kit suite also fails `kit.spec.ts:753` (steam and CO2 look the same). Gate fix round 2: visual-reviewer PASS, 0 blocker, 0 major, 2 minor ([report](reviews/1.8-gate-fix-2-visual-reviewer.md)). On `main` after the merge: `npm run check` passes, and the whole kit suite with one worker gives 101 passed, 0 failed, 163 skipped. Layout, design system and smoke: 247 passed, 1 failed, 66 skipped; the failure is the known `/dev/kit` selector timeout under 4 workers (Gate 1 minor), which passed 6 of 6 alone. Ticked
   - Render budget: 150 draw calls and 600,000 triangles on a laptop, 120 and 400,000 on a phone (`src/scenes/shared/renderBudget.ts`)
 - [x] **1.9** CI workflow and GitHub Pages deployment, with a placeholder page live.
   - Criteria:
@@ -177,7 +177,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
   - Checks: gate-auditor: PASS ([report](reviews/gate-1-gate-auditor.md))
 
 - [ ] **Gate 1** Live link, test results, short demo of the shared 3D parts. Wait for "go".
-  - Checks: gate-auditor: FAIL, 1 major, 12 minor ([report](reviews/gate-1-gate-auditor.md)). Fix round 2 of 2 in progress, then the auditor re-checks
+  - Checks: gate-auditor: FAIL, 1 major, 12 minor ([report](reviews/gate-1-gate-auditor.md)). Both fix rounds done and 1.8 ticked. The gate-auditor re-checks
 
 ## Phase 2: PWR, the reference page
 
@@ -560,7 +560,12 @@ From the Gate 1 audit:
 
 From the 1.8 Gate 1 fix check, round 1:
 
-- On a phone held sideways (844 x 390), the `/dev/kit` stage is taller than the screen, so Reset view starts below it (`KitPage.module.css:60`). Dev page only. Sent to round 2 as optional.
+- On a phone held sideways (844 x 390), the `/dev/kit` stage is taller than the screen, so Reset view starts below it (`KitPage.module.css:60`). Dev page only. Fixed in round 2.
+
+From the 1.8 Gate 1 fix check, round 2:
+
+- On a phone, nothing shows the parts list has more items below. The example loop shows 3 of its 8 parts (`Stage.module.css:239-254`, `LabelLayer.tsx:132-134`). Fix in 2.7.
+- On short phone stages, the label card in a focus view runs under the Parts and Zoom in buttons and hides some of its text (`labels.ts:82-84`, `labelView.ts:68`). Close to the 1.8c minor about the card covering the model.
 
 Process, from the Gate 1 audit (orchestrator): rebase every open branch onto `main` after each merge, and run every browser suite on `main` after a merge, before the tick. Put the tick in the merge commit. Wait for CI before a tick counts. Keep criteria to 3 to 8 per step.
 

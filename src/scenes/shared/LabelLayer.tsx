@@ -102,15 +102,67 @@ export function LabelLayer({ labels, view, onWhole, frame }: LabelLayerProps) {
 
 interface PartsMenuProps {
   readonly labels: StageLabels
+  /** The stage. The list never reaches past its top, so nothing on the page covers it. */
+  readonly frame: RefObject<HTMLDivElement | null>
+}
+
+/** Space kept between the open list and the edge of the stage, in pixels. */
+const LIST_MARGIN_PX = 16
+/** Gap between the list and the Parts button, in pixels. Matches `.partsList` in the CSS. */
+const LIST_GAP_PX = 8
+/** The tallest that the list grows, in pixels, however much room there is. */
+const LIST_TALLEST_PX = 420
+/** Widest and narrowest the list is drawn, in pixels. Match `.partsList` in the CSS. */
+const LIST_WIDEST_PX = 300
+const LIST_NARROWEST_PX = 200
+/** Below this much room above the button, the list opens beside it if there is more room there. */
+const LIST_SHORTEST_ABOVE_PX = 160
+
+/**
+ * Fits the open list into the stage. It opens upwards from the button. On a short stage there is
+ * little room above the button, so it opens to the left of it and runs down instead. Either way it
+ * is never taller than the room it has, and it scrolls.
+ */
+function fitList(stage: HTMLElement, button: HTMLElement, list: HTMLElement) {
+  const room = stage.getBoundingClientRect()
+  const from = button.getBoundingClientRect()
+  const above = from.top - room.top - LIST_MARGIN_PX - LIST_GAP_PX
+  const beside = room.bottom - from.top - LIST_MARGIN_PX
+  const side = above < LIST_SHORTEST_ABOVE_PX && beside > above
+  const tall = Math.min(LIST_TALLEST_PX, side ? beside : above)
+  list.dataset.side = String(side)
+  list.style.maxHeight = `${Math.max(0, Math.floor(tall))}px`
+  // Beside the button the list must also fit between the button and the left edge of the stage.
+  const wide = Math.max(0, Math.floor(from.left - room.left - LIST_MARGIN_PX - LIST_GAP_PX))
+  list.style.maxWidth = side ? `${Math.min(LIST_WIDEST_PX, wide)}px` : ''
+  list.style.minWidth = side ? `${Math.min(LIST_NARROWEST_PX, wide)}px` : ''
 }
 
 /** Lists every labelled part, so that each one can be reached without a pointer. */
-export function PartsMenu({ labels }: PartsMenuProps) {
+export function PartsMenu({ labels, frame }: PartsMenuProps) {
   const { parts, focused } = useSyncExternalStore(labels.subscribe, labels.getState)
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
   const listId = useId()
+
+  // Fit the list when it opens, and again when the stage changes size or the screen turns.
+  useLayoutEffect(() => {
+    const stage = frame.current
+    const button = toggle.current
+    const element = list.current
+    if (!open || !stage || !element || !button) return
+    const fit = () => fitList(stage, button, element)
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(stage)
+    window.addEventListener('resize', fit)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', fit)
+    }
+  }, [open, frame])
 
   // A press anywhere else closes the list.
   useEffect(() => {
@@ -152,7 +204,7 @@ export function PartsMenu({ labels }: PartsMenuProps) {
         </svg>
         {STAGE_TEXT.parts}
       </button>
-      <div id={listId} className={styles.partsList} hidden={!open}>
+      <div ref={list} id={listId} className={styles.partsList} hidden={!open}>
         <p>{STAGE_TEXT.partsHint}</p>
         <ul aria-label={STAGE_TEXT.partsList}>
           {parts.map((part) => (

@@ -17,7 +17,7 @@
  * 390 x 844 (phone). A shot only counts once somebody has opened it and looked.
  */
 import { join } from 'node:path'
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 
 // Close views are slow to draw in software.
 test.describe.configure({ timeout: 240_000 })
@@ -185,9 +185,20 @@ async function setSlider(page: Page, name: RegExp, value: number): Promise<Pictu
   return settle(page)
 }
 
-/** How far the page has scrolled past the canvas. */
+/**
+ * How far the page has scrolled, in pixels: the window plus every scrolling box around the canvas.
+ * Since the Gate 1 fix the canvas starts below the top bar, so its top is not a measure of scroll.
+ */
 async function scrolled(page: Page): Promise<number> {
-  return page.locator('canvas').evaluate((canvas) => 0 - canvas.getBoundingClientRect().top)
+  return page.locator('canvas').evaluate((canvas) => {
+    let total = window.scrollY
+    // The window's own scroll is the root element's, so stop below it.
+    for (let box = canvas.parentElement; box && box !== document.documentElement;) {
+      total += box.scrollTop
+      box = box.parentElement
+    }
+    return total
+  })
 }
 
 async function middle(page: Page) {
@@ -607,18 +618,29 @@ async function changePerSecond(page: Page, box: Box): Promise<number> {
   return share / time
 }
 
-/** The straight top leg of the first (top) pipe in the pipes view, at 1440 x 900, front view. */
-const TOP_PIPE: Box = { x: 430, y: 138, width: 560, height: 18 }
-/** The bladed part of the turbine rotor, at 1440 x 900, front view. */
-const ROTOR: Box = { x: 470, y: 330, width: 460, height: 120 }
+/*
+ * The boxes below are measured from the top left corner of the canvas, at 1440 x 900, front view.
+ * Since the Gate 1 fix the canvas starts below the top bar (1440 x 832 from y = 68), and the
+ * model is drawn about 8% smaller, so they were measured again. `onCanvas` places them on the page.
+ */
+/** The straight top leg of the first (top) pipe in the pipes view. */
+const TOP_PIPE: Box = { x: 452, y: 135, width: 518, height: 17 }
+/** The bladed part of the turbine rotor. */
+const ROTOR: Box = { x: 489, y: 305, width: 425, height: 111 }
 
-/** The six pipes in the pipes view, top to bottom, at 1440 x 900: their straight top legs. */
-const PIPE_LEGS: readonly Box[] = [148, 247, 347, 441, 537, 627].map((y) => ({
-  x: 440,
-  y: y - 8,
-  width: 150,
-  height: 16,
+/** The six pipes in the pipes view, top to bottom: their straight top legs. */
+const PIPE_LEGS: readonly Box[] = [143, 235, 321, 408, 489, 578].map((y) => ({
+  x: 464,
+  y: y - 7,
+  width: 139,
+  height: 15,
 }))
+
+/** Moves a box measured on the canvas to where the canvas is on the page. */
+async function onCanvas(page: Page, box: Box): Promise<Box> {
+  const canvas = (await page.locator('canvas').boundingBox())!
+  return { ...box, x: canvas.x + box.x, y: canvas.y + box.y }
+}
 
 /** Average colour of `box`, and how much the brightness varies inside it (its texture). */
 async function look(
@@ -712,7 +734,7 @@ test.describe('part B: pipes, pump and turbine', () => {
     for (const flow of [25, 50, 100]) {
       await page.getByRole('slider', { name: /coolant flow/i }).fill(String(flow))
       await page.waitForTimeout(1_500)
-      speeds.push(await patternSpeed(page, TOP_PIPE))
+      speeds.push(await patternSpeed(page, await onCanvas(page, TOP_PIPE)))
     }
     console.log(`pipe speed in px/s at 25, 50, 100%: ${speeds.map((s) => s.toFixed(1)).join(', ')}`)
     expect(speeds[0]!, 'moves to the right, the way of the arrows').toBeGreaterThan(0)
@@ -733,7 +755,7 @@ test.describe('part B: pipes, pump and turbine', () => {
     // Top to bottom: water, steam, carbon dioxide, sodium, lead, molten salt.
     await openKit(page, 'still=1&part=pipes&flow=0')
     const looks = []
-    for (const leg of PIPE_LEGS) looks.push(await look(page, leg))
+    for (const leg of PIPE_LEGS) looks.push(await look(page, await onCanvas(page, leg)))
     console.log(
       looks
         .map(
@@ -767,7 +789,7 @@ test.describe('part B: pipes, pump and turbine', () => {
       await page.getByRole('slider', { name: /steam to the turbine/i }).fill(String(steam))
       // Let it come up to speed.
       await page.waitForTimeout(12_000)
-      rates.push(await changePerSecond(page, ROTOR))
+      rates.push(await changePerSecond(page, await onCanvas(page, ROTOR)))
     }
     console.log(
       `rotor change per second at 5, 10, 20%: ${rates.map((r) => r.toFixed(2)).join(', ')}`,
@@ -1028,6 +1050,262 @@ test.describe('part C: labels and focus', () => {
     expect(changed(start, last), 'the view changed').toBeGreaterThan(0.05)
     // The label is in both pictures, so compare only the model: a small change is allowed.
     expect(changed(first, last), 'the first new picture was already the last').toBeLessThan(0.01)
+  })
+})
+
+// ---------------------------------------------------------------------------------------------
+// Gate 1 fix: the stage and the top bar
+// ---------------------------------------------------------------------------------------------
+
+test.describe('the stage and the top bar', () => {
+  test.skip(!LANDED.includes('C'), 'Part C has not landed')
+
+  /** What is drawn on top at the middle of `name`: true when it is the control itself. */
+  async function onTop(page: Page, name: string): Promise<string> {
+    const control = page.getByRole('button', { name, exact: true })
+    const box = (await control.boundingBox())!
+    return control.evaluate(
+      (element, [x, y]) => {
+        const top = document.elementFromPoint(x!, y!)
+        if (top && element.contains(top)) return 'the control'
+        return top
+          ? `${top.tagName.toLowerCase()} "${top.textContent?.trim().slice(0, 30)}"`
+          : 'nothing'
+      },
+      [box.x + box.width / 2, box.y + box.height / 2],
+    )
+  }
+
+  async function barBottom(page: Page): Promise<number> {
+    const bar = (await page.locator('header').first().boundingBox())!
+    return bar.y + bar.height
+  }
+
+  test('the stage starts below the top bar, and nothing on it is covered', async ({ page }) => {
+    const problems = await openKit(page)
+    const canvas = (await page.locator('canvas').boundingBox())!
+    expect(canvas.y, 'the canvas starts below the bar').toBeGreaterThanOrEqual(
+      await barBottom(page),
+    )
+    for (const name of ['Parts', 'Zoom in', 'Zoom out', 'Reset view']) {
+      expect(await onTop(page, name), name).toBe('the control')
+    }
+    await page.getByRole('button', { name: 'Parts', exact: true }).click()
+    await page
+      .getByRole('list', { name: 'Parts of the model' })
+      .getByRole('button', { name: 'Reactor vessel' })
+      .click()
+    await expect(page.getByRole('button', { name: 'Whole view' })).toBeVisible({ timeout: 30_000 })
+    expect(await onTop(page, 'Whole view'), 'Whole view').toBe('the control')
+    expect(problems).toEqual([])
+  })
+
+  // A real small phone, with the browser's own bars, has a short stage like these.
+  for (const [width, height] of [
+    [375, 667],
+    [390, 560],
+  ] as const) {
+    test(`the open parts list stays inside a short phone stage (${width} x ${height})`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, 'Phone sizes')
+      await page.setViewportSize({ width, height })
+      await openKit(page)
+      await page.getByRole('button', { name: 'Parts', exact: true }).tap()
+      const list = page.getByRole('list', { name: 'Parts of the model' })
+      await expect(list).toBeVisible()
+      const box = (await list.locator('xpath=..').boundingBox())!
+      const canvas = (await page.locator('canvas').boundingBox())!
+      expect(box.y, 'the list starts inside the stage').toBeGreaterThanOrEqual(canvas.y)
+      expect(box.y, 'the list starts below the top bar').toBeGreaterThanOrEqual(
+        await barBottom(page),
+      )
+      // There is more than fits, so the list scrolls.
+      const scrolls = await list
+        .locator('xpath=..')
+        .evaluate((element) => element.scrollHeight > element.clientHeight)
+      expect(scrolls, 'the list scrolls').toBe(true)
+    })
+  }
+})
+
+// ---------------------------------------------------------------------------------------------
+// Gate 1 fix round 2: the parts list fits the stage at every size, also after a resize
+// ---------------------------------------------------------------------------------------------
+
+test.describe('the parts list at every size', () => {
+  test.skip(!LANDED.includes('C'), 'Part C has not landed')
+
+  const toggle = (page: Page) => page.getByRole('button', { name: 'Parts', exact: true })
+  const list = (page: Page) => page.getByRole('list', { name: 'Parts of the model' })
+  /** The box around the list: the hint and the list itself. It is the part that scrolls. */
+  const panel = (page: Page) => list(page).locator('xpath=..')
+
+  async function press(isMobile: boolean, target: Locator) {
+    if (isMobile) await target.tap()
+    else await target.click()
+  }
+
+  /** Every way the open list can go past the stage or under the top bar. Empty when it fits. */
+  async function outside(page: Page): Promise<string[]> {
+    const box = (await panel(page).boundingBox())!
+    const canvas = (await page.locator('canvas').boundingBox())!
+    const bar = (await page.locator('header').first().boundingBox())!
+    const view = page.viewportSize()!
+    const faults: string[] = []
+    const at = `list x ${box.x.toFixed(0)} to ${(box.x + box.width).toFixed(0)}, y ${box.y.toFixed(0)} to ${(box.y + box.height).toFixed(0)}`
+    if (box.y < canvas.y) faults.push(`${at}: top above the stage (${canvas.y})`)
+    if (box.y < bar.y + bar.height) faults.push(`${at}: top under the bar (${bar.y + bar.height})`)
+    if (box.y + box.height > canvas.y + canvas.height + 0.5) {
+      faults.push(`${at}: bottom below the stage (${canvas.y + canvas.height})`)
+    }
+    if (box.x < canvas.x) faults.push(`${at}: left of the stage`)
+    if (box.x + box.width > canvas.x + canvas.width + 0.5) faults.push(`${at}: right of the stage`)
+    if (box.y + box.height > view.height + 0.5) faults.push(`${at}: below the screen`)
+    if (box.width < 150) faults.push(`${at}: too narrow to read`)
+    if (box.height < 100) faults.push(`${at}: too short to use`)
+    return faults
+  }
+
+  /** Each item, brought into view inside the list, is the thing on top at its middle. */
+  async function reachable(page: Page): Promise<string[]> {
+    const items = list(page).getByRole('button')
+    const count = await items.count()
+    const faults: string[] = []
+    for (let i = 0; i < count; i++) {
+      const item = items.nth(i)
+      await item.evaluate((element) => element.scrollIntoView({ block: 'nearest' }))
+      const box = (await item.boundingBox())!
+      const top = await item.evaluate(
+        (element, [x, y]) => {
+          const hit = document.elementFromPoint(x!, y!)
+          return hit && element.contains(hit) ? 'ok' : (hit?.textContent?.slice(0, 30) ?? 'nothing')
+        },
+        [box.x + box.width / 2, box.y + box.height / 2],
+      )
+      if (top !== 'ok') faults.push(`${await item.innerText()}: covered by "${top}"`)
+    }
+    expect(
+      await page.evaluate(() => window.scrollY),
+      'reaching items did not scroll the page',
+    ).toBe(0)
+    return faults
+  }
+
+  const PHONE_SIZES = [
+    [375, 667],
+    [390, 560],
+    [390, 844],
+    [844, 390],
+  ] as const
+  const DESKTOP_SIZES = [
+    [1280, 800],
+    [1440, 900],
+  ] as const
+
+  for (const [width, height] of [...PHONE_SIZES, ...DESKTOP_SIZES]) {
+    const phone = PHONE_SIZES.some(([w, h]) => w === width && h === height)
+    test(`${width} x ${height}: the list fits, every item can be picked, and it closes`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(phone !== isMobile, phone ? 'Phone sizes' : 'Desktop sizes')
+      await page.setViewportSize({ width, height })
+      const problems = await openKit(page, `${PLAIN}&part=loop`)
+      await press(isMobile, toggle(page))
+      await expect(list(page)).toBeVisible()
+      expect(await outside(page)).toEqual([])
+      expect(await reachable(page)).toEqual([])
+      // The last item, which on a short stage is only reached by scrolling the list.
+      const items = list(page).getByRole('button')
+      const last = items.last()
+      const name = (await last.innerText()).trim()
+      await press(isMobile, last)
+      await expect(list(page)).toBeHidden()
+      await expect(page.getByRole('button', { name: 'Whole view' })).toBeVisible({
+        timeout: 30_000,
+      })
+      await expect(page.getByText(new RegExp(`^Showing ${name}`))).toBeAttached()
+      // A press on the Parts button again opens it, and a second press closes it.
+      await press(isMobile, toggle(page))
+      await expect(list(page)).toBeVisible()
+      expect(await outside(page), 'fits in a focus view too').toEqual([])
+      await press(isMobile, toggle(page))
+      await expect(list(page)).toBeHidden()
+      // A press on the model closes it.
+      await press(isMobile, toggle(page))
+      await expect(list(page)).toBeVisible()
+      const canvas = (await page.locator('canvas').boundingBox())!
+      if (isMobile) await page.touchscreen.tap(canvas.x + 40, canvas.y + canvas.height - 30)
+      else await page.mouse.click(canvas.x + canvas.width * 0.5, canvas.y + 30)
+      await expect(list(page)).toBeHidden()
+      // Escape closes it and gives focus back to the button.
+      await toggle(page).focus()
+      await page.keyboard.press('Enter')
+      await expect(list(page)).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(list(page)).toBeHidden()
+      await expect(toggle(page)).toBeFocused()
+      expect(problems).toEqual([])
+    })
+  }
+
+  test('the list is fitted again when the phone turns or the window changes size', async ({
+    page,
+    isMobile,
+  }) => {
+    // Each new size is drawn again in software, which is slow. This is time, not a looser check.
+    test.setTimeout(900_000)
+    await openKit(page, `${PLAIN}&part=loop`)
+    await press(isMobile, toggle(page))
+    await expect(list(page)).toBeVisible()
+    const steps = isMobile
+      ? ([
+          [844, 390],
+          [390, 844],
+          [390, 560],
+          [375, 667],
+          [390, 844],
+        ] as const)
+      : ([
+          [1280, 800],
+          [1440, 600],
+          [1024, 500],
+          [1440, 900],
+        ] as const)
+    for (const [width, height] of steps) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(500)
+      await expect(list(page), `still open at ${width} x ${height}`).toBeVisible()
+      expect(await outside(page), `${width} x ${height}`).toEqual([])
+      expect(await reachable(page), `${width} x ${height}`).toEqual([])
+      const box = (await panel(page).boundingBox())!
+      console.log(
+        `[${test.info().project.name}] open list after resize to ${width} x ${height}: x ${Math.round(box.x)} to ${Math.round(box.x + box.width)}, y ${Math.round(box.y)} to ${Math.round(box.y + box.height)}`,
+      )
+    }
+  })
+
+  test('on a phone held sideways the stage fits the screen and its buttons can be reached', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'Phone only')
+    await page.setViewportSize({ width: 844, height: 390 })
+    await openKit(page)
+    const canvas = (await page.locator('canvas').boundingBox())!
+    expect(canvas.y + canvas.height, 'the stage ends on the screen').toBeLessThanOrEqual(390.5)
+    for (const name of ['Parts', 'Zoom in', 'Zoom out', 'Reset view']) {
+      const control = page.getByRole('button', { name, exact: true })
+      const box = (await control.boundingBox())!
+      expect(box.y + box.height, `${name} is on the screen`).toBeLessThanOrEqual(390)
+      const top = await control.evaluate(
+        (element, [x, y]) => element.contains(document.elementFromPoint(x!, y!)),
+        [box.x + box.width / 2, box.y + box.height / 2],
+      )
+      expect(top, `${name} is on top`).toBe(true)
+    }
   })
 })
 

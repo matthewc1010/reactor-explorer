@@ -243,7 +243,7 @@
   width: max-content;
   min-width: 200px;
   max-width: min(300px, calc(100vw - 48px));
-  max-height: min(420px, 60vh);
+  /* The menu sets the height limit when it opens, so the list stays inside the stage. */
   overflow: auto;
   padding: 10px;
   border: 1px solid rgb(150 190 230 / 22%);
@@ -251,6 +251,13 @@
   background: rgb(8 14 24 / 90%);
   backdrop-filter: blur(10px);
   box-shadow: 0 10px 30px rgb(0 0 0 / 40%);
+}
+
+/* On a short stage the list opens to the left of the button and runs down. */
+.partsList[data-side='true'] {
+  top: 0;
+  right: calc(100% + 8px);
+  bottom: auto;
 }
 
 .partsList[hidden] {
