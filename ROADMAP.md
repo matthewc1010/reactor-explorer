@@ -11,7 +11,7 @@ The single source of truth for this project. Only the orchestrator edits this fi
 
 ## Overall progress
 
-**15 of 49 steps done (31%)**
+**15 of 50 steps done (30%)**
 
 Counted from this file. A step counts when its box is ticked. Sub-items and gates do not count as steps.
 
@@ -181,6 +181,14 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
 
 ## Phase 2: PWR, the reference page
 
+- [ ] **2.0** Shared engine: a small neutron source, so that a restart after a long shutdown is realistic. Added on 2026-12-18 with the owner's approval. `physics-builder` builds it before 2.1. The `physics-verifier` writes its tests from these criteria at the same time, then runs the full regression suite, because it changes the shared engine.
+  - Criteria:
+    - Point kinetics has a constant source term, set from an optional field in the reactor physics data with one shared default. With the source, the steady power below critical follows P = -S x Λ / ρ within 5%, for reactivity from -500 to -6000 pcm.
+    - After one hour shut down at the deepest reactivity the controls allow, fission power settles between 1e-10 and 1e-6 of full power. It never falls to the solver's lower limit (`MIN_POWER`).
+    - After that hour, rods withdrawn to +300 pcm bring fission power to 1% of full power within 10 minutes of simulated time. The rise follows the stable period that point kinetics predicts, within 10%.
+    - At steady full power the source changes fission power by less than 0.01%. Every existing engine test and verifier test still passes unchanged.
+    - No NaN or infinite values at any speed, through SCRAM, reset and a long shutdown. Energy balance still holds within the limit already set in 1.6.
+  - Checks: physics-verifier: not started
 - [ ] **2.1** PWR physics parameters; steady state test passes.
   - Criteria: to be written before the step starts
   - Checks: physics-verifier: not started
@@ -581,7 +589,7 @@ From the 1.6 build, for Phase 2:
 
 Proposed, waiting for the owner:
 
-- A small neutron source in step 1.6, so that a restart after a long shutdown is realistic. Both the builder and the verifier raised it.
+- None.
 
 ## Change log
 
@@ -590,5 +598,6 @@ Proposed, waiting for the owner:
 | 2026-12-16 | CI checks (format, lint, type check, tests, build) move from step 1.9 to step 0.5. `main` is pushed after each merged step so that CI can run. Step 1.9 keeps the GitHub Pages deployment. | Yes, by the owner on 2026-12-16 |
 | 2026-12-16 | Playwright is added at the start of Phase 1, before step 1.1, with type checking for `tests/e2e/`. The visual-reviewer needs it from 1.1. It is setup work, so the step count stays at 49. | Yes, by the owner on 2026-12-16 |
 | 2026-12-16 | `src/main.tsx`, `index.html` and `public/` belong to the orchestrator. Recorded in `CLAUDE.md`. | Yes, by the owner on 2026-12-16 |
-| 2026-12-16 | Step 1.6 criterion made exact: fission power under 10% within 5 seconds of a SCRAM, total heat within 10 seconds. The spec says "power to under 10% within a few seconds". | Told the owner on 2026-12-16, no reply yet |
-| 2026-12-16 | Added the "Later shared features" list. It names work that section 12.6 already asks for and adds no steps. | Told the owner on 2026-12-16, no reply yet |
+| 2026-12-16 | Step 1.6 criterion made exact: fission power under 10% within 5 seconds of a SCRAM, total heat within 10 seconds. The spec says "power to under 10% within a few seconds". | Yes, by the owner on 2026-12-18 |
+| 2026-12-16 | Added the "Later shared features" list. It names work that section 12.6 already asks for and adds no steps. | Yes, by the owner on 2026-12-18 |
+| 2026-12-18 | Added step 2.0, a small neutron source in the shared engine, before 2.1. Raised in the 1.4 and 1.6 checks: without it, a restart after a long shutdown takes far too long. The total goes from 49 to 50 steps. | Yes, by the owner on 2026-12-18 |
