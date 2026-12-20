@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { physics as pwr } from '../data/reactors/pwr/physics'
+import { stubPwr as pwr } from './testing/stubPwr'
 import { netEfficiency } from './power'
 
 const { power } = pwr

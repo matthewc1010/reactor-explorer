@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { physics as pwr } from '../data/reactors/pwr/physics'
+import { stubPwr as pwr } from './testing/stubPwr'
 import type { KineticsParams } from '../data/types'
 import { createKinetics, type KineticsState, stepKinetics } from './kinetics'
 import { FIXED_STEP_S } from './timestep'
