@@ -21,10 +21,9 @@
  * flow trip, are skipped until `STEPS.pwrDataDone` is true. Tests that need the 2.0 source too also wait
  * for `STEPS.engineHasSource`. The rest run now against the stub, and must keep passing after 2.1.
  *
- * SAFE RANGES: the criterion says the file documents, for each input, the range over which the reactor
- * settles without a trip. A test can only read that if it is exported. These tests expect an export
- * named in `SAFE_RANGES_EXPORT` from `src/data/reactors/pwr/physics.ts`, mapping each input id to
- * `{ min, max }` or `[min, max]` in engine units. If 2.1 names it differently, change that one constant.
+ * SAFE RANGES: the criterion says `src/data/reactors/pwr/physics.ts` exports `safeInputRanges`, in
+ * engine units, as `{ min, max }` for each input: the range over which the reactor settles without a
+ * trip.
  *
  * Expected values worked out by hand for the stub, as a check on the method (the tests use the data):
  *   - Fuel centreline at the reference point: average coolant (565.15 + 599.15) / 2 = 582.15 K, plus
@@ -103,15 +102,11 @@ function safeRange(input: EngineInputId): Range {
     throw new Error(`src/data/reactors/pwr/physics.ts has no export "${SAFE_RANGES_EXPORT}"`)
   }
   const entry: unknown = (table as Readonly<Record<string, unknown>>)[input]
-  if (Array.isArray(entry) && entry.length === 2) {
-    const [min, max] = entry as unknown[]
-    if (typeof min === 'number' && typeof max === 'number') return { min, max }
-  }
   if (typeof entry === 'object' && entry !== null) {
     const { min, max } = entry as { min?: unknown; max?: unknown }
     if (typeof min === 'number' && typeof max === 'number') return { min, max }
   }
-  throw new Error(`no safe range for "${input}" in "${SAFE_RANGES_EXPORT}"`)
+  throw new Error(`no { min, max } safe range for "${input}" in "${SAFE_RANGES_EXPORT}"`)
 }
 
 /** Run with one input changed and watch it: trips, NaN, peak and the last two minutes. */
@@ -425,10 +420,11 @@ describe('2.1 criterion 6: a low coolant flow limit trips the reactor', () => {
   test.skipIf(!dataDone)(
     'pumps off with no SCRAM pressed: automatic SCRAM within 3 s, boiling margin above zero (waits for 2.1)',
     () => {
-      const flowLimit = pwr.limits.find(
-        (l) => l.readout === 'coolantFlow' && l.direction === 'below' && l.scram !== undefined,
-      )
-      expect(flowLimit, 'no low coolant flow limit with a SCRAM level').toBeDefined()
+      const flowLimit = pwr.limits.find((l) => l.id === 'coolant-flow')
+      expect(flowLimit, 'no coolant-flow limit').toBeDefined()
+      expect(flowLimit?.readout).toBe('coolantFlow')
+      expect(flowLimit?.direction).toBe('below')
+      expect(flowLimit?.scram, 'the coolant-flow limit has no SCRAM level').toBeDefined()
       const engine = createEngine(pwr)
       run(engine, 30, defaults)
       const t0 = engine.snapshot().timeS
@@ -460,7 +456,7 @@ describe('2.1 criterion 6: a low coolant flow limit trips the reactor', () => {
       expect(bad).toEqual([])
       expect(s60.scram).not.toBeNull()
       expect(s60.scram?.cause).not.toBe('manual')
-      expect(s60.scram?.cause).toBe(flowLimit?.id)
+      expect(s60.scram?.cause).toBe('coolant-flow')
       expect((s60.scram?.atTimeS ?? Infinity) - t0).toBeLessThanOrEqual(3)
       expect(lowestMargin).toBeGreaterThan(0)
     },

@@ -2,7 +2,10 @@
  * The one place that says where the neutron source (step 2.0) lives in the reactor physics data, and
  * which of the 2.0 and 2.1 checks can run yet. Used by `neutronSource.test.ts` and `pwr.test.ts`.
  *
- * Fill this in when the orchestrator publishes the field in `src/data/types.ts`:
+ * The orchestrator published the field on 2026-12-20 (main at cf1a816): `kinetics.neutronSourcePerS`,
+ * a fraction of the full-power neutron population per second, which is the same unit as S here.
+ *
+ * What each setting means:
  * - `path`: the keys from `ReactorPhysics` down to the field, for example `['neutronSourcePerS']` or
  *   `['kinetics', 'sourcePerS']`.
  * - `valuePerUnitS`: how to turn S into the field's unit. In these tests, S is the source in point
@@ -15,8 +18,8 @@
  * `pwrDataDone` is true once the 2.1 PWR data is in (the 2.1 commit under check).
  */
 export const SOURCE_FIELD = {
-  published: false,
-  path: ['neutronSourcePerS'] as readonly string[],
+  published: true,
+  path: ['kinetics', 'neutronSourcePerS'] as readonly string[],
   valuePerUnitS: 1,
 } as const
 

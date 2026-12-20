@@ -27,7 +27,8 @@
  * 3. Restart at +300 pcm: the inhour equation gives a stable period of 7.08 s with the stub PWR groups.
  *    From 1e-10 to 1e-2 is ln(1e8) = 18.4 e-foldings, so about 130 s once the rods are there, well
  *    inside 10 minutes. A SCRAM keeps every rod in until a reset, so the restart starts from the
- *    deepest shutdown the sliders allow without one. The test compares the measured period with the
+ *    deepest shutdown the sliders allow without one, and boron goes back to its default before the
+ *    rods move (criterion changed at cf1a816). The test compares the measured period with the
  *    inhour period for the mean reactivity it actually held, within 10%.
  *
  * 4. At full power the source adds S to dn/dt where the fission terms are of size beta / Lambda = 325
@@ -214,12 +215,20 @@ describe('2.0 criterion 2: after one hour at the deepest shutdown, power settles
   )
 })
 
-describe('2.0 criterion 3: after that hour, rods out to +300 pcm reach 1% within 10 minutes', () => {
+describe('2.0 criterion 3: after that hour, boron back and rods to +300 pcm reach 1% in 10 minutes', () => {
   /**
    * A SCRAM keeps every rod in until a reset, so the restart starts from the deepest shutdown the
-   * sliders allow without a SCRAM. This criterion checks the engine, so the test gives the rods at
-   * least 6000 pcm: the stub PWR's 1500 pcm cannot lift it from its deepest slider shutdown to +300
-   * pcm. `pwr.test.ts` repeats this with the real PWR data after 2.1.
+   * sliders allow without a SCRAM. Boron then goes back to its default, then the rods come out.
+   *
+   * Why the rods here have at least 6000 pcm. With boron back at its default, the stub's own 1500 pcm
+   * can reach +300 pcm. But with the rods in, the stub is then only 74 pcm below critical (measured on
+   * main at cf1a816: rods -1277, fuel +819, coolant +384 pcm after an hour shut down). At -74 pcm the
+   * source-driven level is S x 2e-5 / 0.00074, which is 5e-5 for S = 2e-3, still inside the range the
+   * 2.0 floor allows. From there, power would grow past 3% within the 40 s that the period measurement
+   * waits for the other modes to fade, so the test could fail for a reason that has nothing to do with
+   * the engine. With 6000 pcm the rods-in state is about 3900 pcm below critical, and the level stays
+   * near 1e-6 or less for any S the floor allows. This checks the engine. `pwr.test.ts` repeats the
+   * restart with the real PWR rods after 2.1, with no change to them.
    */
   const physics: ReactorPhysics = {
     ...pwr,
