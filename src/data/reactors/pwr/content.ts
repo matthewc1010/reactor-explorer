@@ -50,7 +50,7 @@ export const content: ReactorContent = {
     },
   ],
   inOneSentence:
-    'A PWR keeps its cooling water under such high pressure that it cannot boil, and passes the heat to a second loop of water that makes the steam.',
+    'A PWR keeps its cooling water under such high pressure that it does not boil, and passes the heat to a second loop of water that makes the steam.',
   howItWorks: [
     {
       title: 'Fission heats the fuel',
@@ -211,18 +211,67 @@ export const content: ReactorContent = {
     'Large plants take many years and a lot of money to build.',
   ],
   facts: {
-    coolant: { text: 'Light water', approximate: true },
-    moderator: { text: 'Light water', approximate: true },
-    fuel: { text: 'Uranium dioxide', approximate: true },
-    enrichment: { text: 'About 3 to 5% U-235', approximate: true },
-    spectrum: { text: 'Thermal', value: 'thermal', approximate: true },
-    outletTemperatureC: { text: 'About 326 °C', value: 326, approximate: true },
-    pressureMPa: { text: 'About 15.5 MPa', value: 15.5, approximate: true },
-    efficiencyPercent: { text: 'About 33%', value: 33, approximate: true },
-    sizeMWe: { text: 'About 1,140 MWe', value: 1140, approximate: true },
-    powerDensityMWPerM3: { text: 'About 100 MW per cubic metre', value: 100, approximate: true },
-    firstOperation: { text: '1950s', approximate: true },
-    examplePlants: { text: 'To be written in step 2.8', approximate: true },
+    coolant: {
+      text: 'Ordinary (light) water, kept liquid by high pressure',
+      sourceIds: ['wna-reactors'],
+    },
+    moderator: {
+      text: 'Ordinary (light) water, the same water that cools the core',
+      sourceIds: ['wna-reactors'],
+    },
+    fuel: {
+      text: 'Uranium oxide pellets in zirconium alloy tubes',
+      sourceIds: ['wna-reactors', 'nrc-catawba'],
+    },
+    enrichment: {
+      text: 'About 3 to 5% uranium-235',
+      sourceIds: ['wna-enrichment', 'iaea-aris-wcr'],
+    },
+    spectrum: {
+      text: 'Thermal (slowed-down neutrons)',
+      value: 'thermal',
+      sourceIds: ['wna-physics'],
+    },
+    outletTemperatureC: {
+      text: 'About 325 °C',
+      value: 325,
+      sourceIds: ['wna-reactors', 'nrc-catawba'],
+    },
+    pressureMPa: {
+      text: 'About 15.5 MPa, about 150 times normal air pressure',
+      value: 15.5,
+      sourceIds: ['iaea-aris-wcr', 'wna-reactors'],
+    },
+    efficiencyPercent: {
+      text: 'About 33 to 37%',
+      value: 33,
+      sourceIds: ['wna-reactors', 'iaea-aris-wcr'],
+    },
+    sizeMWe: {
+      text: 'Most are about 900 to 1,400 MWe',
+      value: 1000,
+      sourceIds: ['pris-world'],
+      approximate: true,
+    },
+    powerDensityMWPerM3: {
+      text: 'About 100 MW per cubic metre of core',
+      value: 100,
+      sourceIds: ['inl-power-density', 'nrc-catawba'],
+      approximate: true,
+    },
+    firstOperation: {
+      text: '1957, at Shippingport in the USA. A PWR powered the submarine USS Nautilus from 1955.',
+      sourceIds: ['pris-shippingport', 'wna-ships'],
+    },
+    examplePlants: {
+      text: 'Sizewell B (UK, 1995), Barakah 1 (UAE, 2020), Vogtle 3 (USA, 2023) and Flamanville 3 (France, 2024)',
+      sourceIds: ['pris-sizewell-b', 'pris-barakah-1', 'pris-vogtle-3', 'pris-flamanville-3'],
+    },
+    operatingToday: {
+      text: "310 in operation, about 3 in every 4 of the world's 419 power reactors",
+      sourceIds: ['pris-world', 'wna-reactors'],
+      asOf: '2026-12-20',
+    },
   },
   experiments: [],
   sources: [
@@ -346,6 +395,63 @@ export const content: ReactorContent = {
       title: 'Backgrounder on Improvements Resulting From Davis-Besse Incident',
       publisher: 'US Nuclear Regulatory Commission',
       url: 'https://www.nrc.gov/reading-rm/doc-collections/fact-sheets/davis-besse-improv',
+      checked: '2026-12-20',
+    },
+    {
+      id: 'wna-ships',
+      title: 'Nuclear-Powered Ships',
+      publisher: 'World Nuclear Association',
+      url: 'https://world-nuclear.org/information-library/non-power-nuclear-applications/transport/nuclear-powered-ships',
+      checked: '2026-12-20',
+    },
+    {
+      id: 'inl-power-density',
+      title:
+        'Feasibility Study of Supercritical Light Water Cooled Fast Reactors for Actinide Burning and Electric Power Production (INEEL/EXT-02-01330, 2002)',
+      publisher: 'Idaho National Engineering and Environmental Laboratory',
+      url: 'https://inldigitallibrary.inl.gov/sites/sti/sti/2906929.pdf',
+      checked: '2026-12-20',
+    },
+    {
+      id: 'pris-world',
+      title: 'Power Reactor Information System (PRIS): world statistics and reactor lists',
+      publisher: 'International Atomic Energy Agency',
+      url: 'https://pris-stats.iaea.org/world-statistics',
+      checked: '2026-12-20',
+    },
+    {
+      id: 'pris-shippingport',
+      title: 'PRIS reactor details: Shippingport',
+      publisher: 'International Atomic Energy Agency',
+      url: 'https://pris-stats.iaea.org/reactor/890',
+      checked: '2026-12-20',
+    },
+    {
+      id: 'pris-sizewell-b',
+      title: 'PRIS reactor details: Sizewell B',
+      publisher: 'International Atomic Energy Agency',
+      url: 'https://pris-stats.iaea.org/reactor/263',
+      checked: '2026-12-20',
+    },
+    {
+      id: 'pris-barakah-1',
+      title: 'PRIS reactor details: Barakah 1',
+      publisher: 'International Atomic Energy Agency',
+      url: 'https://pris-stats.iaea.org/reactor/1050',
+      checked: '2026-12-20',
+    },
+    {
+      id: 'pris-vogtle-3',
+      title: 'PRIS reactor details: Vogtle 3',
+      publisher: 'International Atomic Energy Agency',
+      url: 'https://pris-stats.iaea.org/reactor/1042',
+      checked: '2026-12-20',
+    },
+    {
+      id: 'pris-flamanville-3',
+      title: 'PRIS reactor details: Flamanville 3',
+      publisher: 'International Atomic Energy Agency',
+      url: 'https://pris-stats.iaea.org/reactor/873',
       checked: '2026-12-20',
     },
   ],
