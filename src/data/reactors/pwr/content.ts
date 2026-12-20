@@ -1,18 +1,52 @@
 import type { ReactorContent } from '../../types'
 
-/** STUB for Phase 1. Every number is approximate. Step 2.8 writes the real text with sources. */
+/** PWR explainer, fact card and sources. Step 2.8 writes it section by section. */
 export const content: ReactorContent = {
   components: [
-    { id: 'core', label: 'Core', description: 'Fission in the fuel makes heat here.' },
+    {
+      id: 'vessel',
+      label: 'Reactor vessel',
+      description: 'A thick steel tank that holds the core and the water under high pressure.',
+    },
+    {
+      id: 'core',
+      label: 'Core',
+      description: 'Rods of uranium fuel, where splitting atoms make heat.',
+    },
+    {
+      id: 'control-rods',
+      label: 'Control rods',
+      description: 'Rods that soak up neutrons to slow down or stop the chain reaction.',
+    },
+    {
+      id: 'pressurizer',
+      label: 'Pressurizer',
+      description: 'A tall tank of water and steam that keeps the pressure high.',
+    },
+    {
+      id: 'coolant-pump',
+      label: 'Coolant pump',
+      description: 'A large pump that pushes the water back into the reactor.',
+    },
     {
       id: 'steam-generator',
       label: 'Steam generator',
-      description: 'Hot primary water boils separate water here to make steam.',
+      description: 'Hot water from the reactor boils separate water into steam.',
     },
     {
       id: 'turbine',
       label: 'Turbine',
-      description: 'Steam pushes the blades and turns the shaft.',
+      description: 'Steam pushes on the blades and spins the shaft.',
+    },
+    {
+      id: 'generator',
+      label: 'Generator',
+      description: 'The spinning shaft turns a magnet inside coils to make electricity.',
+    },
+    {
+      id: 'condenser',
+      label: 'Condenser',
+      description: 'Cold water turns the used steam back into water.',
     },
   ],
   inOneSentence: 'High pressure keeps the water liquid, and a second loop makes the steam.',
