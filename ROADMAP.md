@@ -226,7 +226,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - The turbine load label and help text say what it does in this model (lower load lowers power through the coolant temperature, not one for one).
     - Every control works with the keyboard and touch, has an accessible name with its unit, and works in the phone sheet.
     - physics-verifier: on the live page, each control moves the engine outputs the right way.
-  - Checks: code-reviewer, physics-verifier (slider direction): not started
+  - Checks: code-reviewer: part A FAIL, 1 major, 4 minor ([report](reviews/2.5a-code-reviewer.md)): moving between two reactors with scenes keeps the old page until the new scene loads. Fix round 1 of 2. physics-verifier (slider direction): not started
 - [ ] **2.6** Readouts, trend charts, warnings, auto-SCRAM and the SCRAM animation.
   - Criteria: to be written before the step starts
   - Checks: code-reviewer, physics-verifier (slider direction): not started
@@ -623,6 +623,14 @@ From the 1.6 build, for Phase 2:
 - The coolant flow slider has no "now" mark, because only the pumps lag. Decide in 2.5 whether it should show the real flow.
 - Render budget: a full PWR page is estimated at 95 to 100 draw calls and 380k triangles. That is close to the phone limit of 400k triangles, so phones need lighter models or should start in low graphics (2.2 to 2.4).
 - There is no limit for low coolant flow. Real PWRs trip on it. Decide in 2.1.
+
+From the 2.5 part A code review:
+
+- The failure tests do not show that React really calls the error boundary (`ReactorPage.scene.test.tsx:71-77` passes without one). A browser test with a failing fake scene would.
+- The failure sentence blames "this browser" even when the scene's code fails to download, and says the controls work on a page whose controls may not exist yet (`text.ts:146`).
+- The loading and failure placeholders are not announced to screen readers (`CanvasPlaceholder.tsx:13`, no `role="status"`).
+- `FakeScene`, `BrokenScene` and `renderLoaded` are repeated in two test files.
+- Under heavy load (load average about 37, many agents), slow physics tests time out at 5 s in a full `npm test`. They pass alone.
 
 Phase 2 setup (orchestrator, 2026-12-20):
 
