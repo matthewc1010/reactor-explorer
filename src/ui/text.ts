@@ -142,6 +142,8 @@ export const REACTOR_PAGE = {
   coolant: 'Coolant',
   variant: 'Plant type',
   canvasSoon: (phase: number) => `The 3D model comes in Phase ${phase}`,
+  canvasLoading: 'Loading the 3D model',
+  canvasFailed: 'The 3D view could not start in this browser, but the controls still work.',
   controls: 'Controls',
   controlsSoon: (phase: number) => `The controls come in Phase ${phase} of the build.`,
   controlsPlan: [
