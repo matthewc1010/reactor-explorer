@@ -29,6 +29,17 @@ export interface LoopStats {
   readonly frameCostMs: number
 }
 
+/**
+ * How the page draws the reactor. Set by the common controls, read by the 3D scenes. These change
+ * rarely, so a scene may read them with a hook. They stay the same when the reactor changes.
+ */
+export interface ViewSettings {
+  /** Turns off bloom and shadows and uses less detail. */
+  readonly lowGraphics: boolean
+  /** Shows the part labels in the 3D scene. */
+  readonly showLabels: boolean
+}
+
 export interface SimulationState {
   /** The reactor being simulated, or null when no reactor page is open. */
   readonly reactorId: ReactorId | null
@@ -48,6 +59,7 @@ export interface SimulationState {
   readonly commands: readonly SimulationCommand[]
   /** The same object from frame to frame, updated in place by the loop. See `LoopStats`. */
   readonly stats: LoopStats | null
+  readonly view: ViewSettings
 }
 
 export interface SimulationActions {
@@ -67,11 +79,15 @@ export interface SimulationActions {
    * update, so a chart never joins two runs.
    */
   publish(snapshot: EngineSnapshot, options?: { newRun?: boolean; stats?: LoopStats }): void
+  /** Change some view settings and keep the rest. */
+  setView(change: Partial<ViewSettings>): void
 }
 
 export type SimulationStore = SimulationState & SimulationActions
 
 const EMPTY: readonly SimulationCommand[] = []
+
+export const DEFAULT_VIEW: ViewSettings = { lowGraphics: false, showLabels: true }
 
 /** Make a store. The app uses `useSimulation`. Tests make their own. */
 export function createSimulationStore() {
@@ -84,6 +100,7 @@ export function createSimulationStore() {
     snapshot: null,
     commands: EMPTY,
     stats: null,
+    view: DEFAULT_VIEW,
 
     load(reactorId, defaults) {
       set((state) => ({
@@ -133,6 +150,10 @@ export function createSimulationStore() {
         run: options?.newRun ? state.run + 1 : state.run,
         stats: options?.stats ?? state.stats,
       }))
+    },
+
+    setView(change) {
+      set((state) => ({ view: { ...state.view, ...change } }))
     },
   }))
 }

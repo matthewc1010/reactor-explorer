@@ -4,10 +4,10 @@ The single source of truth for this project. Only the orchestrator edits this fi
 
 ## Current position
 
-- **Phase:** 1 (Foundation)
-- **Step:** Gate 1. All Phase 1 steps are ticked and the gate re-check passed. Waiting for the owner's "go".
+- **Phase:** 2 (PWR, the reference page)
+- **Step:** 2.0 (neutron source). 2.2, 2.5 and 2.8 run at the same time, as section 12.6 allows.
 - **Sub-item:** none
-- **Next gate:** Gate 1 after step 1.9
+- **Next gate:** Gate 2 after step 2.9
 
 ## Overall progress
 
@@ -176,8 +176,8 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
   - Built and live: https://matthewc1010.github.io/reactor-explorer/. The smoke test passes on the live site.
   - Checks: gate-auditor: PASS ([report](reviews/gate-1-gate-auditor.md))
 
-- [ ] **Gate 1** Live link, test results, short demo of the shared 3D parts. Wait for "go".
-  - Checks: gate-auditor: FAIL, 1 major, 12 minor ([report](reviews/gate-1-gate-auditor.md)). Both fix rounds done and 1.8 ticked. Re-check: PASS, 0 blocker, 0 major, 7 minor ([report](reviews/gate-1-recheck-gate-auditor.md)). Phase report sent. Waiting for "go"
+- [x] **Gate 1** Live link, test results, short demo of the shared 3D parts. Wait for "go".
+  - Checks: gate-auditor: FAIL, 1 major, 12 minor ([report](reviews/gate-1-gate-auditor.md)). Both fix rounds done and 1.8 ticked. Re-check: PASS, 0 blocker, 0 major, 7 minor ([report](reviews/gate-1-recheck-gate-auditor.md)). Phase report sent. The owner replied "go" on 2026-12-20
 
 ## Phase 2: PWR, the reference page
 
@@ -190,10 +190,26 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - No NaN or infinite values at any speed, through SCRAM, reset and a long shutdown. Energy balance still holds within the limit already set in 1.6.
   - Checks: physics-verifier: not started
 - [ ] **2.1** PWR physics parameters; steady state test passes.
-  - Criteria: to be written before the step starts
+  - Criteria:
+    - `src/data/reactors/pwr/physics.ts` describes a generic large four-loop PWR of about 3400 MWt, not one company's plant. Every value has a source or an "approximate" note in a comment, and the stub note is gone.
+    - Steady state at default inputs: power drifts under 1% in 10 minutes of simulated time, and heat in equals heat removed within 1%. Inlet, outlet, fuel centreline, pressure and efficiency are within 5% of the typical values written in the file.
+    - SCRAM from full power: fission power under 10% within 5 s, total heat under 10% within 10 s, and decay heat within 10% of Way-Wigner at 10 s, 100 s and 1000 s.
+    - Each input moved alone from steady state settles without a trip or a runaway: rods out raises power and Doppler stops the rise; more boron, a hotter inlet or a lower turbine load lowers power; less flow raises the outlet temperature.
+    - The file documents, for each input, the range over which the reactor settles without a trip, so 2.5 can set the slider ranges. Across those ranges there are no NaN or infinite values.
+    - A low coolant flow limit trips the reactor. With the pumps off and no SCRAM pressed, an automatic SCRAM comes within 3 s and the boiling margin stays above zero.
+    - The neutron source from 2.0 has a PWR value, and a restart after an hour shut down meets the 2.0 criteria with PWR data.
+    - The full regression suite passes.
   - Checks: physics-verifier: not started
 - [ ] **2.2** 3D: vessel, core, fuel assemblies, control rods.
-  - Criteria: to be written before the step starts
+  - Criteria:
+    - `src/scenes/pwr/` holds the PWR scene, built from the shared kit and registered for `pwr` in `src/scenes/registry.ts` (lazy loaded). The PWR page shows it once the 2.5 page wiring is on `main`.
+    - The scene is a tall pressure vessel, cut away to show the core barrel, lower and upper internals, and a core of square fuel assemblies (instanced, a typical four-loop count). Rod drives sit on the head.
+    - The rods follow the engine's actual rod position (`snapshot.rodWithdrawal`). In a SCRAM they drop fully in the data's SCRAM time.
+    - The core glow follows thermal power with the light water Cherenkov blue. Fuel and coolant colours follow temperature on the heat scale.
+    - `lowGraphics` and `showLabels` from the store's view settings work, and so does reduced motion. Labelled parts use the ids in `content.components`.
+    - Render budget: at full graphics this part uses at most 48 draw calls and 160,000 triangles, so the whole PWR scene can fit the phone limit (120 and 400,000) after 2.3 and 2.4.
+    - Leaving the page and coming back leaks nothing: `renderer.info.memory` returns to the same counts. No objects are made per frame. No console errors.
+    - Desktop and phone screenshots match section 4: the inside of the core is clearly visible, and the model is framed inside the stage, below the top bar.
   - Checks: visual-reviewer: not started
 - [ ] **2.3** 3D: primary loop with pumps, steam generators, pressurizer and coolant flow.
   - Criteria: to be written before the step starts
@@ -202,7 +218,14 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
   - Criteria: to be written before the step starts
   - Checks: visual-reviewer: not started
 - [ ] **2.5** Control panel wired to the engine.
-  - Criteria: to be written before the step starts
+  - Criteria:
+    - Part A, first and merged on its own: the reactor page shows `getReactorScene(id)` from `src/scenes/registry.ts` in the canvas area, inside Suspense. The current placeholder is the fallback and is shown for reactors with no scene. A WebGL failure shows the placeholder with a plain message, not a blank area or a crash.
+    - `src/data/reactors/pwr/controls.ts` defines rod position, boron, coolant flow, inlet temperature and turbine load, each with label, unit, min, max, default, step and help text. Ranges come from the 2.1 safe ranges, plus room to reach the warning bands. Defaults give the 100% steady state.
+    - Common controls: SCRAM, reset, speed, show labels and low graphics. The last two write the store's view settings (`setView`). Low graphics starts on for phone-sized screens.
+    - Where the engine's actual value lags the target, the slider shows a "now" mark, coolant flow included.
+    - The turbine load label and help text say what it does in this model (lower load lowers power through the coolant temperature, not one for one).
+    - Every control works with the keyboard and touch, has an accessible name with its unit, and works in the phone sheet.
+    - physics-verifier: on the live page, each control moves the engine outputs the right way.
   - Checks: code-reviewer, physics-verifier (slider direction): not started
 - [ ] **2.6** Readouts, trend charts, warnings, auto-SCRAM and the SCRAM animation.
   - Criteria: to be written before the step starts
@@ -211,7 +234,14 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
   - Criteria: to be written before the step starts
   - Checks: visual-reviewer, code-reviewer: not started
 - [ ] **2.8** Explainer, fact card, "try this" experiments, sources.
-  - Criteria: to be written before the step starts
+  - Criteria:
+    - `src/data/reactors/pwr/content.ts` has all eight parts of section 8: one sentence, how it works, key ideas, safety features and weaknesses, strengths and challenges, the fact card, try this, and sources.
+    - "How it works" follows the heat from fission to electricity. Each step names a part id from `content.components`, which the scene uses for its labels and focus. The ids: `vessel`, `core`, `control-rods`, `pressurizer`, `coolant-pump`, `steam-generator`, `turbine`, `generator`, `condenser`.
+    - Every fact card number has a source or an "approximate" flag. Sources come from the bodies in section 8 (IAEA PRIS, World Nuclear Association, US NRC, ONR, national labs, design documents), each with a working link.
+    - It describes a generic PWR. Real plants appear only as examples.
+    - Plain, simple language with no em dashes. Key ideas cover why pressure stops boiling, why water is the moderator, negative feedback and boron.
+    - Two or three "try this" experiments use the real PWR controls, and what each says will happen does happen in the 2.1 model. They are written after 2.1 merges.
+    - fact-checker: every number and claim is checked against its source.
   - Checks: fact-checker: not started
 - [ ] **2.9** Review: desktop and phone, fps check, screenshots.
   - Criteria: to be written before the step starts
@@ -593,6 +623,12 @@ From the 1.6 build, for Phase 2:
 - The coolant flow slider has no "now" mark, because only the pumps lag. Decide in 2.5 whether it should show the real flow.
 - Render budget: a full PWR page is estimated at 95 to 100 draw calls and 380k triangles. That is close to the phone limit of 400k triangles, so phones need lighter models or should start in low graphics (2.2 to 2.4).
 - There is no limit for low coolant flow. Real PWRs trip on it. Decide in 2.1.
+
+Phase 2 setup (orchestrator, 2026-12-20):
+
+- The store has view settings (`view.lowGraphics`, `view.showLabels`, `setView`). They stay the same when the reactor changes.
+- `src/scenes/registry.ts` maps a reactor id to its lazy scene. The orchestrator made the empty file, and it belongs to the scene-builder.
+- Part ids for labels, focus and the explainer links come from `content.components`.
 
 Proposed, waiting for the owner:
 

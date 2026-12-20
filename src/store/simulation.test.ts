@@ -86,4 +86,14 @@ describe('simulation store', () => {
     store.getState().setSpeed(60)
     expect(store.getState().speed).toBe(60)
   })
+
+  it('changes one view setting, keeps the others, and keeps them all when the reactor changes', () => {
+    const store = createSimulationStore()
+    expect(store.getState().view).toEqual({ lowGraphics: false, showLabels: true })
+    store.getState().setView({ lowGraphics: true })
+    expect(store.getState().view).toEqual({ lowGraphics: true, showLabels: true })
+    store.getState().load('pwr', {})
+    store.getState().setView({ showLabels: false })
+    expect(store.getState().view).toEqual({ lowGraphics: true, showLabels: false })
+  })
 })
