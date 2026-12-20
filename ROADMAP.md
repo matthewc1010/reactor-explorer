@@ -228,7 +228,15 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - physics-verifier: on the live page, each control moves the engine outputs the right way.
   - Checks: code-reviewer: part A FAIL, 1 major, 4 minor ([report](reviews/2.5a-code-reviewer.md)): moving between two reactors with scenes keeps the old page until the new scene loads. Fix round 1 of 2. physics-verifier (slider direction): not started
 - [ ] **2.6** Readouts, trend charts, warnings, auto-SCRAM and the SCRAM animation.
-  - Criteria: to be written before the step starts
+  - Criteria:
+    - The PWR page shows the section 6 readouts that apply, each with its unit: thermal power (MWt and %), electrical output (MWe) and net efficiency, reactivity (pcm and dollars) and period, fuel centreline, coolant inlet and outlet temperatures, pressure, the fuel temperature and boiling margins, and decay heat after a SCRAM.
+    - Trend charts show power and temperatures over the last 60 s of watched time, say how much simulated time that covers, and clear when the run changes.
+    - Each PWR limit turns its readout amber, then red, at the data's levels. The status banner explains what is happening in one plain sentence from `limitMessages`, the `coolant-flow` limit included, and goes back to normal when the value does.
+    - Crossing a SCRAM level trips the reactor. The banner names the cause, a manual SCRAM says so, and reset clears it.
+    - The SCRAM shows alarms in the UI: the banner, the SCRAM button state and the readouts. Reduced motion is respected. The rods dropping and the glow fading are drawn by the scene (2.2).
+    - Warnings are announced politely to screen readers without repeating every step, and never rely on colour alone.
+    - On a phone, the readouts and charts work in the sheet with no sideways scrolling.
+    - Readouts and charts do not re-render the whole panel on every engine step.
   - Checks: code-reviewer, physics-verifier (slider direction): not started
 - [ ] **2.7** Hover labels and click to focus.
   - Criteria: to be written before the step starts
@@ -633,6 +641,8 @@ From the 2.5 part A code review:
 - Under heavy load (load average about 37, many agents), slow physics tests time out at 5 s in a full `npm test`. They pass alone.
 
 For step 6.4 (glossary), terms the PWR content uses: fission, chain reaction, neutron, uranium-235, enrichment, moderator, thermal neutron, coolant, primary loop, secondary loop, pressurizer, steam generator, control rod, SCRAM, boron, negative feedback, Doppler effect, delayed neutrons, decay heat, containment, defence in depth, accumulator, emergency core cooling, natural circulation, passive safety, condenser.
+
+Decision (2.5): the desktop control panel stays solid, not blurred, because it sits beside the canvas with nothing behind it.
 
 Process note: agents share the session scratchpad, so log files must carry the step in their name.
 
