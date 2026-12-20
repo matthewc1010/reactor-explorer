@@ -10,7 +10,7 @@ import type {
   SolidFuelParams,
 } from '../data/types'
 import { createDecayHeat, createDecayHeatModel, stepDecayHeat } from './decayHeat'
-import { createKinetics, maxGrowthRatePerS, stepKinetics } from './kinetics'
+import { createKinetics, maxGrowthRatePerS, neutronSourcePerS, stepKinetics } from './kinetics'
 import { netEfficiency } from './power'
 import {
   type CoreConditions,
@@ -119,6 +119,10 @@ export function createEngine(physics: ReactorPhysics): ReactorEngine {
   const { fuel, loop } = supportedParts(physics)
   const { kinetics, rods, feedback, limits, referenceInputs, inputRatesPerS = {} } = physics
   const { ratedPowerW } = physics.thermal
+
+  // The neutron source comes from `kinetics`, which every kinetics step reads. Check it here, so that
+  // a bad value fails when the engine is made, not on its first step.
+  neutronSourcePerS(kinetics)
 
   const model = createThermalModel(physics.thermal, fuel, loop)
   const decayModel = createDecayHeatModel(physics.operatingTimeS)
