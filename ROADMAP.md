@@ -636,6 +636,8 @@ For step 6.4 (glossary), terms the PWR content uses: fission, chain reaction, ne
 
 Process note: agents share the session scratchpad, so log files must carry the step in their name.
 
+Process note (2026-12-20): merging `check/2.8-part1` into `main` also brought in the unchecked 2.8 content, because that check branch was made from the content branch. `main` was put back at once with a revert commit. When 2.8 merges, revert that revert first, or the first six sections will be missing. From now on, merge only the report file from a check branch made on a builder branch (`git checkout <branch> -- reviews/<file>`).
+
 Phase 2 setup (orchestrator, 2026-12-20):
 
 - The store has view settings (`view.lowGraphics`, `view.showLabels`, `setView`). They stay the same when the reactor changes.
