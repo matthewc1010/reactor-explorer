@@ -168,7 +168,7 @@ export const content: ReactorContent = {
     {
       title: 'Passive safety in newer designs',
       body: 'Some newer designs lean on gravity and natural circulation instead of pumps. The AP1000, for example, needs no safety pumps to remove heat in an accident, and is meant to stay safe for about 72 hours with no action by the operators. Other new designs, such as the EPR, keep active safety systems with extra backups, and add a core catcher under the vessel to hold melted fuel.',
-      sourceIds: ['wna-advanced'],
+      sourceIds: ['wna-advanced', 'nrc-ap1000-fser'],
     },
   ],
   knownWeaknesses: [
@@ -243,9 +243,12 @@ export const content: ReactorContent = {
       sourceIds: ['iaea-aris-wcr', 'wna-reactors'],
     },
     efficiencyPercent: {
-      text: 'About 33% net (about 33 to 37% gross)',
+      // Net: EIA gives the US nuclear fleet's average heat rate as 10,443 Btu of heat per kWh of
+      // electricity (2025). One kWh is 3,412 Btu, so net efficiency = 3,412 / 10,443 = 32.7%.
+      // Gross: WNA gives 33 to 37% (gross MWe divided by MWt).
+      text: 'About 33% net for the US fleet (about 33 to 37% gross)',
       value: 33,
-      sourceIds: ['pris-world', 'wna-reactors'],
+      sourceIds: ['eia-heat-rate', 'wna-reactors'],
       approximate: true,
     },
     sizeMWe: {
@@ -262,14 +265,20 @@ export const content: ReactorContent = {
     },
     firstOperation: {
       text: '1957, at Shippingport in the USA, the first full-scale PWR power station. The design began in submarines such as USS Nautilus (1955).',
-      sourceIds: ['asme-shippingport', 'ans-shippingport', 'pris-shippingport', 'wna-ships'],
+      sourceIds: [
+        'asme-shippingport',
+        'ans-shippingport',
+        'pris-shippingport',
+        'wna-reactors',
+        'wna-ships',
+      ],
     },
     examplePlants: {
       text: 'Sizewell B (UK, 1995), Barakah 1 (UAE, 2020), Vogtle 3 (USA, 2023) and Flamanville 3 (France, 2024)',
       sourceIds: ['pris-sizewell-b', 'pris-barakah-1', 'pris-vogtle-3', 'pris-flamanville-3'],
     },
     operatingToday: {
-      text: '310 in operation, about 3 in every 4 of the 419 power reactors in operation',
+      text: '310, about 3 in every 4 of the 419 power reactors in operation',
       sourceIds: ['pris-world', 'wna-reactors'],
       asOf: '2026-12-20',
     },
@@ -472,9 +481,9 @@ export const content: ReactorContent = {
     },
     {
       id: 'nrc-steam-generators',
-      title: 'Steam Generator Tube Issues',
+      title: 'Backgrounder on Steam Generator Tube Issues',
       publisher: 'US Nuclear Regulatory Commission',
-      url: 'https://www.nrc.gov/reading-rm/doc-collections/fact-sheets/steam-gen.html',
+      url: 'https://www.nrc.gov/regulations-legislation/fact-sheets-brochures/backgrounder-on-steam-generator-tube-issues',
       checked: '2026-12-20',
     },
     {
@@ -489,6 +498,22 @@ export const content: ReactorContent = {
       title: 'Shippingport Atomic Power Station: Five Fast Facts',
       publisher: 'American Nuclear Society',
       url: 'https://www.ans.org/news/article-2004/shippingport-atomic-power-station-/',
+      checked: '2026-12-20',
+    },
+    {
+      id: 'eia-heat-rate',
+      title:
+        'Electric Power Annual, Table 8.1: Average Operating Heat Rate for Selected Energy Sources',
+      publisher: 'US Energy Information Administration',
+      url: 'https://www.eia.gov/electricity/annual/html/epa_08_01.html',
+      checked: '2026-12-20',
+    },
+    {
+      id: 'nrc-ap1000-fser',
+      title:
+        'NUREG-1793, Final Safety Evaluation Report for the AP1000 Design, Chapter 22: Regulatory Treatment of Non-Safety Systems',
+      publisher: 'US Nuclear Regulatory Commission',
+      url: 'https://www.nrc.gov/reading-rm/doc-collections/nuregs/staff/sr1793/initial/chapter22.pdf',
       checked: '2026-12-20',
     },
   ],
