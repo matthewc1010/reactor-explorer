@@ -636,7 +636,7 @@ For step 6.4 (glossary), terms the PWR content uses: fission, chain reaction, ne
 
 Process note: agents share the session scratchpad, so log files must carry the step in their name.
 
-Process note (2026-12-20): merging `check/2.8-part1` into `main` also brought in the unchecked 2.8 content, because that check branch was made from the content branch. `main` was put back at once with a revert commit. When 2.8 merges, revert that revert first, or the first six sections will be missing. From now on, merge only the report file from a check branch made on a builder branch (`git checkout <branch> -- reviews/<file>`).
+Process note (2026-12-20): merging `check/2.8-part1` into `main` also brought in the unchecked 2.8 content, because that check branch was made from the content branch. `main` was put back at once with a revert commit. When 2.8 merges, revert that revert first, or the first six sections will be missing. The same happened earlier with `check/2.5a-code` (merged at `eef259d`), which brought the failed 2.5 part A code into `main`. It is reverted the same way, and that revert must also be reverted before 2.5 part A merges. From now on, merge only the report file from a check branch made on a builder branch (`git checkout <branch> -- reviews/<file>`).
 
 Phase 2 setup (orchestrator, 2026-12-20):
 

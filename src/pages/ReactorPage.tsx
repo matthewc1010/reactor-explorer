@@ -3,12 +3,11 @@ import { useSimulationLoop } from '../app/useSimulationLoop'
 import { findPage, getReactorMeta } from '../data/catalog'
 import { REACTOR_DATA } from '../data/reactors'
 import type { PageMeta } from '../data/types'
-import { getReactorScene } from '../scenes/registry'
 import { accentStyle } from '../ui/accent'
+import { CanvasPlaceholder } from '../ui/CanvasPlaceholder'
 import { PlanList } from '../ui/PlanList'
 import { ReactorHeading } from '../ui/ReactorHeading'
 import { ReactorLayout } from '../ui/ReactorLayout'
-import { SceneSlot } from '../ui/SceneSlot'
 import { REACTOR_PAGE, SITE, buildPhase } from '../ui/text'
 import { usePageTitle } from '../ui/usePageTitle'
 import { VariantSwitch } from '../ui/VariantSwitch'
@@ -33,7 +32,6 @@ function KnownReactorPage({ page }: { readonly page: PageMeta }) {
   useSimulationLoop(data)
   const hasVariants = page.reactorIds.length > 1
   const phase = buildPhase(page)
-  const scene = getReactorScene(reactorId)
   usePageTitle(hasVariants ? `${page.name}, ${reactor.shortName}` : page.name)
 
   return (
@@ -51,14 +49,7 @@ function KnownReactorPage({ page }: { readonly page: PageMeta }) {
             )}
           </ReactorHeading>
         }
-        canvas={
-          <SceneSlot
-            scene={scene}
-            placeholderText={scene ? REACTOR_PAGE.canvasLoading : REACTOR_PAGE.canvasSoon(phase)}
-            failedText={REACTOR_PAGE.canvasFailed}
-            resetKey={reactorId}
-          />
-        }
+        canvas={<CanvasPlaceholder text={REACTOR_PAGE.canvasSoon(phase)} />}
         controlsTitle={REACTOR_PAGE.controls}
         controlsAction={data && <LiveScramButton />}
         controls={
