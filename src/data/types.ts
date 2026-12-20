@@ -67,6 +67,12 @@ export interface KineticsParams {
   readonly lambdaPerS: SixGroups
   /** Prompt neutron generation time, s. */
   readonly promptGenerationTimeS: number
+  /**
+   * Constant neutron source, as a fraction of the full-power neutron population per second. It keeps
+   * power from falling without limit in a long shutdown, so a restart takes a realistic time. Leave
+   * out for the engine's shared default.
+   */
+  readonly neutronSourcePerS?: number
 }
 
 /** Rods, or rotating drums. Position is always the fraction withdrawn: 0 is fully in, 1 is fully out. */
@@ -271,6 +277,8 @@ export type LimitId =
   | 'void'
   | 'moderator-temperature'
   | 'heat-pipe-load'
+  /** Coolant flow too low. */
+  | 'coolant-flow'
 
 /** The numbers behind a warning. The words for it are in `controls.ts`. */
 export interface LimitParams {

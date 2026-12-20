@@ -183,9 +183,9 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
 
 - [ ] **2.0** Shared engine: a small neutron source, so that a restart after a long shutdown is realistic. Added on 2026-12-18 with the owner's approval. `physics-builder` builds it before 2.1. The `physics-verifier` writes its tests from these criteria at the same time, then runs the full regression suite, because it changes the shared engine.
   - Criteria:
-    - Point kinetics has a constant source term, set from an optional field in the reactor physics data with one shared default. With the source, the steady power below critical follows P = -S x Λ / ρ within 5%, for reactivity from -500 to -6000 pcm.
+    - Point kinetics has a constant source term, set from the optional `kinetics.neutronSourcePerS` (fraction of full-power population per second) with one shared default. With the source, the steady power below critical follows P = -S x Λ / ρ within 5%, for reactivity from -500 to -6000 pcm.
     - After one hour shut down at the deepest reactivity the controls allow, fission power settles between 1e-10 and 1e-6 of full power. It never falls to the solver's lower limit (`MIN_POWER`).
-    - After that hour, rods withdrawn to +300 pcm bring fission power to 1% of full power within 10 minutes of simulated time. The rise follows the stable period that point kinetics predicts, within 10%.
+    - After that hour, with boron back at its default (as a real restart dilutes boron), rods withdrawn to +300 pcm bring fission power to 1% of full power within 10 minutes of simulated time. The rise follows the stable period that point kinetics predicts, within 10%.
     - At steady full power the source changes fission power by less than 0.01%. Every existing engine test and verifier test still passes unchanged.
     - No NaN or infinite values at any speed, through SCRAM, reset and a long shutdown. Energy balance still holds within the limit already set in 1.6.
   - Checks: physics-verifier: not started
@@ -195,8 +195,8 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Steady state at default inputs: power drifts under 1% in 10 minutes of simulated time, and heat in equals heat removed within 1%. Inlet, outlet, fuel centreline, pressure and efficiency are within 5% of the typical values written in the file.
     - SCRAM from full power: fission power under 10% within 5 s, total heat under 10% within 10 s, and decay heat within 10% of Way-Wigner at 10 s, 100 s and 1000 s.
     - Each input moved alone from steady state settles without a trip or a runaway: rods out raises power and Doppler stops the rise; more boron, a hotter inlet or a lower turbine load lowers power; less flow raises the outlet temperature.
-    - The file documents, for each input, the range over which the reactor settles without a trip, so 2.5 can set the slider ranges. Across those ranges there are no NaN or infinite values.
-    - A low coolant flow limit trips the reactor. With the pumps off and no SCRAM pressed, an automatic SCRAM comes within 3 s and the boiling margin stays above zero.
+    - The file exports `safeInputRanges` (engine units, `{ min, max }` for each input): the range over which the reactor settles without a trip, so 2.5 can set the slider ranges. Across those ranges there are no NaN or infinite values.
+    - A low coolant flow limit (`coolant-flow`, on the `coolantFlow` readout) trips the reactor. With the pumps off and no SCRAM pressed, an automatic SCRAM comes within 3 s and the boiling margin stays above zero.
     - The neutron source from 2.0 has a PWR value, and a restart after an hour shut down meets the 2.0 criteria with PWR data.
     - The full regression suite passes.
   - Checks: physics-verifier: not started
@@ -644,3 +644,4 @@ Proposed, waiting for the owner:
 | 2026-12-16 | Step 1.6 criterion made exact: fission power under 10% within 5 seconds of a SCRAM, total heat within 10 seconds. The spec says "power to under 10% within a few seconds". | Yes, by the owner on 2026-12-18 |
 | 2026-12-16 | Added the "Later shared features" list. It names work that section 12.6 already asks for and adds no steps. | Yes, by the owner on 2026-12-18 |
 | 2026-12-18 | Added step 2.0, a small neutron source in the shared engine, before 2.1. Raised in the 1.4 and 1.6 checks: without it, a restart after a long shutdown takes far too long. The total goes from 49 to 50 steps. | Yes, by the owner on 2026-12-18 |
+| 2026-12-20 | Steps 2.0 and 2.1 criteria made exact before building: the restart puts boron back to its default before the rods go to +300 pcm (rods alone cannot beat the boron maximum, as in a real plant), and the source field, low flow limit id and safe range export are named. | Told the owner on 2026-12-20 |
