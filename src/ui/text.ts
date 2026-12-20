@@ -89,6 +89,18 @@ export const CONTROLS = {
   scrammed: 'Shut down',
   actual: 'now',
   normalSetting: 'Normal setting:',
+  /** Read out after a slider's label, so that its name says the unit. */
+  inUnit: (spoken: string) => `, in ${spoken}`,
+} as const
+
+/** The view switches. They change the picture only, never the simulation. */
+export const VIEW = {
+  title: 'View',
+  labels: 'Show labels',
+  labelsHelp: 'Names the main parts of the 3D model.',
+  lowGraphics: 'Low graphics',
+  lowGraphicsHelp:
+    'Turns off the glow and uses less detail, for a slower computer or phone. Phones start with it on.',
 } as const
 
 export const READOUTS = {

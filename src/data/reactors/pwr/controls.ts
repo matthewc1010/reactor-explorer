@@ -1,6 +1,22 @@
 import type { ReactorControls } from '../../types'
 
-/** STUB for Phase 1. Step 2.5 finishes the ranges and the help text. */
+/**
+ * Slider ranges, in display units. Each default gives the 100% steady state of the physics reference
+ * point. Each range covers the inputs that settle without a trip, plus room to reach the warning bands.
+ *
+ * PROVISIONAL: set from the Phase 1 stub physics, because step 2.1 has not yet documented its safe
+ * ranges. With the stub, boron at 765 ppm or less, an inlet at 283 °C or less, coolant flow at 10% or
+ * less, or a turbine heat demand of 0% trips the reactor, so each range stops just short of those.
+ * Update these numbers from the 2.1 safe ranges when it merges.
+ */
+const RANGES = {
+  rodWithdrawal: { min: 0, max: 100, default: 88, step: 1 },
+  boronPpm: { min: 770, max: 1200, default: 800, step: 5 },
+  coolantFlow: { min: 20, max: 110, default: 100, step: 1 },
+  inletTemperatureK: { min: 285, max: 305, default: 292, step: 1 },
+  load: { min: 10, max: 110, default: 100, step: 1 },
+} as const
+
 export const controls: ReactorControls = {
   controls: [
     {
@@ -8,55 +24,40 @@ export const controls: ReactorControls = {
       input: 'rodWithdrawal',
       label: 'Control rods withdrawn',
       unit: '%',
-      min: 0,
-      max: 100,
-      default: 88,
-      step: 1,
-      help: 'Rods absorb neutrons. Pull them out to raise power.',
+      ...RANGES.rodWithdrawal,
+      help: 'Rods absorb neutrons. Pull them out to raise power, push them in to lower it. The fuel and water then warm up or cool down, which stops power at a new level.',
     },
     {
       kind: 'slider',
       input: 'boronPpm',
       label: 'Boron concentration',
       unit: 'ppm',
-      min: 600,
-      max: 1000,
-      default: 800,
-      step: 5,
-      help: 'Boron in the water absorbs neutrons. More boron lowers power.',
+      ...RANGES.boronPpm,
+      help: 'Boron dissolved in the water absorbs neutrons. More boron lowers power. Here it mixes in seconds. In a real plant it takes many minutes.',
     },
     {
       kind: 'slider',
       input: 'coolantFlow',
       label: 'Primary coolant flow',
       unit: '%',
-      min: 20,
-      max: 110,
-      default: 100,
-      step: 1,
-      help: 'How fast the pumps push water through the core.',
+      ...RANGES.coolantFlow,
+      help: 'How fast the pumps push water through the core. Less flow lets the water get hotter, which lowers power. The pumps take several seconds to change speed.',
     },
     {
       kind: 'slider',
       input: 'inletTemperatureK',
       label: 'Coolant inlet temperature',
       unit: '°C',
-      min: 272,
-      max: 302,
-      default: 292,
-      step: 1,
-      help: 'The temperature of the water as it enters the core.',
+      ...RANGES.inletTemperatureK,
+      help: 'The temperature of the water as it enters the core. Warmer water slows the chain reaction, so power falls. Colder water raises power.',
     },
     {
       kind: 'slider',
       input: 'load',
-      label: 'Turbine load demand',
+      label: 'Turbine heat demand',
       unit: '%',
-      min: 20,
-      max: 105,
-      default: 100,
-      step: 1,
-      help: 'How much power the turbine asks for.',
+      ...RANGES.load,
+      help: 'How much heat the turbine draws from the reactor water. It does not set reactor power directly. Less demand leaves the water hotter, and hotter water slows the chain reaction, so power falls, but by less than the demand.',
     },
   ],
   readouts: [

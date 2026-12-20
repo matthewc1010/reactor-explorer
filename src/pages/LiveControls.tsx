@@ -13,6 +13,7 @@ import { StatusBanner } from '../ui/StatusBanner'
 import { SIMULATION } from '../ui/text'
 import { subscribeToTicker, useTicker } from '../ui/ticker'
 import { TrendReadout } from '../ui/TrendReadout'
+import { ViewSwitches } from '../ui/ViewSwitches'
 import styles from './LiveControls.module.css'
 import { actualInput } from './liveValues'
 
@@ -77,7 +78,20 @@ export function LiveControls({ data }: { readonly data: ReactorData }) {
           ))}
         </div>
       </section>
+      <LiveViewSwitches />
     </div>
+  )
+}
+
+/** Writes the store's view settings, which the 3D scene reads. Exported for its tests. */
+export function LiveViewSwitches() {
+  const showLabels = useSimulation((state) => state.view.showLabels)
+  const lowGraphics = useSimulation((state) => state.view.lowGraphics)
+  return (
+    <ViewSwitches
+      view={{ showLabels, lowGraphics }}
+      onChange={(change) => simulation().setView(change)}
+    />
   )
 }
 
