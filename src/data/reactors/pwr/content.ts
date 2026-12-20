@@ -62,7 +62,7 @@ export const content: ReactorContent = {
       title: 'Control rods set the pace',
       body: 'Control rods contain materials that soak up neutrons, such as boron carbide or an alloy of silver, indium and cadmium. They enter the core from above. Pull them out and more neutrons are free to cause fission, so the power rises. Push them in and the power falls. In an emergency shutdown, called a SCRAM, the power to the electric coils that grip the rods is cut, and the rods fall into the core under their own weight.',
       componentId: 'control-rods',
-      sourceIds: ['wna-reactors', 'nrc-catawba', 'nrc-wtsm-rods'],
+      sourceIds: ['wna-reactors', 'nrc-catawba', 'nrc-wtsm-rods', 'nrc-wtsm-rps'],
     },
     {
       title: 'Water carries the heat away',
@@ -115,8 +115,8 @@ export const content: ReactorContent = {
     },
     {
       title: 'Why water is the moderator',
-      body: 'Neutrons from fission start out very fast, about 10,000 km per second. Uranium-235 splits most easily when it is hit by a slow neutron, one moving at only a few km per second, about eight times the speed of sound. A moderator is a material that slows neutrons down. It works best when it is made of light atoms, because a neutron loses the most speed when it bumps into something about its own size, like one snooker ball hitting another. Water is full of hydrogen, the lightest atom. So the same water that cools the core also slows the neutrons. Water also soaks up some neutrons, so the fuel must be enriched to 3 to 5% uranium-235. Natural uranium has only 0.7%.',
-      sourceIds: ['wna-physics', 'wna-reactors', 'wna-enrichment'],
+      body: 'Neutrons from fission start out very fast, about 10,000 km per second. Uranium-235 splits most easily when it is hit by a slow neutron, one moving at only about 2.2 km per second, about 6 times the speed of sound in air. A moderator is a material that slows neutrons down. It works best when it is made of light atoms, because a neutron loses the most speed when it bumps into something about its own size, like one snooker ball hitting another. Water is full of hydrogen, the lightest atom. So the same water that cools the core also slows the neutrons. Water also soaks up some neutrons, so the fuel must be enriched to 3 to 5% uranium-235. Natural uranium has only 0.7%.',
+      sourceIds: ['wna-physics', 'doe-handbook', 'wna-reactors', 'wna-enrichment'],
     },
     {
       title: 'Negative feedback: a built-in brake',
@@ -130,7 +130,7 @@ export const content: ReactorContent = {
     },
     {
       title: 'Delayed neutrons make control possible',
-      body: 'Almost all neutrons from fission appear at once. But about 0.66% of them, for uranium-235, come out later, some up to a minute later. These delayed neutrons slow down how fast the chain reaction can grow or shrink. That gives the control rods and the feedback time to act. Without them, a reactor could not be controlled.',
+      body: 'Almost all neutrons from fission appear at once. But about 0.66% of them, for uranium-235, come out later. The longest-lived group has a half-life of about 56 seconds, so some of these neutrons appear several minutes after the fission. These delayed neutrons slow down how fast the chain reaction can grow or shrink. That gives the control rods and the feedback time to act. Without them, a reactor could not be controlled.',
       sourceIds: ['wna-physics'],
     },
     {
@@ -148,11 +148,11 @@ export const content: ReactorContent = {
     {
       title: 'Rods that fall by gravity',
       body: 'The control rods are held up by electric coils. If a reading goes past a safety limit, such as pressure falling too low, the protection system cuts the power to the coils. The rods then fall into the core under their own weight and stop the chain reaction. A power cut has the same effect.',
-      sourceIds: ['nrc-wtsm-rods', 'nrc-concepts-pwr'],
+      sourceIds: ['nrc-wtsm-rods', 'nrc-wtsm-rps', 'nrc-concepts-pwr'],
     },
     {
       title: 'Layers of barriers',
-      body: 'Radioactive material has to get past several walls to escape. The fuel is a solid ceramic pellet. The pellets are sealed inside metal tubes. The tubes sit inside the steel reactor vessel. All of this is inside a containment building of reinforced concrete, with walls at least a metre thick and a steel lining on the inside. This idea is called defence in depth.',
+      body: 'Radioactive material has to get past several walls to escape. The fuel is a solid ceramic pellet. The pellets are sealed inside metal tubes. The tubes sit inside the steel reactor vessel. All of this is inside a containment building of reinforced concrete, with walls at least a metre thick and a steel lining on the inside. These barriers are one part of an approach called defence in depth, which also includes safety systems, constant monitoring and plans for action.',
       sourceIds: ['wna-safety', 'nrc-concepts-pwr'],
     },
     {
@@ -162,12 +162,12 @@ export const content: ReactorContent = {
     },
     {
       title: 'Cooling after shutdown',
-      body: 'Stopping the chain reaction does not stop all the heat. Radioactive fission products keep making decay heat: about 7% of full power just after shutdown, falling to about 1% after two hours. Backup pumps feed water to the steam generators, and the steam carries this heat away. Later, a separate cooling system takes over. Even with the main pumps off, warm water rising from the core keeps the loop flowing slowly, which is enough for decay heat.',
-      sourceIds: ['wna-safety', 'nrc-concepts-pwr', 'nrc-wtsm-rcs'],
+      body: 'Stopping the chain reaction does not stop all the heat. Radioactive fission products keep making decay heat: about 6 to 7% of full power just after shutdown, falling to about 1% after two hours. Backup pumps feed water to the steam generators, and the steam carries this heat away. Later, a separate cooling system takes over. Even with the main pumps off, warm water rising from the core keeps the loop flowing slowly, which is enough for decay heat.',
+      sourceIds: ['wna-safety', 'wna-reactors', 'nrc-concepts-pwr', 'nrc-wtsm-rcs'],
     },
     {
       title: 'Passive safety in newer designs',
-      body: 'Newer designs lean on gravity and natural circulation instead of pumps. The AP1000, for example, needs no safety pumps to remove heat in an accident. Many new designs are meant to stay safe for about 72 hours with no action by the operators. Some, such as the EPR, add a core catcher under the vessel to hold melted fuel.',
+      body: 'Some newer designs lean on gravity and natural circulation instead of pumps. The AP1000, for example, needs no safety pumps to remove heat in an accident, and is meant to stay safe for about 72 hours with no action by the operators. Other new designs, such as the EPR, keep active safety systems with extra backups, and add a core catcher under the vessel to hold melted fuel.',
       sourceIds: ['wna-advanced'],
     },
   ],
@@ -175,7 +175,7 @@ export const content: ReactorContent = {
     {
       title: 'A pipe break needs a fast response',
       body: 'The primary water is very hot and under very high pressure. If a large pipe breaks, it flashes to steam and escapes quickly. Emergency systems must then refill the core before the fuel overheats. In older plants, most of these systems need pumps, which need power from the grid or from diesel generators on site.',
-      sourceIds: ['nrc-pwr', 'nrc-concepts-pwr'],
+      sourceIds: ['nrc-pwr', 'nrc-concepts-pwr', 'nrc-wtsm-intro'],
     },
     {
       title: 'Three Mile Island, 1979',
@@ -185,7 +185,7 @@ export const content: ReactorContent = {
     {
       title: 'Steam generator tubes wear out',
       body: 'The steam generator tubes are thin, so they can corrode, crack or leak. A leaking tube lets radioactive primary water into the secondary loop. Since 1980, more than 110 PWRs have had their steam generators replaced after 20 to 30 years of service.',
-      sourceIds: ['wna-reactors', 'nrc-concepts-pwr'],
+      sourceIds: ['wna-reactors', 'nrc-concepts-pwr', 'nrc-steam-generators'],
     },
     {
       title: 'Boric acid can eat steel',
@@ -197,7 +197,7 @@ export const content: ReactorContent = {
     'The most common type of power reactor in the world, with decades of operating experience.',
     'Negative feedback makes the power steady and limits itself if the core heats up.',
     'Ordinary water serves as both coolant and moderator, and it is cheap and well understood.',
-    'Two separate loops keep radioactivity out of the turbine and condenser.',
+    'Two separate loops keep almost all radioactivity out of the turbine and condenser.',
     'A compact core makes a lot of heat for its size.',
     'It can raise and lower its output to follow demand for electricity.',
   ],
@@ -243,9 +243,10 @@ export const content: ReactorContent = {
       sourceIds: ['iaea-aris-wcr', 'wna-reactors'],
     },
     efficiencyPercent: {
-      text: 'About 33 to 37%',
+      text: 'About 33% net (about 33 to 37% gross)',
       value: 33,
-      sourceIds: ['wna-reactors', 'iaea-aris-wcr'],
+      sourceIds: ['pris-world', 'wna-reactors'],
+      approximate: true,
     },
     sizeMWe: {
       text: 'Most are about 900 to 1,400 MWe',
@@ -260,15 +261,15 @@ export const content: ReactorContent = {
       approximate: true,
     },
     firstOperation: {
-      text: '1957, at Shippingport in the USA. A PWR powered the submarine USS Nautilus from 1955.',
-      sourceIds: ['pris-shippingport', 'wna-ships'],
+      text: '1957, at Shippingport in the USA, the first full-scale PWR power station. The design began in submarines such as USS Nautilus (1955).',
+      sourceIds: ['asme-shippingport', 'ans-shippingport', 'pris-shippingport', 'wna-ships'],
     },
     examplePlants: {
       text: 'Sizewell B (UK, 1995), Barakah 1 (UAE, 2020), Vogtle 3 (USA, 2023) and Flamanville 3 (France, 2024)',
       sourceIds: ['pris-sizewell-b', 'pris-barakah-1', 'pris-vogtle-3', 'pris-flamanville-3'],
     },
     operatingToday: {
-      text: "310 in operation, about 3 in every 4 of the world's 419 power reactors",
+      text: '310 in operation, about 3 in every 4 of the 419 power reactors in operation',
       sourceIds: ['pris-world', 'wna-reactors'],
       asOf: '2026-12-20',
     },
@@ -279,7 +280,7 @@ export const content: ReactorContent = {
       id: 'wna-reactors',
       title: 'Nuclear Power Reactors',
       publisher: 'World Nuclear Association',
-      url: 'https://world-nuclear.org/information-library/nuclear-fuel-cycle/nuclear-power-reactors/nuclear-power-reactors',
+      url: 'https://world-nuclear.org/information-library/nuclear-power-reactors/overview/nuclear-power-reactors',
       checked: '2026-12-20',
     },
     {
@@ -366,7 +367,7 @@ export const content: ReactorContent = {
       id: 'wna-advanced',
       title: 'Advanced Nuclear Power Reactors',
       publisher: 'World Nuclear Association',
-      url: 'https://world-nuclear.org/information-library/nuclear-fuel-cycle/nuclear-power-reactors/advanced-nuclear-power-reactors',
+      url: 'https://world-nuclear.org/information-library/nuclear-power-reactors/other/advanced-nuclear-power-reactors',
       checked: '2026-12-20',
     },
     {
@@ -409,7 +410,7 @@ export const content: ReactorContent = {
       title:
         'Feasibility Study of Supercritical Light Water Cooled Fast Reactors for Actinide Burning and Electric Power Production (INEEL/EXT-02-01330, 2002)',
       publisher: 'Idaho National Engineering and Environmental Laboratory',
-      url: 'https://inldigitallibrary.inl.gov/sites/sti/sti/2906929.pdf',
+      url: 'https://inldigitallibrary.inl.gov/content/uploads/50/2026/04/2906929.pdf',
       checked: '2026-12-20',
     },
     {
@@ -452,6 +453,42 @@ export const content: ReactorContent = {
       title: 'PRIS reactor details: Flamanville 3',
       publisher: 'International Atomic Energy Agency',
       url: 'https://pris-stats.iaea.org/reactor/873',
+      checked: '2026-12-20',
+    },
+    {
+      id: 'nrc-wtsm-rps',
+      title: 'Westinghouse Technology Systems Manual, Section 12.1: Reactor Protection System',
+      publisher: 'US Nuclear Regulatory Commission',
+      url: 'https://www.nrc.gov/docs/ML1122/ML11223A300.pdf',
+      checked: '2026-12-20',
+    },
+    {
+      id: 'doe-handbook',
+      title:
+        'DOE Fundamentals Handbook: Nuclear Physics and Reactor Theory, Volume 1 (DOE-HDBK-1019/1-93)',
+      publisher: 'US Department of Energy',
+      url: 'https://www.energy.gov/sites/default/files/2026-04/DOE-HDBK-1019-93_VOL1.pdf',
+      checked: '2026-12-20',
+    },
+    {
+      id: 'nrc-steam-generators',
+      title: 'Steam Generator Tube Issues',
+      publisher: 'US Nuclear Regulatory Commission',
+      url: 'https://www.nrc.gov/reading-rm/doc-collections/fact-sheets/steam-gen.html',
+      checked: '2026-12-20',
+    },
+    {
+      id: 'asme-shippingport',
+      title: 'Landmark 47: Shippingport Nuclear Power Station',
+      publisher: 'American Society of Mechanical Engineers',
+      url: 'https://www.asme.org/about-asme/engineering-history/landmarks/47-shippingport-nuclear-power-station',
+      checked: '2026-12-20',
+    },
+    {
+      id: 'ans-shippingport',
+      title: 'Shippingport Atomic Power Station: Five Fast Facts',
+      publisher: 'American Nuclear Society',
+      url: 'https://www.ans.org/news/article-2004/shippingport-atomic-power-station-/',
       checked: '2026-12-20',
     },
   ],
