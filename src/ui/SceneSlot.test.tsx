@@ -59,6 +59,7 @@ test('a caught failure shows the placeholder with the failure sentence', () => {
     resetKey: 'pwr',
   })
   expect(element.type).toBe(SceneErrorBoundary)
+  expect(element.key).toBe('pwr')
   const props = element.props as ConstructorParameters<typeof SceneErrorBoundary>[0]
   const boundary = new SceneErrorBoundary(props)
   expect(renderToString(<>{boundary.render()}</>)).not.toContain(FAILED)
@@ -67,13 +68,4 @@ test('a caught failure shows the placeholder with the failure sentence', () => {
   const html = renderToString(<>{boundary.render()}</>)
   expect(html).toContain(FAILED)
   expect(html).toContain('<svg')
-})
-
-test('a failure is cleared when the reactor changes, and kept while it stays the same', () => {
-  const props = { resetKey: 'pwr', fallback: null, children: null }
-  const failed = { failed: true, key: 'pwr' }
-  expect(SceneErrorBoundary.getDerivedStateFromProps(props, failed)).toBeNull()
-  expect(
-    SceneErrorBoundary.getDerivedStateFromProps({ ...props, resetKey: 'bwr' }, failed),
-  ).toEqual({ failed: false, key: 'bwr' })
 })
