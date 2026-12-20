@@ -183,7 +183,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
 
 - [ ] **2.0** Shared engine: a small neutron source, so that a restart after a long shutdown is realistic. Added on 2026-12-18 with the owner's approval. `physics-builder` builds it before 2.1. The `physics-verifier` writes its tests from these criteria at the same time, then runs the full regression suite, because it changes the shared engine.
   - Criteria:
-    - Point kinetics has a constant source term, set from the optional `kinetics.neutronSourcePerS` (fraction of full-power population per second) with one shared default. With the source, the steady power below critical follows P = -S x Λ / ρ within 5%, for reactivity from -500 to -6000 pcm.
+    - Point kinetics has a constant source term, set from the optional `kinetics.neutronSourcePerS` (fraction of full-power population per second) with one shared default. Decided on 2026-12-20: the default is a fixed share f = S x Λ = 1e-10, so every design shuts down to the same level for the same reactivity, and the prompt term uses ρ - f so that full power stays exactly steady. With the source, the steady power below critical follows P = -S x Λ / ρ within 5%, for reactivity from -500 to -6000 pcm.
     - After one hour shut down at the deepest reactivity the controls allow, fission power settles between 1e-10 and 1e-6 of full power. It never falls to the solver's lower limit (`MIN_POWER`).
     - After that hour, with boron back at its default (as a real restart dilutes boron), rods withdrawn to +300 pcm bring fission power to 1% of full power within 10 minutes of simulated time. The rise follows the stable period that point kinetics predicts, within 10%.
     - At steady full power the source changes fission power by less than 0.01%. Every existing engine test and verifier test still passes unchanged.
@@ -631,6 +631,10 @@ From the 2.5 part A code review:
 - The loading and failure placeholders are not announced to screen readers (`CanvasPlaceholder.tsx:13`, no `role="status"`).
 - `FakeScene`, `BrokenScene` and `renderLoaded` are repeated in two test files.
 - Under heavy load (load average about 37, many agents), slow physics tests time out at 5 s in a full `npm test`. They pass alone.
+
+For step 6.4 (glossary), terms the PWR content uses: fission, chain reaction, neutron, uranium-235, enrichment, moderator, thermal neutron, coolant, primary loop, secondary loop, pressurizer, steam generator, control rod, SCRAM, boron, negative feedback, Doppler effect, delayed neutrons, decay heat, containment, defence in depth, accumulator, emergency core cooling, natural circulation, passive safety, condenser.
+
+Process note: agents share the session scratchpad, so log files must carry the step in their name.
 
 Phase 2 setup (orchestrator, 2026-12-20):
 
