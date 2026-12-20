@@ -242,7 +242,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Plain, simple language with no em dashes. Key ideas cover why pressure stops boiling, why water is the moderator, negative feedback and boron.
     - Two or three "try this" experiments use the real PWR controls, and what each says will happen does happen in the 2.1 model. They are written after 2.1 merges.
     - fact-checker: every number and claim is checked against its source.
-  - Checks: fact-checker: not started
+  - Checks: fact-checker: sources gathered first ([sources](reviews/2.8-fact-checker-sources.md)). Sections 1 to 6: FAIL, 1 major, 12 minor ([report](reviews/2.8-part1-fact-checker.md)): the efficiency does not say gross or net. Fix round 1 of 2, with the minor issues fixed in the same round. Try this: waits for 2.1
 - [ ] **2.9** Review: desktop and phone, fps check, screenshots.
   - Criteria: to be written before the step starts
   - Checks: visual-reviewer, code-reviewer (full pass): not started
