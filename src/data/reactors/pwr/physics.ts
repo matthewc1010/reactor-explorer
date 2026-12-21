@@ -95,7 +95,8 @@ export const physics: ReactorPhysics = {
       inletTemperatureK: 565.15,
       // 325 °C [HRTD 1.2].
       outletTemperatureK: 598.15,
-      // 15.5 MPa, about 2250 psia, the usual operating pressure.
+      // Approximate. 15.5 MPa, about 2250 psia (2235 psig), the usual normal operating pressure of these
+      // plants. The manual sections cited above do not state it, so it rests on general knowledge.
       pressurePa: 15.5e6,
       // 344.8 °C at 15.5 MPa [IAPWS].
       saturationTemperatureK: 617.94,
@@ -128,6 +129,8 @@ export const physics: ReactorPhysics = {
     // Approximate. Chosen to give 33% net efficiency at the 325 °C outlet: 0.67 x (1 - 303.15 / 598.15).
     // That is about 1120 MWe, inside the 950 to 1250 MWe of these plants [NRC TTC].
     carnotFraction: 0.67,
+    // Approximate. A cap a little above the 33% reached here, so that it only acts if the outlet runs
+    // far hotter than a PWR's. Light water plants reach at most about 34 to 36% net.
     maxEfficiency: 0.36,
     // Approximate. Condenser at about 30 °C.
     coldTemperatureK: 303.15,
@@ -137,6 +140,8 @@ export const physics: ReactorPhysics = {
       id: 'power',
       readout: 'thermalPowerFraction',
       direction: 'above',
+      // Approximate, chosen for the display: amber at 104% and red at 107% of rated, so that the user
+      // sees a warning before the 109% trip. Real plants have alarms in this region.
       amber: 1.04,
       red: 1.07,
       // Approximate. The usual high setpoint of the power range neutron flux trip is 109% of rated.
@@ -146,6 +151,8 @@ export const physics: ReactorPhysics = {
       id: 'coolant-flow',
       readout: 'coolantFlow',
       direction: 'below',
+      // Approximate, chosen for the display: amber at 95% and red at 90% of rated flow, so that the
+      // user sees a warning before the trip at 87%. Red sits at the usual real trip level.
       amber: 0.95,
       red: 0.9,
       // Approximate. Real plants trip at about 90% of rated loop flow. This model trips at 87%, so that
@@ -175,7 +182,8 @@ export const physics: ReactorPhysics = {
   ],
   // Approximate. About one year at full power before the simulation starts.
   operatingTimeS: 3.15e7,
-  // All faster than a real plant, so that the user can see them work. Real rods move about 72 steps a
+  // Chosen for the display, not plant values: all faster than a real plant, so that the user can see
+  // them work. Real rods move about 72 steps a
   // minute out of 228, a full stroke in about 3 minutes; here 50 s. Real boron changes take tens of
   // minutes; here 2 ppm/s. Real turbines change load at about 5% a minute; here 5% a second.
   inputRatesPerS: { rodWithdrawal: 0.02, boronPpm: 2, inletTemperatureK: 1, load: 0.05 },
@@ -186,7 +194,9 @@ export const physics: ReactorPhysics = {
     rodWithdrawal: 0.88,
     // Approximate. Middle of a cycle.
     boronPpm: 800,
+    // Rated flow and full load: the engine's reference point is at 1 for both.
     coolantFlow: 1,
+    // Must equal the loop inlet above, 292 °C.
     inletTemperatureK: 565.15,
     load: 1,
   },
@@ -197,7 +207,7 @@ export const physics: ReactorPhysics = {
  * engine's steady state against these, within 5%.
  */
 export const typicalValues = {
-  // About 3400 MWt for a four-loop plant.
+  // Approximate. Four-loop plants are rated at about 3400 to 3600 MWt.
   thermalPowerW: 3400e6,
   // 556 °F, 291.1 °C [HRTD 1.2].
   coolantInletTemperatureK: 564.25,
@@ -205,7 +215,7 @@ export const typicalValues = {
   coolantOutletTemperatureK: 598.15,
   // Approximate: a core average centreline of about 1150 K (see `centrelineFactor`).
   fuelCentrelineTemperatureK: 1150,
-  // About 2250 psia.
+  // Approximate. About 2250 psia (2235 psig), the usual normal operating pressure (see `pressurePa`).
   pressurePa: 15.5e6,
   // About 33%: 950 to 1250 MWe from plants of about 3400 MWt [NRC TTC].
   efficiency: 0.33,
