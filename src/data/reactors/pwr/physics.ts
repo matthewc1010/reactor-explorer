@@ -50,11 +50,13 @@ export const physics: ReactorPhysics = {
     neutronSourcePerS: 5e-6,
   },
   rods: {
-    // Approximate. The control banks that the slider moves. With them fully in, boron at its default
-    // and the core cooled after a shutdown, the core is about 1300 pcm below critical. Real plants
-    // need a shutdown margin of at least about 1300 to 1800 pcm, counting every rod.
+    // Approximate. The control banks that the slider moves. The engine's S-shaped worth curve puts
+    // most of it in the middle of the core, so at the 88% default only about 40 pcm is left to pull.
+    // With the rods fully in, boron at its default and the core cooled after a shutdown, the core is
+    // about 1800 pcm below critical. Real plants need a shutdown margin of at least about 1300 to
+    // 1800 pcm, counting every rod.
     worthPcm: ROD_WORTH_PCM,
-    // Approximate. The shutdown banks, which only a SCRAM inserts. Both together are about 6500 pcm
+    // Approximate. The shutdown banks, which only a SCRAM inserts. Both together are about 7000 pcm
     // from the reference point, in the range of a real full rod insertion.
     shutdownWorthPcm: 3500,
     // Approximate. Real rod drop times are under about 2.7 s, to the dashpot.
@@ -179,7 +181,9 @@ export const physics: ReactorPhysics = {
   inputRatesPerS: { rodWithdrawal: 0.02, boronPpm: 2, inletTemperatureK: 1, load: 0.05 },
   // These must match the control defaults in controls.ts.
   referenceInputs: {
-    rodWithdrawal: 0.7,
+    // Approximate. At full power the rods sit nearly all the way out, as in a real plant, where the
+    // lead control bank is only a little inserted.
+    rodWithdrawal: 0.88,
     // Approximate. Middle of a cycle.
     boronPpm: 800,
     coolantFlow: 1,
@@ -212,11 +216,12 @@ export const typicalValues = {
  * input alone moves from the reference point. Step 2.5 sets the slider ranges from these. Measured
  * with the engine in `src/physics/pwrData.test.ts`, which also checks them.
  *
- * The ranges are narrow on the side that raises power: a PWR at full power has only a few percent of
- * room before the 109% trip, and the rods and boron are strong.
+ * Rods are safe over their whole range: from the default, fully out adds about 40 pcm, and power
+ * settles about 2% higher. Boron, the inlet and the load are narrow on the side that raises power: a
+ * PWR at full power has only a few percent of room before the 109% trip.
  */
 export const safeInputRanges = {
-  rodWithdrawal: { min: 0, max: 0.71 },
+  rodWithdrawal: { min: 0, max: 1 },
   boronPpm: { min: 790, max: 1300 },
   coolantFlow: { min: 0.9, max: 1.1 },
   inletTemperatureK: { min: 563.15, max: 595.15 },

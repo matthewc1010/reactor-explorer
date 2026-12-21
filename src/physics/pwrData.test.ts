@@ -148,7 +148,9 @@ describe('criterion 4: each input moved alone settles in the right direction', (
     () => {
       const { end, peak, power } = settle({ rodWithdrawal: safeInputRanges.rodWithdrawal.max })
       expect(end.scram).toBeNull()
-      expect(power).toBeGreaterThan(1.01)
+      // The rods sit nearly all the way out at full power, and fully out is still a visible rise.
+      expect(reference.rodWithdrawal!).toBeGreaterThanOrEqual(0.85)
+      expect(power).toBeGreaterThan(1.015)
       // The rise stops: power settles below its peak, held by the fuel and coolant feedback.
       expect(power).toBeLessThan(peak)
       expect(end.reactivityPcm.fuel).toBeLessThan(0)
@@ -269,7 +271,7 @@ describe('criterion 7: the neutron source and a restart after an hour shut down'
       // Boron back to its default first, with the rods still in, as in a real restart.
       const rodsIn = run(engine, 400, { rodWithdrawal: 0 })
       expect(rodsIn.inputs.boronPpm).toBe(reference.boronPpm)
-      // The shutdown margin there, hot and shut down, must be over 1000 pcm. Measured: 1320 pcm.
+      // The shutdown margin there, hot and shut down, must be over 1000 pcm. Measured: 1802 pcm.
       expect(rodsIn.reactivityPcm.total).toBeLessThan(-1000)
 
       // Rods out to the place that gives +300 pcm at the present temperatures.
@@ -305,7 +307,15 @@ describe('criterion 7: the neutron source and a restart after an hour shut down'
       const meanPcm = reactivity.reduce((sum, value) => sum + value, 0) / reactivity.length
       expect(Math.abs(meanPcm - 300)).toBeLessThan(10)
       const measuredS = (passed.get(1e-3)! - passed.get(1e-6)!) / Math.log(1e3)
-      expect(Math.abs(measuredS / stablePeriodS(meanPcm) - 1)).toBeLessThan(0.1)
+      const expectedS = stablePeriodS(meanPcm)
+      // The numbers for the step report.
+      console.info(
+        `PWR restart: shut down at ${shut.fissionFraction.toExponential(2)} of full power, ` +
+          `margin ${(-rodsIn.reactivityPcm.total).toFixed(0)} pcm, rods to ${low.toFixed(3)}, ` +
+          `1% after ${passed.get(1e-2)!.toFixed(1)} s, period ${measuredS.toFixed(2)} s ` +
+          `against ${expectedS.toFixed(2)} s from inhour at ${meanPcm.toFixed(1)} pcm`,
+      )
+      expect(Math.abs(measuredS / expectedS - 1)).toBeLessThan(0.1)
     },
     LONG,
   )
