@@ -223,7 +223,15 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - No objects are made per frame. Leaving the page and coming back leaks nothing. No console errors.
   - Checks: visual-reviewer: not started
 - [ ] **2.4** 3D: secondary side with turbine, generator, condenser.
-  - Criteria: to be written before the step starts
+  - Criteria:
+    - The PWR scene adds the secondary side: main steam lines from the steam generators to a turbine (a high pressure and a low pressure section), a generator on the same shaft, a condenser under the low pressure turbine with cooling water in and out, and a feedwater line back to the steam generators. Generic, representative proportions.
+    - The turbine turns at a speed that follows the steam flow (electrical output from the engine) and coasts down after a SCRAM. Steam flow in the steam lines follows the same value.
+    - Secondary side colours follow temperature on a heat scale from that reactor's data: steam lines hot, condenser and feedwater cooler.
+    - Labelled parts use the `content.components` ids `turbine`, `generator` and `condenser`.
+    - Render budget, over the whole frame: the whole PWR scene uses at most 110 draw calls and 380,000 triangles at full graphics (laptop limit 150 and 600,000), and stays inside the phone limit (120 and 400,000) at low graphics, which phones start with.
+    - The default view frames the whole plant at desktop and phone size, below the top bar, and the stage buttons do not hide a main part on the phone. Focus on each new part works.
+    - Low graphics lowers detail. Reduced motion stops the turbine and flow motion but keeps the colours.
+    - No objects are made per frame. Leaving the page and coming back leaks nothing. No console errors.
   - Checks: visual-reviewer: not started
 - [ ] **2.5** Control panel wired to the engine.
   - Criteria:
