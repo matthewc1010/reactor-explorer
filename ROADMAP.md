@@ -226,7 +226,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - The turbine load label and help text say what it does in this model (lower load lowers power through the coolant temperature, not one for one).
     - Every control works with the keyboard and touch, has an accessible name with its unit, and works in the phone sheet.
     - physics-verifier: on the live page, each control moves the engine outputs the right way.
-  - Checks: code-reviewer: part A FAIL, 1 major, 4 minor ([report](reviews/2.5a-code-reviewer.md)): moving between two reactors with scenes keeps the old page until the new scene loads. Fix round 1 of 2. physics-verifier (slider direction): not started
+  - Checks: code-reviewer: part A FAIL, 1 major, 4 minor ([report](reviews/2.5a-code-reviewer.md)): moving between two reactors with scenes keeps the old page until the new scene loads. Part A fix round 1: re-review FAIL, 1 major (a flaky test) ([report](reviews/2.5a-r2-code-reviewer.md)). Part A fix round 2 of 2 being re-reviewed. Part B: PASS, 0 blocker, 0 major, 7 minor ([report](reviews/2.5b-code-reviewer.md)), with provisional ranges to update from 2.1. physics-verifier (slider direction): after 2.1 merges
 - [ ] **2.6** Readouts, trend charts, warnings, auto-SCRAM and the SCRAM animation.
   - Criteria:
     - The PWR page shows the section 6 readouts that apply, each with its unit: thermal power (MWt and %), electrical output (MWe) and net efficiency, reactivity (pcm and dollars) and period, fuel centreline, coolant inlet and outlet temperatures, pressure, the fuel temperature and boiling margins, and decay heat after a SCRAM.
@@ -637,6 +637,16 @@ From the 2.0 check:
 - `src/physics/kinetics.ts:120`: `maxGrowthRatePerS` leaves out f. The effect is 1e-10 and on the safe side; add a comment.
 - `src/physics/engine.test.ts:344` and `tests/verify/kinetics.test.ts:251` pass the old 5 s limit only on a quiet machine (now 15 s).
 - The `neutronSourcePerS` doc in `types.ts` did not say the default is a fixed share. Fixed by the orchestrator in the 2.0 merge.
+
+From the 2.5 part B code review:
+
+- The boron help says it mixes in seconds, but 800 to 1200 ppm takes 200 s (`controls.ts:37`).
+- The start view runs when `App.tsx` loads, so hot reload runs it again and importing `App` writes to the store. One call in `main.tsx` would be cleaner (`App.tsx:13`).
+- A stray space before the comma in slider names, from the hidden unit text (`Slider.tsx:86`).
+- The low graphics help says "Phones start with it on", but the rule is any window under 64rem (`text.ts:103`).
+- The view switches sit after the 12 readouts (`LiveControls.tsx:81`).
+- `CONTROLS.inUnit` will say "in pipes" for the heat-pipe reactor (`text.ts:93`).
+- One test checks `DESKTOP_QUERY` against its own value (`startView.test.ts:26-29`).
 
 From the 2.5 part A re-review:
 
