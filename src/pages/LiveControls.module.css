@@ -50,3 +50,28 @@
   display: grid;
   gap: var(--space-5);
 }
+
+/* Shown from a SCRAM until the reset. A red edge and an icon, so it does not rely on colour. */
+.afterScram {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--hairline) solid var(--line-strong);
+  border-left: 3px solid var(--red);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+}
+
+.afterTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--red);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.afterText {
+  color: var(--text-soft);
+  font-size: var(--text-xs);
+}

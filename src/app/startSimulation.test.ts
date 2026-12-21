@@ -2,28 +2,14 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { pwr } from '../data/reactors/pwr'
 import type { ReactorData } from '../data/types'
 import { createSimulationStore } from '../store/simulation'
+import { type FakeFrames, installFakeFrames } from '../ui/testFrames'
 import { controlDefaults, startSimulation } from './startSimulation'
 
-/** Node has no animation frames, so this stands in for the browser and its clock. */
-let booked = new Map<number, (nowMs: number) => void>()
-let nextId = 1
-let nowMs = 1000
-
-function runFrame(frameMs = 16) {
-  nowMs += frameMs
-  const callbacks = [...booked.values()]
-  booked = new Map()
-  for (const callback of callbacks) callback(nowMs)
-}
+let frames: FakeFrames
+const runFrame = (frameMs?: number) => frames.runFrame(frameMs)
 
 beforeEach(() => {
-  booked = new Map()
-  vi.stubGlobal('requestAnimationFrame', (callback: (nowMs: number) => void) => {
-    booked.set(nextId, callback)
-    return nextId++
-  })
-  vi.stubGlobal('cancelAnimationFrame', (id: number) => booked.delete(id))
-  vi.spyOn(performance, 'now').mockImplementation(() => nowMs)
+  frames = installFakeFrames({ startMs: 1000, mockNow: true })
 })
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -75,7 +61,7 @@ test('stopping leaves no loop running and closes the reactor', () => {
   runFrame()
   runFrame()
   stop()
-  expect(booked.size).toBe(0)
+  expect(frames.booked()).toBe(0)
   expect(store.getState().reactorId).toBeNull()
   expect(store.getState().snapshot).toBeNull()
 })
@@ -103,5 +89,5 @@ test('a change of reactor starts a clean simulation and stops the old one', () =
   runFrame(50)
   expect(store.getState().snapshot!.timeS).toBeCloseTo(0.05, 9)
   stopSecond()
-  expect(booked.size).toBe(0)
+  expect(frames.booked()).toBe(0)
 })

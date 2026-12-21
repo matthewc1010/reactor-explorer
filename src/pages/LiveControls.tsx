@@ -1,21 +1,23 @@
-import { useId, useRef, useState, useSyncExternalStore } from 'react'
+import { useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { EngineSnapshot, ReactorData, ReadoutId, SliderControl } from '../data/types'
 import { toEngine } from '../data/units'
 import { SPEEDS, useSimulation } from '../store/simulation'
 import { Button } from '../ui/Button'
 import { ChoiceSwitch } from '../ui/ChoiceSwitch'
 import { ControlSlider } from '../ui/ControlSlider'
-import { formatClock } from '../ui/format'
+import { dollarPcm, formatClock, formatDollars } from '../ui/format'
 import { Readout } from '../ui/Readout'
 import { ScramButton } from '../ui/ScramButton'
-import { limitsOf, type Status, trackPlantStatus } from '../ui/status'
+import { type Status, trackPlantStatus } from '../ui/status'
 import { StatusBanner } from '../ui/StatusBanner'
-import { SIMULATION } from '../ui/text'
+import { StatusIcon } from '../ui/StatusIcon'
+import { AFTER_SCRAM, SIMULATION } from '../ui/text'
 import { subscribeToTicker, useTicker } from '../ui/ticker'
 import { TrendReadout } from '../ui/TrendReadout'
 import { ViewSwitches } from '../ui/ViewSwitches'
 import styles from './LiveControls.module.css'
 import { actualInput } from './liveValues'
+import { planReadouts, type ShownReadout } from './readoutPlan'
 
 /** The status banner checks ten times a second. */
 const STATUS_MS = 100
@@ -27,7 +29,7 @@ const SPEED_CHOICES = SPEEDS.map((speed) => ({ value: speed, ...SIMULATION.speed
 
 // Fast values are read with `getState()` from the shared loop, so they never render React.
 const simulation = () => useSimulation.getState()
-const readoutOf = (id: ReadoutId) => () => simulation().snapshot?.readouts[id]
+const readoutOf = (id: ReadoutId) => simulation().snapshot?.readouts[id]
 const timeS = () => simulation().snapshot?.timeS ?? 0
 const run = () => simulation().run
 
@@ -42,10 +44,7 @@ export function LiveScramButton() {
  * reactor also starts its warnings afresh.
  */
 export function LiveControls({ data }: { readonly data: ReactorData }) {
-  const { physics, controls } = data
-  const sliders = controls.controls.filter((control) => control.kind === 'slider')
-  const trends = controls.readouts.filter((definition) => definition.trend)
-  const rows = controls.readouts.filter((definition) => !definition.trend)
+  const sliders = data.controls.controls.filter((control) => control.kind === 'slider')
 
   return (
     <div className={styles.live}>
@@ -56,30 +55,92 @@ export function LiveControls({ data }: { readonly data: ReactorData }) {
           <LiveSlider key={control.input} control={control} />
         ))}
       </section>
-      <section aria-label={SIMULATION.readouts} className={styles.readouts}>
-        {trends.map((definition) => (
-          <TrendReadout
-            key={definition.id}
-            definition={definition}
-            getValue={readoutOf(definition.id)}
-            getTimeS={timeS}
-            getRun={run}
-            limits={limitsOf(physics.limits, definition.id)}
-          />
-        ))}
-        <div>
-          {rows.map((definition) => (
-            <Readout
-              key={definition.id}
-              definition={definition}
-              getValue={readoutOf(definition.id)}
-              limits={limitsOf(physics.limits, definition.id)}
-            />
-          ))}
-        </div>
-      </section>
+      <LiveReadouts data={data} />
       <LiveViewSwitches />
     </div>
+  )
+}
+
+/**
+ * Every reading, with a trend chart for the ones that have one. Each value writes itself to the page
+ * from the shared loop, so this renders again only when the reactor shuts down or starts again: decay
+ * heat then moves to the top, with the time since the shutdown.
+ */
+function LiveReadouts({ data }: { readonly data: ReactorData }) {
+  // The definitions must stay the same objects, because each readout keeps its warnings with them.
+  const plan = useMemo(() => planReadouts(data, readoutOf), [data])
+  const scramAtS = useSimulation((state) => state.snapshot?.scram?.atTimeS ?? null)
+  const afterScram = scramAtS !== null ? plan.decayHeat : undefined
+  const rows = afterScram ? plan.rows.filter((row) => row !== afterScram) : plan.rows
+  const pcmPerDollar = dollarPcm(data.physics.kinetics.beta)
+
+  return (
+    <section aria-label={SIMULATION.readouts} className={styles.readouts}>
+      {afterScram && scramAtS !== null && <AfterScram readout={afterScram} scramAtS={scramAtS} />}
+      {plan.trends.map((shown) => (
+        <TrendReadout
+          key={shown.key}
+          definition={shown.definition}
+          getValue={shown.getValue}
+          getTimeS={timeS}
+          getRun={run}
+          limits={shown.limits}
+        />
+      ))}
+      <div>
+        {rows.map((shown) => (
+          <Readout
+            key={shown.key}
+            definition={shown.definition}
+            getValue={shown.getValue}
+            limits={shown.limits}
+            alternate={
+              shown.definition.id === 'reactivity' && !shown.derived
+                ? (value) => formatDollars(value, pcmPerDollar)
+                : undefined
+            }
+          />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+/** Decay heat and its trend from the moment of a SCRAM, with the time since. */
+function AfterScram({
+  readout,
+  scramAtS,
+}: {
+  readonly readout: ShownReadout
+  readonly scramAtS: number
+}) {
+  const titleId = useId()
+  const sinceRef = useRef<HTMLSpanElement>(null)
+  useTicker(() => {
+    const since = sinceRef.current
+    const text = formatClock(timeS() - scramAtS)
+    if (since && since.textContent !== text) since.textContent = text
+  }, CLOCK_MS)
+
+  return (
+    <section aria-labelledby={titleId} className={styles.afterScram}>
+      <h3 id={titleId} className={styles.afterTitle}>
+        <StatusIcon level="scram" />
+        {AFTER_SCRAM.title}
+      </h3>
+      <p className={styles.afterText}>{AFTER_SCRAM.text}</p>
+      <p className={styles.clock}>
+        <span className={styles.clockLabel}>{AFTER_SCRAM.since}</span>
+        <span ref={sinceRef} className={styles.clockValue} />
+      </p>
+      <TrendReadout
+        definition={readout.definition}
+        getValue={readout.getValue}
+        getTimeS={timeS}
+        getRun={run}
+        limits={readout.limits}
+      />
+    </section>
   )
 }
 
@@ -101,10 +162,20 @@ function LiveStatus({ data }: { readonly data: ReactorData }) {
   return <StatusBanner status={status} />
 }
 
-/** The plant status, worked out ten times a second from the latest snapshot. */
+/**
+ * The plant status, worked out ten times a second from the latest snapshot. A new run (a reset) starts
+ * every warning afresh, so none is left over from before it.
+ */
 function createStatusSource({ physics, controls }: ReactorData) {
-  const track = trackPlantStatus(physics.limits, controls.limitMessages)
-  const read = () => track(simulation().snapshot ?? NO_SNAPSHOT, performance.now())
+  let trackedRun = run()
+  let track = trackPlantStatus(physics.limits, controls.limitMessages)
+  const read = () => {
+    if (run() !== trackedRun) {
+      trackedRun = run()
+      track = trackPlantStatus(physics.limits, controls.limitMessages)
+    }
+    return track(simulation().snapshot ?? NO_SNAPSHOT, performance.now())
+  }
   const source = { current: read() }
   return {
     get: (): Status => source.current,

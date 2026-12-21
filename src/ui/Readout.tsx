@@ -17,6 +17,17 @@ export interface ReadoutProps {
   readonly limits?: readonly LimitParams[]
   /** `large` is for the few values that matter most. */
   readonly size?: 'row' | 'large'
+  /**
+   * A second form of the same value, such as reactivity in dollars, shown small below it. Gets the
+   * value in engine units. Called often.
+   */
+  readonly alternate?: (value: number | undefined) => AlternateText | undefined
+}
+
+export interface AlternateText {
+  readonly text: string
+  /** The same for screen readers, with the unit in words. */
+  readonly spoken: string
 }
 
 /**
@@ -24,13 +35,21 @@ export interface ReadoutProps {
  * for the help text. Screen readers can read the value but are not told about each change: the status
  * banner announces warnings.
  */
-export function Readout({ definition, getValue, limits = NO_LIMITS, size = 'row' }: ReadoutProps) {
+export function Readout({
+  definition,
+  getValue,
+  limits = NO_LIMITS,
+  size = 'row',
+  alternate,
+}: ReadoutProps) {
   const { label, unit, help } = definition
   const helpId = useId()
   const [helpOpen, setHelpOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const valueRef = useRef<HTMLSpanElement>(null)
   const levelRef = useRef<HTMLSpanElement>(null)
+  const alternateRef = useRef<HTMLSpanElement>(null)
+  const alternateSpokenRef = useRef<HTMLSpanElement>(null)
   /** Belongs to one definition, so another reactor does not inherit its limits or warnings. */
   const trackerRef = useRef<{
     definition: ReadoutDefinition
@@ -42,9 +61,18 @@ export function Readout({ definition, getValue, limits = NO_LIMITS, size = 'row'
     if (!root || !valueRef.current || !levelRef.current) return
     if (trackerRef.current?.definition !== definition)
       trackerRef.current = { definition, track: trackReadout(definition, limits) }
-    const state = trackerRef.current.track(getValue(), performance.now())
+    const value = getValue()
+    const state = trackerRef.current.track(value, performance.now())
     // Writing the same thing again would still cost a layout.
     if (valueRef.current.textContent !== state.text) valueRef.current.textContent = state.text
+    if (alternate && alternateRef.current && alternateSpokenRef.current) {
+      const extra = alternate(value)
+      const text = extra?.text ?? ''
+      const spoken = extra?.spoken ?? ''
+      if (alternateRef.current.textContent !== text) alternateRef.current.textContent = text
+      if (alternateSpokenRef.current.textContent !== spoken)
+        alternateSpokenRef.current.textContent = spoken
+    }
     if (levelRef.current.textContent !== state.levelText)
       levelRef.current.textContent = state.levelText
     if (root.dataset.number !== String(state.isNumber)) root.dataset.number = String(state.isNumber)
@@ -74,6 +102,12 @@ export function Readout({ definition, getValue, limits = NO_LIMITS, size = 'row'
           <span className="visually-hidden">{UNITS[unit].spoken}</span>
         </span>
       </span>
+      {alternate && (
+        <span className={styles.alternate}>
+          <span ref={alternateRef} aria-hidden="true" />
+          <span ref={alternateSpokenRef} className="visually-hidden" />
+        </span>
+      )}
       <p id={helpId} hidden={!helpOpen} className={styles.help}>
         {help}
       </p>

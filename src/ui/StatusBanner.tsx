@@ -3,13 +3,19 @@ import styles from './StatusBanner.module.css'
 import { StatusIcon } from './StatusIcon'
 import { STATUS } from './text'
 
-/** These interrupt a screen reader. The others wait until it has finished its sentence. */
-const URGENT: readonly StatusLevel[] = ['red', 'scram']
+/**
+ * A shutdown interrupts a screen reader, because it happens once and changes everything. Warnings,
+ * amber and red, wait politely until it has finished its sentence. Each one is read once, when the
+ * status changes, and the warnings clear slowly, so a value that hovers at a limit is not read again
+ * and again.
+ */
+const URGENT: readonly StatusLevel[] = ['scram']
 
 /**
  * Says what is happening in one sentence. Screen readers read it out when it changes, so keep it on
  * the page all the time and change the status, not the banner. The two live regions are always there,
- * because a region that arrives together with its text is often not read.
+ * because a region that arrives together with its text is often not read. A shutdown makes the banner
+ * blink twice as it appears, unless the user asked for reduced motion.
  */
 export function StatusBanner({ status }: { readonly status: Status }) {
   const urgent = URGENT.includes(status.level)

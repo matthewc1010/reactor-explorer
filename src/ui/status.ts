@@ -45,10 +45,18 @@ type LimitTracker = (value: number | undefined, nowMs: number) => LimitLevel
 /**
  * A warning starts at once but is slow to clear, so a value that hovers at a limit does not make it
  * flicker. While the value is missing, the last level stays.
+ *
+ * Red clears to amber first. It goes straight to normal only when the value is also clearly inside
+ * the amber line. So a value that falls from red to just under the amber line shows amber until that
+ * warning clears in its turn, and does not flick to normal and back.
  */
 export function trackLimit(limit: LimitParams): LimitTracker {
   let level: LimitLevel = 'normal'
   let insideSinceMs: number | null = null
+  const margin = Math.abs(limit.red - limit.amber) * CLEAR_MARGIN
+  /** True when `value` is inside `edge` by at least the margin. Only called for a value inside it. */
+  const clearlyInside = (value: number, edge: number) =>
+    margin > 0 && Math.abs(value - edge) >= margin
 
   return (value, nowMs) => {
     const next = limitLevel(value, limit)
@@ -60,12 +68,15 @@ export function trackLimit(limit: LimitParams): LimitTracker {
     }
     insideSinceMs ??= nowMs
     const edge = level === 'red' ? limit.red : limit.amber
-    const margin = Math.abs(limit.red - limit.amber) * CLEAR_MARGIN
-    const clearlyInside = margin > 0 && Math.abs(value! - edge) >= margin
-    if (clearlyInside || nowMs - insideSinceMs >= CLEAR_AFTER_MS) {
-      level = next
-      insideSinceMs = null
+    if (!clearlyInside(value!, edge) && nowMs - insideSinceMs < CLEAR_AFTER_MS) return level
+    if (level === 'red' && next === 'normal' && !clearlyInside(value!, limit.amber)) {
+      // Inside the amber line, but only just: the amber warning now has to clear on its own.
+      level = 'amber'
+      insideSinceMs = nowMs
+      return level
     }
+    level = next
+    insideSinceMs = null
     return level
   }
 }

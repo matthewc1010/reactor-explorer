@@ -42,6 +42,7 @@ export function TrendChart({ definition, getValue, getTimeS, getRun, limits }: T
   const highRef = useRef<HTMLSpanElement>(null)
   const lowRef = useRef<HTMLSpanElement>(null)
   const coversRef = useRef<HTMLSpanElement>(null)
+  const coversSpokenRef = useRef<HTMLSpanElement>(null)
   const chartRef = useRef<Chart>(null)
   chartRef.current ??= createChart()
 
@@ -67,8 +68,12 @@ export function TrendChart({ definition, getValue, getTimeS, getRun, limits }: T
       }
       highRef.current.textContent = hasData ? formatNumber(chart.scale.high, decimals) : ''
       lowRef.current.textContent = hasData ? formatNumber(chart.scale.low, decimals) : ''
-      const covers = READOUTS.trendCovers(formatDuration(trendCoversS(chart.buffer)))
+      const coversS = trendCoversS(chart.buffer)
+      const covers = READOUTS.trendCovers(formatDuration(coversS))
       if (coversRef.current.textContent !== covers) coversRef.current.textContent = covers
+      const spoken = READOUTS.trendCoversSpoken(formatDuration(coversS, 'spoken'))
+      const spokenNode = coversSpokenRef.current
+      if (spokenNode && spokenNode.textContent !== spoken) spokenNode.textContent = spoken
     },
     prefersReducedMotion() ? DRAW_REDUCED_MS : DRAW_MS,
   )
@@ -103,7 +108,8 @@ export function TrendChart({ definition, getValue, getTimeS, getRun, limits }: T
         <span ref={lowRef} />
       </span>
       <span className={styles.times}>
-        <span ref={coversRef} />
+        <span ref={coversRef} aria-hidden="true" />
+        <span ref={coversSpokenRef} className="visually-hidden" />
         <span aria-hidden="true">{READOUTS.trendEnd}</span>
       </span>
     </div>

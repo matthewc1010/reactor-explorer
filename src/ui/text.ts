@@ -1,4 +1,4 @@
-import type { CoolantId, DisplayUnit, PageMeta } from '../data/types'
+import type { CoolantId, DisplayUnit, LimitId, PageMeta } from '../data/types'
 import type { Speed } from '../store/simulation'
 
 /** Text for the site frame and the placeholders. Reactor names and facts come from `src/data/`. */
@@ -109,7 +109,37 @@ export const READOUTS = {
   limit: { above: { amber: 'High', red: 'Too high' }, below: { amber: 'Low', red: 'Too low' } },
   trend: (label: string) => `${label}: trend chart`,
   trendCovers: (time: string) => `Last ${time}`,
+  /** Read instead of the short label above, with the time in words. */
+  trendCoversSpoken: (time: string) => `The chart covers the last ${time} of simulated time.`,
   trendEnd: 'Now',
+  /** Reactivity divided by the delayed neutron fraction. One dollar makes the reactor prompt critical. */
+  dollars: { symbol: '$', spoken: 'dollars' },
+} as const
+
+/** Units for a length of time, as `formatDuration` writes it. */
+export const DURATION_UNITS = {
+  s: { symbol: 's', one: 'second', many: 'seconds' },
+  min: { symbol: 'min', one: 'minute', many: 'minutes' },
+  h: { symbol: 'h', one: 'hour', many: 'hours' },
+} as const
+
+/**
+ * Readouts that the UI works out from a limit: how far a value is from the level that shuts the
+ * reactor down (or from the red level, if the limit has no SCRAM). The margin turns amber and red
+ * together with the value itself.
+ */
+export const LIMIT_MARGINS: Readonly<Partial<Record<LimitId, { label: string; help: string }>>> = {
+  'fuel-temperature': {
+    label: 'Margin to fuel limit',
+    help: 'How far the hottest part of the fuel is below the temperature at which the reactor shuts itself down.',
+  },
+}
+
+/** The readings that matter once the reactor has shut down. */
+export const AFTER_SCRAM = {
+  title: 'After the shutdown',
+  since: 'Time since shutdown',
+  text: 'Fission has almost stopped. Decay heat from the fuel still has to be removed.',
 } as const
 
 export const STATUS = {
