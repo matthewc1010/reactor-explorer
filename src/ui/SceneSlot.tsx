@@ -9,7 +9,10 @@ interface SceneSlotProps {
   readonly placeholderText: string
   /** One plain sentence, shown on the placeholder when the scene cannot start. */
   readonly failedText: string
-  /** A new key, such as a new reactor id, clears an earlier failure. */
+  /**
+   * The reactor id. A new key mounts a new boundary, so a new reactor shows its own loading placeholder
+   * at once, and an earlier failure is cleared.
+   */
   readonly resetKey: string
 }
 
@@ -21,8 +24,11 @@ interface SceneSlotProps {
 export function SceneSlot({ scene: Scene, placeholderText, failedText, resetKey }: SceneSlotProps) {
   const placeholder = <CanvasPlaceholder text={placeholderText} />
   if (!Scene) return placeholder
+  // The router moves between pages inside a transition. During a transition React keeps a boundary that
+  // is already on screen showing its old content, so the old reactor's scene would stay until the new
+  // one loaded. A boundary with a new key is new, and shows its placeholder at once.
   return (
-    <SceneErrorBoundary resetKey={resetKey} fallback={<CanvasPlaceholder text={failedText} />}>
+    <SceneErrorBoundary key={resetKey} fallback={<CanvasPlaceholder text={failedText} />}>
       <Suspense fallback={placeholder}>
         <Scene />
       </Suspense>
@@ -31,31 +37,20 @@ export function SceneSlot({ scene: Scene, placeholderText, failedText, resetKey 
 }
 
 interface BoundaryProps {
-  readonly resetKey: string
   readonly fallback: ReactNode
   readonly children: ReactNode
 }
 
 export interface BoundaryState {
   readonly failed: boolean
-  /** The reset key the failure belongs to. */
-  readonly key: string
 }
 
-/** Catches a scene that throws. Exported for its tests. */
+/** Catches a scene that throws. Give it a key, so that a new reactor gets a fresh start. Exported for its tests. */
 export class SceneErrorBoundary extends Component<BoundaryProps, BoundaryState> {
-  override state: BoundaryState = { failed: false, key: this.props.resetKey }
+  override state: BoundaryState = { failed: false }
 
-  static getDerivedStateFromError(): Partial<BoundaryState> {
+  static getDerivedStateFromError(): BoundaryState {
     return { failed: true }
-  }
-
-  /** A failure belongs to one key. When the key changes, the new scene gets a fresh start. */
-  static getDerivedStateFromProps(
-    props: BoundaryProps,
-    state: BoundaryState,
-  ): BoundaryState | null {
-    return props.resetKey === state.key ? null : { failed: false, key: props.resetKey }
   }
 
   override render() {
