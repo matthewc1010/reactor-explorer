@@ -1,9 +1,9 @@
-import { useFrame } from '@react-three/fiber'
-import { useMemo, useSyncExternalStore } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import { Vector3 } from 'three'
 import type { StageLabels } from './labelContext'
 import styles from './Stage.module.css'
-import type { TagView } from './tagView'
+import { trackTags, type StagePoint, type TagView } from './tagView'
 
 interface TagLayerProps {
   readonly labels: StageLabels
@@ -19,19 +19,34 @@ export function TagLayer({ labels, view }: TagLayerProps) {
   return (
     <div className={styles.tags} aria-hidden="true">
       {parts.map(({ id, name }) => (
-        <span
-          key={id}
-          ref={(element) => {
-            view.set(id, element)
-            return () => view.set(id, null)
-          }}
-          className={styles.tag}
-          data-visible="false"
-        >
-          <span>{name}</span>
-        </span>
+        <Tag key={id} id={id} name={name} view={view} />
       ))}
     </div>
+  )
+}
+
+interface TagProps {
+  readonly id: string
+  readonly name: string
+  readonly view: TagView
+}
+
+/**
+ * One tag. Its ref stays the same while the layer draws again, so the view keeps track of what the
+ * element shows.
+ */
+function Tag({ id, name, view }: TagProps) {
+  const ref = useCallback(
+    (element: HTMLSpanElement | null) => {
+      view.set(id, element)
+      return () => view.set(id, null)
+    },
+    [id, view],
+  )
+  return (
+    <span ref={ref} className={styles.tag} data-visible="false">
+      <span>{name}</span>
+    </span>
   )
 }
 
@@ -40,26 +55,21 @@ export function TagLayer({ labels, view }: TagLayerProps) {
  * the part whose card is open hides so that the name is not shown twice.
  */
 export function TagTracker({ labels, view }: TagLayerProps) {
-  const point = useMemo(() => new Vector3(), [])
-  useFrame(({ camera, size }) => {
-    const { parts, focused } = labels.getState()
-    const shown = labels.shown()
-    for (let i = 0; i < parts.length; i++) {
-      const { id } = parts[i]!
+  const anchor = useMemo(() => new Vector3(), [])
+  const point = useMemo((): StagePoint => ({ x: 0, y: 0 }), [])
+  const camera = useThree((state) => state.camera)
+  const size = useThree((state) => state.size)
+  const locate = useCallback(
+    (id: string, out: StagePoint) => {
       const target = labels.target(id)
-      if (!target || focused !== null || id === shown) {
-        view.hide(id)
-        continue
-      }
-      target.anchor(point).project(camera)
-      const x = ((point.x + 1) / 2) * size.width
-      const y = ((1 - point.y) / 2) * size.height
-      if (point.z < 1 && x >= 0 && x <= size.width && y >= 0 && y <= size.height) {
-        view.place(id, x, y)
-      } else {
-        view.hide(id)
-      }
-    }
-  })
+      if (!target) return false
+      target.anchor(anchor).project(camera)
+      out.x = ((anchor.x + 1) / 2) * size.width
+      out.y = ((1 - anchor.y) / 2) * size.height
+      return anchor.z < 1 && out.x >= 0 && out.x <= size.width && out.y >= 0 && out.y <= size.height
+    },
+    [labels, anchor, camera, size],
+  )
+  useFrame(() => trackTags(labels, view, locate, point, size.width))
   return null
 }

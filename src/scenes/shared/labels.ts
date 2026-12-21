@@ -21,6 +21,15 @@ export function labelsFrom(components: readonly ComponentInfo[]): ReadonlyMap<st
   )
 }
 
+/**
+ * How a stage shows labels. `hover`: a card names the part under the pointer. `tags`: also a name tag
+ * on every part. `none`: no tags, and no card from the pointer.
+ */
+export type LabelMode = 'hover' | 'tags' | 'none'
+
+/** Only `tags` draws the name tags. In the other modes the tag layer is not on the page at all. */
+export const showsTags = (mode: LabelMode) => mode === 'tags'
+
 /** A focused part fills a little less than the screen, so that what it joins to can still be seen. */
 export const FOCUS_ZOOM = 0.8
 

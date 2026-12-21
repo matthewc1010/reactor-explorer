@@ -10,6 +10,7 @@ import { keepSeenHits } from './hits'
 import { LabelContext, type LabelTarget } from './labelContext'
 import { createLabelStore } from './labelStore'
 import { LabelTracker } from './LabelTracker'
+import { showsTags, type LabelMode } from './labels'
 import { createLabelView } from './labelView'
 import { Lighting } from './Lighting'
 import { StageFrame } from './StageFrame'
@@ -53,8 +54,6 @@ export interface StageProps {
   readonly exposeStats?: boolean
   readonly children: ReactNode
 }
-
-export type LabelMode = 'hover' | 'tags' | 'none'
 
 /** Pointer events that skip what cannot be seen: hidden parts, and parts of a mesh in the cut. */
 const stageEvents = (store: RootStore) => ({ ...pointerEvents(store), filter: keepSeenHits })
@@ -108,7 +107,7 @@ export function Stage({
       camera={camera}
       labels={labels}
       labelView={labelView}
-      tags={labelMode === 'tags' ? tagView : null}
+      tags={showsTags(labelMode) ? tagView : null}
       stats={exposeStats ? stats : null}
     >
       <Canvas
@@ -127,7 +126,7 @@ export function Stage({
         <StageContext value={settings}>
           <CameraRig ref={camera} subject={subject} view={view} labels={labels} />
           <LabelTracker labels={labels} view={labelView} />
-          {labelMode === 'tags' && <TagTracker labels={labels} view={tagView} />}
+          {showsTags(labelMode) && <TagTracker labels={labels} view={tagView} />}
           <StageStats onStats={onStats} element={stats} />
           <Backdrop />
           <Lighting subject={subject} facing={facing} />
