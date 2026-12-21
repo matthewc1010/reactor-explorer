@@ -6,6 +6,8 @@ import type { StageLabels } from './labelContext'
 import { LabelLayer, PartsMenu } from './LabelLayer'
 import type { LabelView } from './labelView'
 import { STAGE_TEXT } from './stageText'
+import { TagLayer } from './TagLayer'
+import type { TagView } from './tagView'
 import { wheelFactor, wheelZooms } from './wheel'
 
 const HINT_MS = 1800
@@ -15,6 +17,10 @@ interface StageFrameProps {
   readonly camera: RefObject<CameraHandle | null>
   readonly labels: StageLabels
   readonly labelView: LabelView
+  /** Name tags on every part, or null for none. */
+  readonly tags: TagView | null
+  /** A hidden element for the render numbers, or null for none. */
+  readonly stats: RefObject<HTMLOutputElement | null> | null
   readonly children: ReactNode
 }
 
@@ -22,7 +28,7 @@ interface StageFrameProps {
  * Sits around the canvas so that it never traps page scrolling. The wheel and one finger moving up or
  * down belong to the page. Also has buttons for people who do not use a wheel or touch.
  */
-export function StageFrame({ camera, labels, labelView, children }: StageFrameProps) {
+export function StageFrame({ camera, labels, labelView, tags, stats, children }: StageFrameProps) {
   const frame = useRef<HTMLDivElement>(null)
   const [hintShown, setHintShown] = useState(false)
 
@@ -102,6 +108,15 @@ export function StageFrame({ camera, labels, labelView, children }: StageFramePr
   return (
     <div ref={frame} className={styles.stage}>
       {children}
+      {tags && <TagLayer labels={labels} view={tags} />}
+      {stats && (
+        <output
+          ref={stats}
+          className={styles.spoken}
+          aria-hidden="true"
+          data-testid="render-stats"
+        />
+      )}
       <LabelLayer labels={labels} view={labelView} onWhole={toWhole} frame={frame} />
       <p className={styles.hint} data-shown={hintShown} aria-hidden="true">
         {STAGE_TEXT.zoomHint.replace('{key}', key)}

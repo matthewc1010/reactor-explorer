@@ -15,6 +15,21 @@ export function squareSites(across: number, pitch: number, radius: number): Site
 }
 
 /**
+ * Places on a square grid, given the length of each row from back to front. Each row is centred, so
+ * rows of the same oddness line up. Real square cores are listed like this, for example 7, 11, 13 and
+ * so on for a large PWR.
+ */
+export function rowSites(rows: readonly number[], pitch: number): Site[] {
+  const middle = (rows.length - 1) / 2
+  return rows.flatMap((count, j) =>
+    Array.from({ length: count }, (_, i): Site => [
+      (i - (count - 1) / 2) * pitch,
+      (j - middle) * pitch,
+    ]),
+  )
+}
+
+/**
  * Places on a triangular grid: one at the centre, then `rings` rings of 6, 12, 18 and so on. Leave out
  * `radius` to keep the whole hexagon. Flat sides of hexagonal parts face along z.
  */

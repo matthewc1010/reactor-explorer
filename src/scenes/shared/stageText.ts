@@ -11,4 +11,6 @@ export const STAGE_TEXT = {
   /** Read out when the camera moves to a part. `{name}` and `{line}` come from its label. */
   showingPart: 'Showing {name}. {line}',
   showingWhole: 'Showing the whole model',
+  /** Describes a reactor scene to screen readers. `{name}` is the reactor and `{parts}` its parts. */
+  sceneLabel: '{name}, a 3D cutaway model. Parts: {parts}.',
 } as const

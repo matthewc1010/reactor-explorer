@@ -22,6 +22,11 @@ interface FuelAssembliesProps {
    * that the boxes in front are open and the pins show.
    */
   readonly openBehind?: number
+  /**
+   * A baffle or wrapper hides the sides and bottom of the core. Assemblies that the cut does not open
+   * then show only their top fittings, which saves most of the triangles of a large core.
+   */
+  readonly walled?: boolean
   readonly coolant: CoolantId
   /** Fission rate, where 1 is rated power. Drives the light between the pins. */
   readonly getPower: Getter
@@ -36,13 +41,14 @@ export function FuelAssemblies({
   cut,
   y,
   openBehind = 0,
+  walled = false,
   coolant,
   getPower,
   getTemperature,
 }: FuelAssembliesProps) {
   const whole = useMemo(() => fuelGeometry(spec, 'whole'), [spec])
   const sliced = useMemo(() => fuelGeometry(spec, 'sliced', cut.centre), [spec, cut])
-  const ends = useMemo(() => fuelGeometry(spec, 'ends'), [spec])
+  const ends = useMemo(() => fuelGeometry(spec, walled ? 'tops' : 'ends'), [spec, walled])
   const slices = useMemo(
     () => sliceFuel(spec, sites, cut, openBehind),
     [spec, sites, cut, openBehind],
@@ -68,8 +74,14 @@ export function FuelAssemblies({
   return (
     <group position-y={y}>
       <SiteInstances geometry={sliced} material={materials.sliced} sites={slices.sliced} />
-      <SiteInstances geometry={whole} material={materials.whole} sites={slices.exposed} />
-      <SiteInstances geometry={ends} material={materials.whole} sites={slices.buried} />
+      {walled ? (
+        <SiteInstances geometry={ends} material={materials.whole} sites={slices.whole} />
+      ) : (
+        <>
+          <SiteInstances geometry={whole} material={materials.whole} sites={slices.exposed} />
+          <SiteInstances geometry={ends} material={materials.whole} sites={slices.buried} />
+        </>
+      )}
     </group>
   )
 }

@@ -57,7 +57,8 @@ export function Lighting({ subject, facing }: LightingProps) {
           intensity={1.1}
         />
       </group>
-      <Environment resolution={lowGraphics ? 128 : 256} frames={1}>
+      {/* One size for both settings: changing it leaves the old maps in memory. Drawn only once. */}
+      <Environment resolution={256} frames={1}>
         <color attach="background" args={['#070b12']} />
         <group rotation-y={facing}>
           <Lightformer

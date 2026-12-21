@@ -33,6 +33,8 @@ export interface FuelSpec {
   readonly wrapper?: boolean
   /** Height of the end fittings. Short fittings suit fuel that is stacked. */
   readonly fitting?: number
+  /** Sides of each pin that the cut opens. Fewer sides save triangles in a large core. */
+  readonly pinSegments?: number
 }
 
 /** Numbers that tell the fuel shader what it is drawing. */
@@ -80,16 +82,25 @@ const same = ([ax, az]: Site, [bx, bz]: Site) => Math.hypot(ax - bx, az - bz) < 
 
 /**
  * `whole` has only the pins that show from outside, around a middle that gives off light. `sliced` has
- * every pin, because the cut opens it up. `ends` has only the fittings at the top and bottom.
+ * every pin, because the cut opens it up. `ends` has only the fittings at the top and bottom, and
+ * `tops` only the top fitting, for a core whose sides and bottom are hidden.
  */
-export type FuelDetail = 'whole' | 'sliced' | 'ends'
+export type FuelDetail = 'whole' | 'sliced' | 'ends' | 'tops'
 
 /**
  * One assembly, with as much detail as can be seen. Pins on the side that `facing` points to, in
  * radians, are drawn first, which lets the graphics card skip the pins hidden behind them.
  */
 export function fuelGeometry(spec: FuelSpec, detail: FuelDetail, facing = 0): BufferGeometry {
-  const { width, height, pinRadius, spacers, wrapper = false, fitting = 0.22 } = spec
+  const {
+    width,
+    height,
+    pinRadius,
+    spacers,
+    wrapper = false,
+    fitting = 0.22,
+    pinSegments = 12,
+  } = spec
   const sides = SIDES[spec.shape]
   const half = width / 2
   const pieces: BufferGeometry[] = []
@@ -101,8 +112,8 @@ export function fuelGeometry(spec: FuelSpec, detail: FuelDetail, facing = 0): Bu
   const isGuide = (site: Site) => guides.some((guide) => same(guide, site))
   if (detail === 'sliced') {
     for (const site of all) {
-      if (isGuide(site)) steel(pin(site, pinRadius * 1.15, 0, height, 12, true))
-      else pieces.push(withKind(pin(site, pinRadius, 0, height, 12, true), KIND.pin))
+      if (isGuide(site)) steel(pin(site, pinRadius * 1.15, 0, height, pinSegments, true))
+      else pieces.push(withKind(pin(site, pinRadius, 0, height, pinSegments, true), KIND.pin))
     }
   } else if (detail === 'whole' && !wrapper) {
     const pitch = pinPitch(spec)
@@ -132,14 +143,15 @@ export function fuelGeometry(spec: FuelSpec, detail: FuelDetail, facing = 0): Bu
     )
   }
 
-  if (wrapper && detail !== 'ends') {
+  const isEnds = detail === 'ends' || detail === 'tops'
+  if (wrapper && !isEnds) {
     const inner = half - Math.max(0.006, width * 0.025)
     pieces.push(
       withKind(sleeve(sides, half, inner, -fitting * 0.3, height + fitting * 0.5), KIND.wrapper),
     )
   }
   const reach = wrapper ? half * 0.93 : half
-  for (let i = 0; i < spacers && detail !== 'ends'; i++) {
+  for (let i = 0; i < spacers && !isEnds; i++) {
     const y = (height * (i + 0.5)) / spacers
     const size = Math.min(0.05, height / spacers / 5)
     if (detail === 'sliced' || !wrapper) {
@@ -148,15 +160,17 @@ export function fuelGeometry(spec: FuelSpec, detail: FuelDetail, facing = 0): Bu
   }
 
   // Bottom: a plate on a tapered foot. Top: a plate, then an open collar for lifting.
-  steel(block(sides, reach, -fitting * 0.28, 0))
-  steel(
-    prism(sides, [
-      { apothem: 0, y: -fitting },
-      { apothem: half * 0.5, y: -fitting },
-      { apothem: half * 0.6, y: -fitting * 0.75 },
-      { apothem: half * 0.94, y: -fitting * 0.28 },
-    ]),
-  )
+  if (detail !== 'tops') {
+    steel(block(sides, reach, -fitting * 0.28, 0))
+    steel(
+      prism(sides, [
+        { apothem: 0, y: -fitting },
+        { apothem: half * 0.5, y: -fitting },
+        { apothem: half * 0.6, y: -fitting * 0.75 },
+        { apothem: half * 0.94, y: -fitting * 0.28 },
+      ]),
+    )
+  }
   steel(block(sides, reach, height, height + fitting * 0.22))
   if (!wrapper) {
     steel(sleeve(sides, half * 0.94, half * 0.76, height + fitting * 0.22, height + fitting))

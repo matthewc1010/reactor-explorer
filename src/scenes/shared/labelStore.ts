@@ -26,7 +26,10 @@ export interface LabelStore<T> {
   remove(id: string): void
   target(id: string): T | undefined
   label(id: string): PartLabel | undefined
+  /** Ignored for 'pointer' while pointer hovering is turned off. */
   hover(id: string, from?: 'pointer' | 'list'): void
+  /** Turns cards for the part under the pointer on or off. The list and focus still show cards. */
+  setPointerHover(enabled: boolean): void
   /** Clears the hover, but only if it is still on this part. */
   leave(id: string): void
   focus(id: string | null): void
@@ -38,6 +41,7 @@ export function createLabelStore<T>(): LabelStore<T> {
   const targets = new Map<string, T>()
   const labels = new Map<string, PartLabel>()
   const listeners = new Set<() => void>()
+  let pointerHover = true
   let state: LabelState = {
     parts: [],
     hovered: null,
@@ -82,7 +86,12 @@ export function createLabelStore<T>(): LabelStore<T> {
     target: (id) => targets.get(id),
     label: (id) => labels.get(id),
     hover(id, from = 'pointer') {
+      if (from === 'pointer' && !pointerHover) return
       if (labels.has(id)) set({ hovered: id, pointing: from === 'pointer' })
+    },
+    setPointerHover(enabled) {
+      pointerHover = enabled
+      if (!enabled && state.pointing) set({ hovered: null, pointing: false })
     },
     leave(id) {
       if (state.hovered === id) set({ hovered: null, pointing: false })

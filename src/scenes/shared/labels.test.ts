@@ -8,12 +8,21 @@ import {
   FOCUS_ZOOM,
   focusView,
   isClick,
+  labelsFrom,
   placeCard,
 } from './labels'
 
 const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 }
 const stage = { width: 1000, height: 600 }
 const card = { width: 240, height: 70 }
+
+describe('labelsFrom', () => {
+  it('turns content components into part labels by id', () => {
+    const labels = labelsFrom([{ id: 'core', label: 'Core', description: 'Fission makes heat.' }])
+    expect(labels.get('core')).toEqual({ id: 'core', name: 'Core', line: 'Fission makes heat.' })
+    expect(labels.get('vessel')).toBeUndefined()
+  })
+})
 
 describe('focusView', () => {
   it('keeps the direction that the camera looks from', () => {

@@ -9,6 +9,8 @@ export interface FuelSlices {
   readonly exposed: readonly Site[]
   /** Surrounded by other assemblies, so only the two ends can be seen. */
   readonly buried: readonly Site[]
+  /** Every assembly that the cut does not open: `exposed` and `buried` together, front first. */
+  readonly whole: readonly Site[]
 }
 
 /** Sorts a core by how much of each assembly can be seen. Those nearest to the cut come first. */
@@ -42,5 +44,6 @@ export function sliceFuel(
     sliced,
     exposed: whole.filter((site) => !isBuried(site)),
     buried: whole.filter(isBuried),
+    whole,
   }
 }

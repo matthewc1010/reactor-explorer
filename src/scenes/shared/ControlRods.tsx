@@ -112,11 +112,25 @@ interface RodDrivesProps {
   /** How far the stem reaches back towards the core, through the vessel head. */
   readonly stem: number
   readonly from?: 'top' | 'bottom'
+  /** Fewer triangles for each drive, for heads with many drives. */
+  readonly light?: boolean
 }
 
 /** The housings that hold and move the rods. They stand on the head, or hang below the vessel. */
-export function RodDrives({ sites, cut, y, height, radius, stem, from = 'top' }: RodDrivesProps) {
-  const geometry = useMemo(() => driveGeometry(height, radius, stem), [height, radius, stem])
+export function RodDrives({
+  sites,
+  cut,
+  y,
+  height,
+  radius,
+  stem,
+  from = 'top',
+  light = false,
+}: RodDrivesProps) {
+  const geometry = useMemo(
+    () => driveGeometry(height, radius, stem, light),
+    [height, radius, stem, light],
+  )
   const material = useMemo(() => createMetal('outside', 0.65, 0.42), [])
   const kept = useMemo(() => keepOutsideCut(sites, cut), [sites, cut])
   useDispose(geometry, material)

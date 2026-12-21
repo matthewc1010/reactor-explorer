@@ -13,6 +13,8 @@ export type RodSpec = {
   readonly length: number
   /** Length of the drive shaft behind it. */
   readonly shaft: number
+  /** Distance between the rings along the shaft, which make slow movement easy to see. */
+  readonly ringStep?: number
 } & (
   | { readonly kind: 'cluster'; readonly fingers: readonly Site[]; readonly radius: number }
   | { readonly kind: 'blade'; readonly span: number; readonly thickness: number }
@@ -122,16 +124,26 @@ export function rodGeometry(spec: RodSpec): BufferGeometry {
   const start = length - 0.01
   add(pin([0, 0], shaftRadius, start, length + shaft, 12), STEEL)
   // Rings along the shaft make slow movement easy to see.
-  const rings = Math.floor(shaft / 0.22)
+  const step = spec.ringStep ?? 0.22
+  const rings = Math.floor(shaft / step)
   for (let i = 2; i < rings; i++) {
-    const y = length + i * 0.22
+    const y = length + i * step
     add(sleeve(12, shaftRadius * 1.22, shaftRadius * 0.9, y, y + 0.05), BAND)
   }
   return join(pieces)
 }
 
-/** A rod drive on a vessel head. y = 0 is where its flange sits. `stem` reaches down into the head. */
-export function driveGeometry(height: number, radius: number, stem: number): BufferGeometry {
+/**
+ * A rod drive on a vessel head. y = 0 is where its flange sits. `stem` reaches down into the head.
+ * `light` draws it as one turned shape with fewer sides, for heads with many drives.
+ */
+export function driveGeometry(
+  height: number,
+  radius: number,
+  stem: number,
+  light = false,
+): BufferGeometry {
+  if (light) return lightDriveGeometry(height, radius, stem)
   const pieces: BufferGeometry[] = []
   const add = (geometry: BufferGeometry, colour: string) =>
     pieces.push(withColour(geometry, colour))
@@ -152,4 +164,52 @@ export function driveGeometry(height: number, radius: number, stem: number): Buf
   add(pin([0, 0], radius * DRIVE_NARROWEST, coilTop, height - radius * 0.5, 16), pale)
   add(block(16, radius * 0.7, height - radius, height), dark)
   return join(pieces)
+}
+
+/** Sides of a light rod drive. Twelve is the fewest that is drawn smooth. */
+const LIGHT_SIDES = 12
+
+/**
+ * The same shape as a full rod drive, as one turned outline: a stem, a flange, the stack of magnet
+ * coils, a thin tube for the shaft and a cap. About a quarter of the triangles.
+ */
+function lightDriveGeometry(height: number, radius: number, stem: number): BufferGeometry {
+  const coilTop = height * 0.5
+  const ribs = 4
+  const stack: { apothem: number; y: number }[] = []
+  for (let i = 0; i < ribs; i++) {
+    const y = radius * 1.4 + ((coilTop - radius * 1.8) * i) / (ribs - 1)
+    stack.push(
+      { apothem: radius * 0.86, y: y - radius * 0.22 },
+      { apothem: radius, y: y - radius * 0.14 },
+      { apothem: radius, y: y + radius * 0.14 },
+      { apothem: radius * 0.86, y: y + radius * 0.22 },
+    )
+  }
+  const pale = '#8d98a5'
+  const dark = '#39424f'
+  const lower = prism(LIGHT_SIDES, [
+    { apothem: 0, y: -stem },
+    { apothem: radius * 0.62, y: -stem },
+    { apothem: radius * 0.62, y: 0 },
+    { apothem: radius * 1.12, y: 0 },
+    { apothem: radius * 1.12, y: radius * 0.86 },
+    { apothem: radius * 0.86, y: radius * 0.86 },
+  ])
+  const coils = prism(LIGHT_SIDES, [
+    { apothem: radius * 0.86, y: radius * 0.86 },
+    ...stack,
+    { apothem: radius * 0.86, y: coilTop },
+    { apothem: radius * 0.95, y: coilTop },
+    { apothem: radius * 0.95, y: coilTop + radius * 0.3 },
+  ])
+  const upper = prism(LIGHT_SIDES, [
+    { apothem: radius * 0.95, y: coilTop + radius * 0.3 },
+    { apothem: radius * DRIVE_NARROWEST, y: coilTop + radius * 0.3 },
+    { apothem: radius * DRIVE_NARROWEST, y: height - radius },
+    { apothem: radius * 0.7, y: height - radius },
+    { apothem: radius * 0.7, y: height },
+    { apothem: 0, y: height },
+  ])
+  return join([withColour(lower, pale), withColour(coils, dark), withColour(upper, pale)])
 }
