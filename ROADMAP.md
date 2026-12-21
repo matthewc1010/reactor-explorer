@@ -210,7 +210,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Render budget: at full graphics this part uses at most 48 draw calls and 160,000 triangles, so the whole PWR scene can fit the phone limit (120 and 400,000) after 2.3 and 2.4.
     - Leaving the page and coming back leaks nothing: `renderer.info.memory` returns to the same counts. No objects are made per frame. No console errors.
     - Desktop and phone screenshots match section 4: the inside of the core is clearly visible, and the model is framed inside the stage, below the top bar.
-  - Checks: visual-reviewer: not started
+  - Checks: code-reviewer: FAIL, 1 major, 7 minor ([report](reviews/2.2-code-reviewer.md)): name tags stay visible and stop moving after any change to the label state (`TagLayer.tsx:24-29`, `tagView.ts`). visual-reviewer: checking. One combined fix round goes to the scene-builder after the visual check
 - [ ] **2.3** 3D: primary loop with pumps, steam generators, pressurizer and coolant flow.
   - Criteria:
     - The PWR scene adds four loops around the vessel. Each has a hot leg from the 2.2 outlet nozzle to a tall steam generator, a crossover leg to a reactor coolant pump, and a cold leg back to the inlet nozzle. One pressurizer joins one hot leg through a surge line. Generic, representative proportions.
