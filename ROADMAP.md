@@ -226,7 +226,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - The turbine load label and help text say what it does in this model (lower load lowers power through the coolant temperature, not one for one).
     - Every control works with the keyboard and touch, has an accessible name with its unit, and works in the phone sheet.
     - physics-verifier: on the live page, each control moves the engine outputs the right way.
-  - Checks: code-reviewer: part A FAIL, 1 major, 4 minor ([report](reviews/2.5a-code-reviewer.md)): moving between two reactors with scenes keeps the old page until the new scene loads. Part A fix round 1: re-review FAIL, 1 major (a flaky test) ([report](reviews/2.5a-r2-code-reviewer.md)). Part A fix round 2 of 2 being re-reviewed. Part B: PASS, 0 blocker, 0 major, 7 minor ([report](reviews/2.5b-code-reviewer.md)), with provisional ranges to update from 2.1. physics-verifier (slider direction): after 2.1 merges
+  - Checks: code-reviewer: part A FAIL, 1 major, 4 minor ([report](reviews/2.5a-code-reviewer.md)): moving between two reactors with scenes keeps the old page until the new scene loads. Part A fix round 1: re-review FAIL, 1 major (a flaky test) ([report](reviews/2.5a-r2-code-reviewer.md)). Part A fix round 2: PASS, 0 blocker, 0 major, 5 minor ([report](reviews/2.5a-r3-code-reviewer.md)). Part A merged to `main` on its own on 2026-12-21. Part B: PASS, 0 blocker, 0 major, 7 minor ([report](reviews/2.5b-code-reviewer.md)), with provisional ranges to update from 2.1. physics-verifier (slider direction): after 2.1 merges
 - [ ] **2.6** Readouts, trend charts, warnings, auto-SCRAM and the SCRAM animation.
   - Criteria:
     - The PWR page shows the section 6 readouts that apply, each with its unit: thermal power (MWt and %), electrical output (MWe) and net efficiency, reactivity (pcm and dollars) and period, fuel centreline, coolant inlet and outlet temperatures, pressure, the fuel temperature and boiling margins, and decay heat after a SCRAM.
@@ -677,7 +677,7 @@ Decision (2.5): the desktop control panel stays solid, not blurred, because it s
 
 Process note: agents share the session scratchpad, so log files must carry the step in their name.
 
-Process note (2026-12-20): merging `check/2.8-part1` into `main` also brought in the unchecked 2.8 content, because that check branch was made from the content branch. `main` was put back at once with a revert commit. When 2.8 merges, revert that revert first, or the first six sections will be missing. From now on, merge only the report file from a check branch made on a builder branch (`git checkout <branch> -- reviews/<file>`).
+Process note (2026-12-20): merging `check/2.8-part1` into `main` also brought in the unchecked 2.8 content, because that check branch was made from the content branch. `main` was put back at once with a revert commit. When 2.8 merges, revert that revert first, or the first six sections will be missing. The same happened with the failed 2.5 part A code (merged with its report at `eef259d`, reverted at `d901386`); that revert was undone at `0956a58` just before part A merged. From now on, merge only the report file from a check branch made on a builder branch (`git checkout <branch> -- reviews/<file>`).
 
 Phase 2 setup (orchestrator, 2026-12-20):
 
