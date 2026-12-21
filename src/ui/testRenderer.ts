@@ -185,8 +185,10 @@ const hostConfig = {
   hasInstanceAffectedParent: () => false,
   suspendOnActiveViewTransition: () => {},
   startViewTransition: (...args: unknown[]) => {
-    // The mutation, layout and spawned work callbacks, as React DOM does with no view transitions.
-    for (const index of [5, 6, 8]) (args[index] as () => void)()
+    // The mutation, layout and spawned work callbacks (arguments 3, 4 and 6), as React DOM does with
+    // no view transitions. Its arguments are (suspended state, root container, transition types,
+    // mutation, layout, after mutation, spawned work, passive, error, ...).
+    for (const index of [3, 4, 6]) (args[index] as () => void)()
     return null
   },
   startGestureTransition: () => null,
