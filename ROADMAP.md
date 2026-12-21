@@ -212,7 +212,15 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Desktop and phone screenshots match section 4: the inside of the core is clearly visible, and the model is framed inside the stage, below the top bar.
   - Checks: visual-reviewer: not started
 - [ ] **2.3** 3D: primary loop with pumps, steam generators, pressurizer and coolant flow.
-  - Criteria: to be written before the step starts
+  - Criteria:
+    - The PWR scene adds four loops around the vessel. Each has a hot leg from the 2.2 outlet nozzle to a tall steam generator, a crossover leg to a reactor coolant pump, and a cold leg back to the inlet nozzle. One pressurizer joins one hot leg through a surge line. Generic, representative proportions.
+    - Flow in the pipes moves at a speed that follows the engine's actual core flow (`readouts.coolantFlow`). Hot legs take the outlet temperature and cold legs the inlet temperature, on the 2.2 heat scale. The pumps turn with the flow and coast down when it falls.
+    - A cutaway shows the inside of at least one steam generator (the tube bundle, primary water inside the tubes, secondary water around them). The pressurizer cutaway shows its water level and the steam space above it.
+    - Labelled parts use the `content.components` ids `pressurizer`, `coolant-pump` and `steam-generator`.
+    - Render budget: 2.2 and 2.3 together use at most 90 draw calls and 300,000 triangles at full graphics, over the whole frame, which leaves room for 2.4 inside the phone limit (120 and 400,000).
+    - The default view frames the whole primary system at desktop and phone size, below the top bar. Focus on each new part works.
+    - Low graphics lowers the flow and part detail. Reduced motion stops the flow and pump motion but keeps the colours.
+    - No objects are made per frame. Leaving the page and coming back leaks nothing. No console errors.
   - Checks: visual-reviewer: not started
 - [ ] **2.4** 3D: secondary side with turbine, generator, condenser.
   - Criteria: to be written before the step starts
