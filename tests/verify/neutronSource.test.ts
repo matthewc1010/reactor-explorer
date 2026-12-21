@@ -17,8 +17,18 @@
  *      S = 1e-5 per s:  4.0e-8 and 3.33e-9
  *    With a fast reactor generation time of 4e-7 s and S = 1e-3, rho = -2000 pcm gives 2.0e-8.
  *    The tests work the value out from the data at run time, so they still hold when 2.1 changes
- *    Lambda. The slowest mode below critical fades with a time constant of about 81 to 85 s, so 30
- *    minutes leave only the source-driven level (start state x exp(-1800 / 85) = 6e-10 of it).
+ *    Lambda. The slowest mode below critical fades with a time constant of about 81 to 85 s, so 40
+ *    minutes leave only the source-driven level (start state x exp(-2400 / 85) = 6e-13 of it).
+ *
+ *    The reference point (orchestrator's decision for 2.0): the engine measures reactivity from an
+ *    exact steady state at rated power, so with a source the prompt term uses (rho - f - beta), where
+ *    f = S x Lambda. Below critical the level is then f / (f - rho), not f / (-rho). The two differ by
+ *    a share of about f / |rho|, which is under 1e-5 for every case here (f <= 2e-8, |rho| >= 0.005),
+ *    so the tests keep the plain law that the criterion states.
+ *
+ *    The default (orchestrator's decision for 2.0): when the field is left out, the default is a fixed
+ *    share f of the fission neutrons made each second at rated power, so S = f / Lambda. Every design
+ *    then shuts down to the same level f / (-rho) at the same reactivity, whatever its Lambda.
  *
  * 2. The window after one hour at the deepest shutdown, 1e-10 to 1e-6, follows from the same law: with
  *    |rho| about 0.04 to 0.1 for a PWR, it needs S between about 2e-7 and 2e-3 per s. This is the
@@ -88,21 +98,33 @@ function lawPhysics(
 }
 
 /**
- * Hold a reactivity below critical for 30 minutes and return the level at the end and 5 minutes
- * before. Just after the step, the longest-lived precursor group carries about beta_1 / (beta - rho)
- * of the power: 0.000215 / 0.0115 = 1.9% at -500 pcm. Its mode shrinks by exp(-1800 / 85) = 6.5e-10
- * (see `theory.ts`), leaving 1.2e-11 against a level of 4e-8 for the smaller source: 0.03%.
+ * Hold a reactivity below critical for 40 minutes and return the level at the end and 5 minutes
+ * before.
+ *
+ * CHANGED at the 2.0 check (my own error, not a change to match the code). The prep version held 30
+ * minutes and guessed that the slowest mode starts at about beta_1 / (beta - rho) = 1.9% of the power.
+ * An independent RK4 run of the same equations (step 1e-4 s, S = 1e-5 per s, -500 pcm) gives 4.1506e-8
+ * at 25 minutes and 4.0044e-8 at 30 minutes, a 3.5% change. The leftover mode is 1.5e-9 at 25 minutes
+ * and fades with a time constant of 85 s, so it started at about 7% of the power, not 1.9%. The engine
+ * agreed with RK4 to 2e-7 of the value, so the 1% settled limit failed only because 30 minutes was too
+ * short for the smaller source. At 40 minutes the leftover is 0.07 x exp(-2400 / 85) = 4e-14, and at
+ * 35 minutes 1.5e-11, under 0.04% of the 4e-8 level. The 1% limit and the 5% law limit are unchanged.
  */
 function holdBelowCritical(physics: ReactorPhysics, rhoPcm: number) {
   const engine = createEngine(physics)
   const inputs = { ...physics.referenceInputs, boronPpm: referenceBoron() - rhoPcm }
-  const before = run(engine, 1500, inputs)
+  const before = run(engine, 2100, inputs)
   const end = run(engine, 300, inputs)
   return { before, end }
 }
 
 const HOUR = 3600
 const RHOS = [-500, -1000, -2000, -4000, -6000]
+/**
+ * Each hold is 40 minutes of simulated time, about 1.5 s alone but over 5 s when other agents load the
+ * machine (load average 26 on 24 cores at the 2.0 check). This is a time limit only, not a physics limit.
+ */
+const HOLD_TIMEOUT_MS = 30_000
 
 describe('2.0 criterion 1: below critical, power follows P = -S x Lambda / rho within 5%', () => {
   const cases = [1e-5, 1e-3].flatMap((s) => RHOS.map((rho) => [s, rho] as const))
@@ -123,6 +145,7 @@ describe('2.0 criterion 1: below critical, power follows P = -S x Lambda / rho w
       // Settled: under 1% change in the last 5 minutes.
       expect(Math.abs(end.fissionFraction / before.fissionFraction - 1)).toBeLessThan(0.01)
     },
+    HOLD_TIMEOUT_MS,
   )
 
   test.skipIf(!fieldReady)(
@@ -135,41 +158,63 @@ describe('2.0 criterion 1: below critical, power follows P = -S x Lambda / rho w
       expect(expected).toBeCloseTo(2e-8, 12)
       expect(Math.abs(end.fissionFraction / expected - 1)).toBeLessThan(0.05)
     },
+    HOLD_TIMEOUT_MS,
   )
 
-  /** S = -P rho / Lambda, from a run with the field left out, so the shared default applies. */
-  const impliedDefault = (lambda: number): number => {
-    const { end } = holdBelowCritical(lawPhysics(undefined, lambda), -2000)
-    return (-end.fissionFraction * end.reactivityPcm.total * 1e-5) / lambda
-  }
-  // The three tests below run in order and share the default found by the first.
-  const shared = { slow: NaN }
+  /** The level and reactivity after a hold at -2000 pcm, with the field left out (the shared default). */
+  const defaultRun = (lambda: number) => holdBelowCritical(lawPhysics(undefined, lambda), -2000).end
+  // The three tests below run in order and share what the first one finds.
+  const shared = { level: NaN, rhoPcm: NaN, impliedS: NaN }
 
   test.skipIf(!fieldReady)(
     'the field is optional: with it left out, a positive default applies',
     () => {
-      shared.slow = impliedDefault(2e-5)
-      expect(Number.isFinite(shared.slow)).toBe(true)
-      expect(shared.slow).toBeGreaterThan(0)
+      const end = defaultRun(2e-5)
+      shared.level = end.fissionFraction
+      shared.rhoPcm = end.reactivityPcm.total
+      // S = -P rho / Lambda, the source in 1/s that the level implies.
+      shared.impliedS = (-shared.level * shared.rhoPcm * 1e-5) / 2e-5
+      expect(Number.isFinite(shared.impliedS)).toBe(true)
+      expect(shared.impliedS).toBeGreaterThan(0)
     },
+    HOLD_TIMEOUT_MS,
   )
 
+  /**
+   * CHANGED at the 2.0 check, to match the orchestrator's reading of "one shared default". The prep
+   * version read it as one fixed rate S in 1/s for every design, and checked that two Lambda values 50
+   * times apart imply the same S. The orchestrator chose one fixed share f = S x Lambda instead, so
+   * that every design shuts down to the same level, f / (-rho), at the same reactivity. Both readings
+   * are one shared default. This test now checks the share: the same level for Lambda = 2e-5 s (a
+   * thermal core) and 4e-7 s (a fast core) at the same reactivity, within 1%. The implied S must then
+   * be 50 times larger for the fast core, which is checked too.
+   */
   test.skipIf(!fieldReady)(
-    'the default is shared: a reactor with a 50 times shorter Lambda implies the same S',
+    'the default is a shared share: Lambda values 50 times apart shut down to the same level',
     () => {
-      expect(Number.isFinite(shared.slow), 'the test before must run first').toBe(true)
-      expect(Math.abs(impliedDefault(4e-7) / shared.slow - 1)).toBeLessThan(0.05)
+      expect(Number.isFinite(shared.level), 'the test before must run first').toBe(true)
+      const fast = defaultRun(4e-7)
+      expect(Math.abs(fast.reactivityPcm.total - shared.rhoPcm)).toBeLessThan(0.5)
+      expect(
+        Math.abs(fast.fissionFraction / shared.level - 1),
+        `fast ${fast.fissionFraction}, thermal ${shared.level}`,
+      ).toBeLessThan(0.01)
+      const fastS = (-fast.fissionFraction * fast.reactivityPcm.total * 1e-5) / 4e-7
+      expect(Math.abs(fastS / shared.impliedS / 50 - 1)).toBeLessThan(0.01)
     },
+    HOLD_TIMEOUT_MS,
   )
 
   test.skipIf(!fieldReady)(
     'the default is in the same unit as the field: setting the field to it gives the same level',
     () => {
-      expect(Number.isFinite(shared.slow), 'the first test must run first').toBe(true)
-      const { end } = holdBelowCritical(lawPhysics(shared.slow), -2000)
-      const expected = sourceDrivenLevel(pwr.kinetics, shared.slow, end.reactivityPcm.total)
+      expect(Number.isFinite(shared.impliedS), 'the first test must run first').toBe(true)
+      const { end } = holdBelowCritical(lawPhysics(shared.impliedS), -2000)
+      const expected = sourceDrivenLevel(pwr.kinetics, shared.impliedS, end.reactivityPcm.total)
       expect(Math.abs(end.fissionFraction / expected - 1)).toBeLessThan(0.05)
+      expect(Math.abs(end.fissionFraction / shared.level - 1)).toBeLessThan(0.01)
     },
+    HOLD_TIMEOUT_MS,
   )
 })
 
