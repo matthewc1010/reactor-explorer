@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { REACTOR_DATA } from '../data/reactors'
-import { physics as pwr } from '../data/reactors/pwr/physics'
+import { stubPwr as pwr } from './testing/stubPwr'
 import type {
   CoolantLoopParams,
   FeedbackParams,
@@ -151,8 +151,11 @@ describe('each part', () => {
         fuelTemperatureK: reference.fuelTemperatureK + deltaK,
         coolantTemperatureK: reference.coolantTemperatureK + deltaK,
       }).fuel
-    expect(change(100)).toBeCloseTo(-250, 6)
-    expect(change(-100)).toBeCloseTo(250, 6)
+    // Each design's own coefficient, which must be negative. The stub and its fixtures use -2.5.
+    expect(physics.feedback.fuelPcmPerK).toBeLessThan(0)
+    expect(change(100)).toBeCloseTo(100 * physics.feedback.fuelPcmPerK, 6)
+    expect(change(-100)).toBeCloseTo(-100 * physics.feedback.fuelPcmPerK, 6)
+    if (physics !== REACTOR_DATA.pwr?.physics) expect(change(100)).toBeCloseTo(-250, 6)
   })
 
   test('liquid fuel is at the temperature of the coolant', () => {

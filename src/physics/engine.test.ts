@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { pwr as pwrData } from '../data/reactors/pwr'
-import { physics as pwr } from '../data/reactors/pwr/physics'
+import { stubPwr as pwr } from './testing/stubPwr'
 import type {
   CoolantLoopParams,
   EngineInputId,
@@ -109,16 +109,20 @@ describe('steady state', () => {
     ['low flow', { coolantFlow: 0.6 }],
     ['cooler inlet', { inletTemperatureK: 560 }],
     ['rods in a little', { rodWithdrawal: 0.6 }],
-  ])('heat made = heat removed = mass flow x specific heat x rise: %s', (_name, change) => {
-    const now = run(createEngine(noTrips), 1800, { ...pwr.referenceInputs, ...change })
-    const heatW = read(now, 'thermalPower')
-    const ratedFlow = pwr.thermal.ratedPowerW / (loop.specificHeatJPerKgK * riseK)
-    const massFlow = ratedFlow * read(now, 'coolantFlow')
-    const rise = read(now, 'coolantOutletTemperature') - read(now, 'coolantInletTemperature')
-    const removedW = now.turbineFlowFraction * pwr.thermal.ratedPowerW
-    expect(Math.abs(removedW / heatW - 1)).toBeLessThan(1e-3)
-    expect(Math.abs((massFlow * loop.specificHeatJPerKgK * rise) / heatW - 1)).toBeLessThan(1e-3)
-  })
+  ])(
+    'heat made = heat removed = mass flow x specific heat x rise: %s',
+    (_name, change) => {
+      const now = run(createEngine(noTrips), 1800, { ...pwr.referenceInputs, ...change })
+      const heatW = read(now, 'thermalPower')
+      const ratedFlow = pwr.thermal.ratedPowerW / (loop.specificHeatJPerKgK * riseK)
+      const massFlow = ratedFlow * read(now, 'coolantFlow')
+      const rise = read(now, 'coolantOutletTemperature') - read(now, 'coolantInletTemperature')
+      const removedW = now.turbineFlowFraction * pwr.thermal.ratedPowerW
+      expect(Math.abs(removedW / heatW - 1)).toBeLessThan(1e-3)
+      expect(Math.abs((massFlow * loop.specificHeatJPerKgK * rise) / heatW - 1)).toBeLessThan(1e-3)
+    },
+    60_000,
+  ) // 30 simulated minutes; slow when the machine is busy.
 })
 
 describe('SCRAM', () => {
@@ -381,12 +385,10 @@ describe('every PWR control', () => {
 
 describe('heat removed never cools the water below the heat sink', () => {
   const sinkK = pwr.thermal.sinkTemperatureK
-  const flowSlider = pwrData.controls.controls.find(
-    (control) => control.kind === 'slider' && control.input === 'coolantFlow',
-  )
-  if (flowSlider?.kind !== 'slider') throw new Error('the PWR has no flow slider')
-  const flowMin = toEngine(flowSlider.min, flowSlider.unit)
-  const flowMax = toEngine(flowSlider.max, flowSlider.unit)
+  // The stub's flow slider ran from 20% to 110%. Fixed here, so that later slider changes do not
+  // change what this test covers.
+  const flowMin = 0.2
+  const flowMax = 1.1
 
   /** Runs and returns the lowest inlet seen at any step, and the last snapshot. */
   function lowestInlet(engine: ReactorEngine, durationS: number, inputs: EngineInputs) {

@@ -10,7 +10,7 @@ export const controls: ReactorControls = {
       unit: '%',
       min: 0,
       max: 100,
-      default: 70,
+      default: 88,
       step: 1,
       help: 'Rods absorb neutrons. Pull them out to raise power.',
     },
@@ -134,6 +134,13 @@ export const controls: ReactorControls = {
       help: 'High pressure stops the water from boiling.',
     },
     {
+      id: 'coolantFlow',
+      label: 'Core coolant flow',
+      unit: '%',
+      decimals: 0,
+      help: 'Water flowing through the core, compared with full flow. It lags the pumps, and some water keeps flowing by natural circulation when they stop.',
+    },
+    {
       id: 'boilingMargin',
       label: 'Margin to boiling',
       unit: 'Δ°C',
@@ -163,6 +170,11 @@ export const controls: ReactorControls = {
       amber: 'The water leaving the core is getting close to boiling.',
       red: 'The water leaving the core is about to boil.',
       scram: 'The reactor shut itself down because the water was about to boil.',
+    },
+    'coolant-flow': {
+      amber: 'Coolant flow through the core is low, so the water is heating up more.',
+      red: 'Coolant flow is far too low to carry the heat away. Raise the flow.',
+      scram: 'The reactor shut itself down because coolant flow was too low.',
     },
   },
 }
