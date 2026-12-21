@@ -5,13 +5,13 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 2 (PWR, the reference page)
-- **Step:** 2.0 (neutron source). 2.2, 2.5 and 2.8 run at the same time, as section 12.6 allows.
+- **Step:** 2.1 (PWR physics parameters). 2.2, 2.5, 2.6 and 2.8 run at the same time, as section 12.6 allows.
 - **Sub-item:** none
 - **Next gate:** Gate 2 after step 2.9
 
 ## Overall progress
 
-**15 of 50 steps done (30%)**
+**16 of 50 steps done (32%)**
 
 Counted from this file. A step counts when its box is ticked. Sub-items and gates do not count as steps.
 
@@ -181,14 +181,14 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
 
 ## Phase 2: PWR, the reference page
 
-- [ ] **2.0** Shared engine: a small neutron source, so that a restart after a long shutdown is realistic. Added on 2026-12-18 with the owner's approval. `physics-builder` builds it before 2.1. The `physics-verifier` writes its tests from these criteria at the same time, then runs the full regression suite, because it changes the shared engine.
+- [x] **2.0** Shared engine: a small neutron source, so that a restart after a long shutdown is realistic. Added on 2026-12-18 with the owner's approval. `physics-builder` builds it before 2.1. The `physics-verifier` writes its tests from these criteria at the same time, then runs the full regression suite, because it changes the shared engine.
   - Criteria:
     - Point kinetics has a constant source term, set from the optional `kinetics.neutronSourcePerS` (fraction of full-power population per second) with one shared default. Decided on 2026-12-20: the default is a fixed share f = S x Λ = 1e-10, so every design shuts down to the same level for the same reactivity, and the prompt term uses ρ - f so that full power stays exactly steady. With the source, the steady power below critical follows P = -S x Λ / ρ within 5%, for reactivity from -500 to -6000 pcm.
     - After one hour shut down at the deepest reactivity the controls allow, fission power settles between 1e-10 and 1e-6 of full power. It never falls to the solver's lower limit (`MIN_POWER`).
     - After that hour, with boron back at its default (as a real restart dilutes boron), rods withdrawn to +300 pcm bring fission power to 1% of full power within 10 minutes of simulated time. The rise follows the stable period that point kinetics predicts, within 10%.
     - At steady full power the source changes fission power by less than 0.01%. Every existing engine test and verifier test still passes unchanged.
     - No NaN or infinite values at any speed, through SCRAM, reset and a long shutdown. Energy balance still holds within the limit already set in 1.6.
-  - Checks: physics-verifier: not started
+  - Checks: physics-verifier: PASS, 0 blocker, 0 major, 3 minor ([report](reviews/2.0-physics-verifier.md)). Both design decisions judged sound. Full regression suite passes on `main` after the merge.
 - [ ] **2.1** PWR physics parameters; steady state test passes.
   - Criteria:
     - `src/data/reactors/pwr/physics.ts` describes a generic large four-loop PWR of about 3400 MWt, not one company's plant. Every value has a source or an "approximate" note in a comment, and the stub note is gone.
@@ -631,6 +631,22 @@ From the 1.6 build, for Phase 2:
 - The coolant flow slider has no "now" mark, because only the pumps lag. Decide in 2.5 whether it should show the real flow.
 - Render budget: a full PWR page is estimated at 95 to 100 draw calls and 380k triangles. That is close to the phone limit of 400k triangles, so phones need lighter models or should start in low graphics (2.2 to 2.4).
 - There is no limit for low coolant flow. Real PWRs trip on it. Decide in 2.1.
+
+From the 2.0 check:
+
+- `src/physics/kinetics.ts:120`: `maxGrowthRatePerS` leaves out f. The effect is 1e-10 and on the safe side; add a comment.
+- `src/physics/engine.test.ts:344` and `tests/verify/kinetics.test.ts:251` pass the old 5 s limit only on a quiet machine (now 15 s).
+- The `neutronSourcePerS` doc in `types.ts` did not say the default is a fixed share. Fixed by the orchestrator in the 2.0 merge.
+
+From the 2.5 part A re-review:
+
+- `src/ui/testRenderer.ts` runs React's client path through React Three Fiber's bundled `react-reconciler`, an internal path with about 130 hand-written members. Replace it with a DOM test environment (`happy-dom` as a dev dependency, opted in per file), then delete it. Needs the orchestrator to add the package.
+
+From the browser suites at the 2.0 merge (same on `main` before the merge):
+
+- `layout.spec.ts:679` ("Escape closes the sheet after a touch on the text in the sheet") is marked `test.fail` for a known 1.1 bug, but now passes, so Playwright reports it as failed. Check whether the bug is gone and remove the mark if so.
+- Deep link after a reload (`layout.spec.ts:242`) fails for 2 to 5 reactors per run from aborted font requests, more often under load.
+- The `/dev/kit` selector, heading and sideways scroll tests time out under load.
 
 From the 2.8 part 1 fact checks:
 

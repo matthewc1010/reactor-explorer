@@ -70,7 +70,9 @@ export interface KineticsParams {
   /**
    * Constant neutron source, as a fraction of the full-power neutron population per second. It keeps
    * power from falling without limit in a long shutdown, so a restart takes a realistic time. Leave
-   * out for the engine's shared default.
+   * out for the engine's shared default. That default is a fixed share f = S x Λ = 1e-10 of the fission
+   * neutrons made at rated power, so in 1/s it is 1e-10 / `promptGenerationTimeS` and differs between
+   * designs. Every design then shuts down to the same level for the same reactivity.
    */
   readonly neutronSourcePerS?: number
 }
