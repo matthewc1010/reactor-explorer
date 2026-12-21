@@ -85,7 +85,7 @@ describe('the types and the validator accept other designs', () => {
       feedback: { fuelPcmPerK: -2, coolantPcmPerK: -1 },
       limits: [],
       inputRatesPerS: { rodWithdrawal: 0.02 },
-      referenceInputs: { rodWithdrawal: 0.7 },
+      referenceInputs: { rodWithdrawal: physics.referenceInputs.rodWithdrawal },
       thermal: newThermal,
       ...change,
     },

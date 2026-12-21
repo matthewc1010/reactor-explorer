@@ -104,7 +104,23 @@ describe('a readout', () => {
 })
 
 describe('the plant status', () => {
-  const fine = { thermalPowerFraction: 1, fuelCentrelineTemperature: 1300, boilingMargin: 19 }
+  /** A value for each level of a PWR limit, from the data, so the tests follow its numbers. */
+  const levelsOf = (id: LimitParams['id']) => {
+    const limit = limits.find((each) => each.id === id)!
+    const step = limit.red - limit.amber
+    return {
+      normal: limit.amber - step,
+      amber: (limit.amber + limit.red) / 2,
+      red: limit.red + step / 2,
+      far: limit.red + 4 * step,
+    }
+  }
+  const power = levelsOf('power')
+  const boiling = levelsOf('boiling-margin')
+  // Every PWR limit well inside its normal range.
+  const fine: Partial<Record<ReadoutId, number>> = Object.fromEntries(
+    limits.map((limit) => [limit.readout, levelsOf(limit.id).normal]),
+  )
   const follow = () => {
     const track = trackPlantStatus(limits, limitMessages)
     return (
@@ -117,7 +133,7 @@ describe('the plant status', () => {
   test('shows the worst limit, and normal when nothing is wrong', () => {
     const status = follow()
     expect(status({}).level).toBe('normal')
-    expect(status({ thermalPowerFraction: 1.06, boilingMargin: 3 })).toEqual({
+    expect(status({ thermalPowerFraction: power.amber, boilingMargin: boiling.red })).toEqual({
       level: 'red',
       message: limitMessages['boiling-margin']!.red,
     })
@@ -125,25 +141,44 @@ describe('the plant status', () => {
 
   test('keeps the same object until something changes', () => {
     const status = follow()
-    const first = status({ thermalPowerFraction: 1.06 }, 0)
-    expect(status({ thermalPowerFraction: 1.07 }, 100)).toBe(first)
-    expect(status({ thermalPowerFraction: 1.2 }, 200)).not.toBe(first)
+    const first = status({ thermalPowerFraction: power.amber }, 0)
+    expect(status({ thermalPowerFraction: power.amber * 1.001 }, 100)).toBe(first)
+    expect(status({ thermalPowerFraction: power.far }, 200)).not.toBe(first)
   })
 
   test.each([undefined, NaN, Infinity])('with %s it does not say that all is well', (value) => {
     const status = follow()
     expect(status({ fuelCentrelineTemperature: value })).toMatchObject({ level: 'unknown' })
     // A known warning matters more than a missing value.
-    expect(status({ fuelCentrelineTemperature: value, boilingMargin: 8 }).level).toBe('amber')
+    expect(status({ fuelCentrelineTemperature: value, boilingMargin: boiling.amber }).level).toBe(
+      'amber',
+    )
   })
 
   test('a SCRAM comes before any warning and gives its cause', () => {
     const status = (cause: ScramState['cause']) =>
-      follow()({ thermalPowerFraction: 2 }, 0, { atTimeS: 5, cause })
+      follow()({ thermalPowerFraction: power.far }, 0, { atTimeS: 5, cause })
     expect(status('power')).toEqual({ level: 'scram', message: limitMessages.power!.scram })
     expect(status('manual').message).toContain('You shut the reactor down')
     // This reactor has no words for a void limit, so a general sentence is used.
     expect(status('void').message).toContain('a limit was crossed')
+  })
+})
+
+test('low coolant flow warns, then names itself as the cause of the SCRAM', () => {
+  const flow = limits.find((limit) => limit.id === 'coolant-flow')!
+  const messages = limitMessages['coolant-flow']!
+  const track = trackPlantStatus(limits, limitMessages)
+  // Every other limit at its normal reference value.
+  const readouts = { thermalPowerFraction: 1, fuelCentrelineTemperature: 900, boilingMargin: 20 }
+  const at = (coolantFlow: number, nowMs: number, scram: ScramState | null = null) =>
+    track({ scram, readouts: { ...readouts, coolantFlow } }, nowMs)
+  expect(at(1, 0).level).toBe('normal')
+  expect(at((flow.amber + flow.red) / 2, 100)).toEqual({ level: 'amber', message: messages.amber })
+  expect(at(flow.red - 0.01, 200)).toEqual({ level: 'red', message: messages.red })
+  expect(at(0.5, 300, { atTimeS: 1, cause: 'coolant-flow' })).toEqual({
+    level: 'scram',
+    message: messages.scram,
   })
 })
 

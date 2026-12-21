@@ -175,11 +175,13 @@ describe('simulation loop', () => {
 
   it('passes the slider targets to the engine', () => {
     const { loop, store, engine, run, snapshot } = start(60)
-    store.getState().setTarget('rodWithdrawal', 0.75)
+    // A little further out than the reference point in the data, so power rises a little.
+    const rodsOut = pwr.physics.referenceInputs.rodWithdrawal! + 0.05
+    store.getState().setTarget('rodWithdrawal', rodsOut)
     loop.frame(16)
-    expect(vi.mocked(engine.step).mock.calls.at(-1)![1].rodWithdrawal).toBe(0.75)
+    expect(vi.mocked(engine.step).mock.calls.at(-1)![1].rodWithdrawal).toBe(rodsOut)
     run(5000, 16)
-    expect(snapshot().rodWithdrawal).toBeCloseTo(0.75, 9)
+    expect(snapshot().rodWithdrawal).toBeCloseTo(rodsOut, 9)
     expect(snapshot().readouts.thermalPowerFraction).toBeGreaterThan(1)
   })
 
