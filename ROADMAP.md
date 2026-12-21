@@ -250,7 +250,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Plain, simple language with no em dashes. Key ideas cover why pressure stops boiling, why water is the moderator, negative feedback and boron.
     - Two or three "try this" experiments use the real PWR controls, and what each says will happen does happen in the 2.1 model. They are written after 2.1 merges.
     - fact-checker: every number and claim is checked against its source.
-  - Checks: fact-checker: sources gathered first ([sources](reviews/2.8-fact-checker-sources.md)). Sections 1 to 6: FAIL, 1 major, 12 minor ([report](reviews/2.8-part1-fact-checker.md)): the efficiency does not say gross or net. Fix round 1: all 13 fixed, but re-check FAIL, 1 new major, 4 minor ([report](reviews/2.8-part1-r2-fact-checker.md)): no cited page states the net efficiency. Fix round 2 of 2. Try this: waits for 2.1
+  - Checks: fact-checker: sources gathered first ([sources](reviews/2.8-fact-checker-sources.md)). Sections 1 to 6: FAIL, 1 major, 12 minor ([report](reviews/2.8-part1-fact-checker.md)): the efficiency does not say gross or net. Fix round 1: all 13 fixed, but re-check FAIL, 1 new major, 4 minor ([report](reviews/2.8-part1-r2-fact-checker.md)): no cited page states the net efficiency. Fix round 2: PASS, 0 blocker, 0 major, 2 minor ([report](reviews/2.8-part1-r3-fact-checker.md)). Sections 1 to 6 stay on `step/2.8-content` until try this is written and checked. Try this: waits for 2.1
 - [ ] **2.9** Review: desktop and phone, fps check, screenshots.
   - Criteria: to be written before the step starts
   - Checks: visual-reviewer, code-reviewer (full pass): not started
@@ -631,6 +631,11 @@ From the 1.6 build, for Phase 2:
 - The coolant flow slider has no "now" mark, because only the pumps lag. Decide in 2.5 whether it should show the real flow.
 - Render budget: a full PWR page is estimated at 95 to 100 draw calls and 380k triangles. That is close to the phone limit of 400k triangles, so phones need lighter models or should start in low graphics (2.2 to 2.4).
 - There is no limit for low coolant flow. Real PWRs trip on it. Decide in 2.1.
+
+From the 2.8 part 1 fact checks:
+
+- "About 33% net for the US fleet" may read as US PWRs only. Suggested: "About 33% net (US average for all nuclear plants), about 33 to 37% gross" (`content.ts:249`).
+- The EIA heat rate table shows no percentage. Also cite the EIA FAQ (id=107), which states the net basis and that 10,500 Btu means 33%.
 
 From the 2.5 part A code review:
 
