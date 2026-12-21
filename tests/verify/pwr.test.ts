@@ -89,6 +89,7 @@ function typical() {
 }
 
 const celsius = (k: number) => toDisplay(k, '°C')
+const celsiusOf = (k: number | undefined) => (k === undefined ? undefined : celsius(k))
 
 interface Range {
   readonly min: number
@@ -161,6 +162,15 @@ function expectDirection(input: EngineInputId, value: number, end: EngineSnapsho
   // At least 0.1% of power, or 0.1 K at the outlet, in the right direction.
   const least = effect.readout === 'power' ? 0.001 : 0.1
   expect(change * sign, label).toBeGreaterThan(least)
+  // Added in the 2.1 check (from engine.test.ts): the electrical output follows the thermal power.
+  if (effect.readout === 'power') {
+    const rated = createEngine(pwr).snapshot()
+    const electrical = read(end, 'electricalPower') - read(rated, 'electricalPower')
+    expect(
+      electrical * sign,
+      `${label}: electrical output changed by ${electrical} W`,
+    ).toBeGreaterThan(0)
+  }
 }
 
 describe('2.1 criterion 1: a generic large four-loop PWR of about 3400 MWt', () => {
@@ -263,6 +273,40 @@ describe('2.1 criterion 2: steady state at the default inputs', () => {
   })
 })
 
+describe('2.1 criterion 2, against the typical values the file exports (added in the 2.1 check)', () => {
+  // The criterion says "within 5% of the typical values written in the file". The test above works the
+  // typical values out from the reference point; this one reads the file's own `typicalValues` export.
+  test('inlet, outlet, centreline, pressure, efficiency and power are within 5% of typicalValues', () => {
+    const exportsOf: Readonly<Record<string, unknown>> = pwrPhysicsModule
+    const table = exportsOf['typicalValues'] as Readonly<Record<string, number>> | undefined
+    expect(table, 'no typicalValues export').toBeDefined()
+    if (!table) return
+    const end = run(createEngine(pwr), 600, defaults)
+    const pairs: [string, number, number | undefined][] = [
+      ['thermal power', read(end, 'thermalPower'), table['thermalPowerW']],
+      [
+        'inlet',
+        celsius(read(end, 'coolantInletTemperature')),
+        celsiusOf(table['coolantInletTemperatureK']),
+      ],
+      ['outlet', celsius(outlet(end)), celsiusOf(table['coolantOutletTemperatureK'])],
+      [
+        'centreline',
+        celsius(read(end, 'fuelCentrelineTemperature')),
+        celsiusOf(table['fuelCentrelineTemperatureK']),
+      ],
+      ['pressure', read(end, 'pressure'), table['pressurePa']],
+      ['efficiency', read(end, 'efficiency'), table['efficiency']],
+    ]
+    for (const [name, got, want] of pairs) {
+      expect(want, `typicalValues has no ${name}`).toBeDefined()
+      expect(Math.abs(got / (want ?? NaN) - 1), `${name}: ${got} against ${want}`).toBeLessThan(
+        0.05,
+      )
+    }
+  })
+})
+
 describe('2.1 criterion 3: SCRAM from full power', () => {
   test('fission under 10% within 5 s, total heat under 10% within 10 s, decay heat on Way-Wigner', () => {
     const engine = createEngine(pwr)
@@ -308,15 +352,31 @@ describe('2.1 criterion 3: SCRAM from full power', () => {
 })
 
 describe('2.1 criterion 4: each input moved alone settles in the right direction', () => {
-  /** Small moves that any large PWR must take without a trip. Engine units. */
+  /**
+   * Small moves that any large PWR must take without a trip. Engine units.
+   *
+   * Changed in the 2.1 check: boron -20 ppm became -5 ppm, because my prep value was wrong for this
+   * engine. -20 ppm is +160 pcm. This engine holds the steam side at a fixed temperature (the sink), so
+   * power settles where the power defect cancels the added reactivity, not where the turbine asks. A
+   * large PWR at full power has a total power coefficient of about -16 pcm per 1% of power (the
+   * example values in the NRC Westinghouse manual, section 2.1, ML11223A207: Doppler only -10 pcm/%,
+   * plus a moderator coefficient of -20 pcm/F times the average temperature program of 28 F per 100%
+   * power from section 1.2), and other references give up to about -30 pcm/%. So 160 pcm settles about
+   * 5% to 10% higher, and the fast boron in the data (2 ppm/s) adds an overshoot on the way. A trip at
+   * 109% is a fair result, so the test cannot ask for no trip. My prep value assumed a plant whose power
+   * follows the turbine. -5 ppm (one slider step) is +40 pcm, about +1.3% to +2.5%. The power-raising
+   * end of boron is still checked at the edge of the safe range in criterion 5 (790 ppm in the 2.1 data).
+   */
   const SMALL: [EngineInputId, number][] = [
     ['rodWithdrawal', 0.05],
     ['rodWithdrawal', -0.05],
     ['boronPpm', 20],
-    ['boronPpm', -20],
+    ['boronPpm', -5],
     ['inletTemperatureK', 2],
     ['inletTemperatureK', -2],
     ['load', -0.1],
+    // Added in the 2.1 check, from the direction table in engine.test.ts, which moved to the stub.
+    ['load', 0.05],
   ]
 
   /**
@@ -406,6 +466,31 @@ describe('2.1 criterion 5: safe input ranges, with no NaN or infinite values', (
     },
   )
 
+  /**
+   * Added in the 2.1 check, from engine.test.ts (which moved to the stub): every corner of the real
+   * sliders, all at an end at once, with the real limits and then a SCRAM, stays free of NaN and
+   * infinite values. Trips are allowed. In parts of 8 corners, so no one test runs long.
+   */
+  const corners = Array.from({ length: 2 ** sliders.length }, (_, bits): EngineInputs =>
+    Object.fromEntries(
+      sliders.map(({ input, min, max }, i) => [input, (bits >> i) & 1 ? max : min]),
+    ),
+  )
+  test.each(Array.from({ length: Math.ceil(corners.length / 8) }, (_, part) => part))(
+    'every corner of the real sliders stays free of NaN, part %d',
+    (part) => {
+      for (const corner of corners.slice(part * 8, (part + 1) * 8)) {
+        const engine = createEngine(pwr)
+        const bad: string[] = []
+        run(engine, 150, corner, (s) => bad.push(...nonFinite(s)), 0.5)
+        engine.scram('manual')
+        run(engine, 60, corner, (s) => bad.push(...nonFinite(s)), 0.5)
+        expect(bad.slice(0, 5), JSON.stringify(corner)).toEqual([])
+      }
+    },
+    120_000,
+  )
+
   test.each(
     sliders.flatMap((s) => [[s.input, 'min', s.min] as const, [s.input, 'max', s.max] as const]),
   )('%s at its slider %s (%d): no NaN or infinite values, trips allowed', (input, _end, value) => {
@@ -472,6 +557,33 @@ describe('2.1 criterion 7: the neutron source has a PWR value, and a restart wor
       expect(Number.isFinite(s ?? NaN)).toBe(true)
       expect(s ?? 0).toBeGreaterThan(0)
     },
+  )
+
+  /**
+   * Added in the 2.1 check, from the task brief: a shutdown margin of 1000 pcm or more. With the control
+   * rods fully in (slider at 0, no SCRAM, so the shutdown rods stay out), every other slider at its
+   * default, and an hour for the core to cool to the sink, the core must be at least 1000 pcm below
+   * critical. Real plants keep at least about 1300 pcm with every rod in but the strongest one; this
+   * test asks less, because it leaves the shutdown rods out altogether.
+   * Expected from the data by hand: rods -(curve(0.88) - curve(0)), plus fuel and coolant warming back
+   * as both cool to the sink. For the 2.1 values: -3461 + 2 x 324 + 40 x 25.7 = about -1800 pcm.
+   */
+  test.skipIf(!dataDone)(
+    'rods fully in, other sliders at default, after an hour: at least 1000 pcm below critical (waits for 2.1)',
+    () => {
+      const engine = createEngine(pwr)
+      const bad: string[] = []
+      let highest = -Infinity
+      const end = run(engine, 3600, { ...defaults, rodWithdrawal: 0 }, (s) => {
+        bad.push(...nonFinite(s))
+        if (s.timeS > 60) highest = Math.max(highest, s.reactivityPcm.total)
+      })
+      expect(bad).toEqual([])
+      expect(end.scram).toBeNull()
+      expect(highest).toBeLessThanOrEqual(-1000)
+      expect(end.reactivityPcm.total).toBeLessThanOrEqual(-1000)
+    },
+    120_000,
   )
 
   // Criterion 2 of 2.0 (the floor after an hour) already runs on the PWR data in neutronSource.test.ts,
