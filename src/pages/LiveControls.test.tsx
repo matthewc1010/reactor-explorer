@@ -2,7 +2,7 @@ import { renderToString } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import { pwr } from '../data/reactors/pwr'
 import { DEFAULT_VIEW, useSimulation } from '../store/simulation'
-import { createTestRoot, settle } from '../ui/testRenderer'
+import { createTestRoot, waitFor } from '../ui/testRenderer'
 import { UNITS, VIEW } from '../ui/text'
 import { LiveControls, LiveViewSwitches } from './LiveControls'
 
@@ -30,26 +30,31 @@ test('the view switches write the store view settings, and show the new state', 
   const { setView } = useSimulation.getState()
   setView(DEFAULT_VIEW)
   const root = createTestRoot()
-  root.render(<LiveViewSwitches />)
-  await settle()
-  const press = async (label: string) => {
+  const checked = (label: string) => root.find('aria-label', label)?.props['aria-checked']
+  /** Presses a switch, then waits until it shows the state the test expects. */
+  const press = async (label: string, expected: boolean) => {
     const onClick = root.find('aria-label', label)?.props.onClick
     if (typeof onClick !== 'function') throw new Error(`no switch "${label}"`)
     onClick()
-    await settle()
+    await waitFor(() => checked(label) === expected)
   }
-  const checked = (label: string) => root.find('aria-label', label)?.props['aria-checked']
+  try {
+    root.render(<LiveViewSwitches />)
+    await waitFor(() => checked(VIEW.lowGraphics) !== undefined)
 
-  await press(VIEW.lowGraphics)
-  expect(useSimulation.getState().view).toEqual({ ...DEFAULT_VIEW, lowGraphics: true })
-  expect(checked(VIEW.lowGraphics)).toBe(true)
+    await press(VIEW.lowGraphics, true)
+    expect(useSimulation.getState().view).toEqual({ ...DEFAULT_VIEW, lowGraphics: true })
+    expect(checked(VIEW.lowGraphics)).toBe(true)
 
-  await press(VIEW.labels)
-  expect(useSimulation.getState().view).toEqual({ showLabels: false, lowGraphics: true })
-  expect(checked(VIEW.labels)).toBe(false)
+    await press(VIEW.labels, false)
+    expect(useSimulation.getState().view).toEqual({ showLabels: false, lowGraphics: true })
+    expect(checked(VIEW.labels)).toBe(false)
 
-  await press(VIEW.lowGraphics)
-  expect(useSimulation.getState().view.lowGraphics).toBe(false)
-  root.unmount()
-  setView(DEFAULT_VIEW)
+    await press(VIEW.lowGraphics, false)
+    expect(useSimulation.getState().view.lowGraphics).toBe(false)
+    expect(checked(VIEW.lowGraphics)).toBe(false)
+  } finally {
+    root.unmount()
+    setView(DEFAULT_VIEW)
+  }
 })

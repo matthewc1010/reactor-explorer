@@ -2,24 +2,10 @@ import type { ComponentType } from 'react'
 import { lazy, startTransition } from 'react'
 import { expect, test } from 'vitest'
 import { SceneSlot } from './SceneSlot'
-import { createTestRoot, settle } from './testRenderer'
+import { createTestRoot, waitFor } from './testRenderer'
 
 const WAITING = 'Waiting for the scene'
 const FAILED = 'The scene could not start.'
-/**
- * React can wait up to 300 ms before it swaps a loading placeholder for content, and a busy machine
- * can stall for longer. So each step waits for what it expects, up to this deadline, and checks
- * after. A bug that keeps the wrong screen still fails, at the deadline.
- */
-const DEADLINE_MS = 3000
-const POLL_MS = 20
-
-/** Waits until `check` is true, or until the deadline. The test then asserts. */
-async function waitFor(check: () => boolean): Promise<void> {
-  const end = Date.now() + DEADLINE_MS
-  while (!check() && Date.now() < end) await settle(POLL_MS)
-}
-
 /** A lazy scene that loads only when the test says so. */
 function slowScene(name: string) {
   const gate: { open: () => void } = { open: () => {} }

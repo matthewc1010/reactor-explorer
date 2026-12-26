@@ -261,3 +261,14 @@ export function createTestRoot(onError: (error: unknown) => void = () => {}): Te
 export function settle(ms = 0): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
+
+/**
+ * Waits until `check` is true, checking every 20 ms, or until the deadline. The test asserts after,
+ * so a wrong screen still fails, at the deadline. React renders on its own queue and can wait up to
+ * 300 ms to reveal content, and a busy machine can stall for longer, so a single `settle()` is not
+ * enough before an assertion.
+ */
+export async function waitFor(check: () => boolean, deadlineMs = 3000): Promise<void> {
+  const end = Date.now() + deadlineMs
+  while (!check() && Date.now() < end) await settle(20)
+}

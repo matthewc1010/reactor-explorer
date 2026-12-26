@@ -1,4 +1,5 @@
 import type { ReactorControls } from '../../types'
+import { physics } from './physics'
 
 /**
  * Slider ranges, in display units. Each default gives the 100% steady state of the physics reference
@@ -8,8 +9,10 @@ import type { ReactorControls } from '../../types'
  *
  * - Rods, 0 to 100%: the whole travel is safe. Fully out adds only about 2% power (102%), because
  *   at full power the rods are already nearly all the way out. Rods alone cannot reach a warning.
- * - Boron, 780 to 1300 ppm: 795 ppm is amber (102.4% on the way), 790 ppm red (104.8%), 785 ppm or
- *   less trips on power within 7 s. 1300 ppm is a deep shutdown, about 1.4% power.
+ * - Boron, 780 to 1300 ppm: the warnings come from the peak on the way, not the settled power. 795 ppm
+ *   peaks at about 104.5% (amber) and settles at 102.4% (normal). 790 ppm peaks at about 107% (red)
+ *   and settles near 105% (amber), with no trip. 785 ppm or less trips on power within 7 s. 1300 ppm
+ *   is a deep shutdown, about 1.5% power.
  * - Coolant flow, 0 to 110%: 92% is amber, 88% red, 85% or less trips on low flow. Pumps off trips
  *   in about 2 s, and natural circulation keeps some water moving. 110% is the top of the safe range.
  * - Inlet, 285 to 322 °C: 290 °C is amber (105% power), 289 °C red, 288 °C or colder trips on power.
@@ -19,6 +22,16 @@ import type { ReactorControls } from '../../types'
  *   leaves, the water heats until it is about to boil and the reactor trips after about 80 s, and the
  *   physics checks of a long, deep shutdown (2.0 and 2.1) need the lowest settings to settle.
  */
+/** The low flow limit from physics.ts, so the flow help text follows its levels. */
+const flowLimit = physics.limits.find((limit) => limit.id === 'coolant-flow')
+const percent = (fraction: number) => Math.round(fraction * 100)
+const flowLevels =
+  flowLimit?.scram === undefined
+    ? ''
+    : ` Below ${percent(flowLimit.amber)}% a warning shows, and below ${percent(flowLimit.scram)}% the reactor trips, so the low end shuts it down.`
+/** How fast boron changes here, ppm per second, from physics.ts. */
+const boronRate = physics.inputRatesPerS?.boronPpm
+
 const RANGES = {
   rodWithdrawal: { min: 0, max: 100, default: 88, step: 1 },
   boronPpm: { min: 780, max: 1300, default: 800, step: 5 },
@@ -43,7 +56,7 @@ export const controls: ReactorControls = {
       label: 'Boron concentration',
       unit: 'ppm',
       ...RANGES.boronPpm,
-      help: 'Boron dissolved in the water absorbs neutrons. More boron lowers power. Less raises it, and only about 10 ppm below the normal setting power reaches its trip level, so the low end shuts the reactor down. Here boron mixes in seconds. In a real plant it takes many minutes.',
+      help: `Boron dissolved in the water absorbs neutrons. More boron lowers power. Less raises it, and 15 ppm below the normal setting is enough to trip the reactor, so the low end shuts it down.${boronRate === undefined ? '' : ` Here boron changes by ${boronRate} ppm each second, so a big change takes a few minutes.`} In a real plant it takes much longer.`,
     },
     {
       kind: 'slider',
@@ -51,7 +64,7 @@ export const controls: ReactorControls = {
       label: 'Primary coolant flow',
       unit: '%',
       ...RANGES.coolantFlow,
-      help: 'How fast the pumps push water through the core. Less flow lets the water get hotter, which lowers power a little. Below 95% a warning shows, and below about 87% the reactor trips, so the low end shuts it down. With the pumps off, natural circulation still moves some water. The pumps take several seconds to change speed.',
+      help: `How fast the pumps push water through the core. Less flow lets the water get hotter, which lowers power a little.${flowLevels} With the pumps off, natural circulation still moves some water. The pumps take several seconds to change speed.`,
     },
     {
       kind: 'slider',
@@ -59,7 +72,7 @@ export const controls: ReactorControls = {
       label: 'Coolant inlet temperature',
       unit: '°C',
       ...RANGES.inletTemperatureK,
-      help: 'Sets how much the steam generators cool the water, which aims the water entering the core at this temperature. The inlet reading settles near it, but not exactly on it, because power changes too: from a fraction of a degree near the normal setting to several degrees at the warm end. Warmer water slows the chain reaction, so power falls. Colder water raises power, and at 288 °C or colder the reactor trips.',
+      help: 'Sets how much the steam generators cool the water, which aims the water entering the core at this temperature. The inlet reading settles near it, but not exactly on it, because power changes too: within about half a degree near the normal setting, and about 7 °C below it at the warm end. Warmer water slows the chain reaction, so power falls. Colder water raises power, and at 288 °C or colder the reactor trips.',
     },
     {
       kind: 'slider',
