@@ -79,6 +79,7 @@ These fill gaps in the copied rules below. They do not replace them.
 6. **If an agent type is not available in the session**, start a general-purpose agent and tell it to read and follow the matching file in `.claude/agents/`.
 7. **Version limits:** TypeScript below 6.1 (`typescript-eslint`), React below 19.4 (React Three Fiber), three.js below 0.188 (`postprocessing`).
 8. **Step 2.0** (a small neutron source in the shared engine, built before 2.1) was added on 2026-12-18 with the owner's approval. The roadmap now has 50 steps, not 49.
+9. **Fix rounds when a step is split into parts.** Each part that is checked on its own (for example 2.5 part A and part B, or the 2.8 sections and "try this") gets up to two fix rounds. The owner decided this on 2026-12-26.
 
 ---
 
