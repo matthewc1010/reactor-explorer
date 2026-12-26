@@ -292,7 +292,7 @@ export const content: ReactorContent = {
         'Wait about two minutes for the readings to settle.',
       ],
       explanation:
-        'The steam generator now takes less heat out of the primary water, so the water comes back to the core hotter. The coolant inlet rises from about 292 °C to about 304 °C. Hotter water slows fewer neutrons, so fewer atoms split and the power falls, even though nobody touched the rods. It settles at about 61%, not 50%. In this model the steam generator takes heat faster when the water is warmer, so heat made and heat taken meet a little above half. Electrical output falls from about 1,120 MWe to about 680 MWe.',
+        'The steam generator now takes less heat out of the primary water, so the water comes back to the core hotter. The coolant inlet rises from about 292 °C to about 304 °C. Hotter water slows fewer neutrons, so fewer atoms split and the power falls, even though nobody touched the rods. It settles at about 61%, not 50%. In this model the steam generator takes heat faster when the water is warmer, so heat made and heat taken meet a little above half. In a real PWR the turbine valves set how much steam flows, so the power would settle close to 50%. Electrical output falls from about 1,120 MWe to about 680 MWe.',
     },
     {
       title: 'Push the rods in and watch the core push back',
@@ -302,17 +302,17 @@ export const content: ReactorContent = {
         'Watch for about a minute.',
       ],
       explanation:
-        'The rods soak up more neutrons. Reactivity goes below zero and the power drops to about 88% in about 4 seconds. Then the power climbs back a little and settles at about 92%. As the power fell, the water cooled: the coolant outlet goes from about 325 °C to about 322 °C. Cooler water slows more neutrons, which gives back part of what the rods took away, and reactivity returns to zero at the new, lower power. Now try the other way. Pulling the rods all the way out, to 100%, raises the power by only about 2%, because at full power they are already almost all the way out.',
+        'The rods soak up more neutrons. Reactivity goes below zero and the power drops to about 88% in about 4 seconds. Then the power climbs back a little and settles at about 92%. The rods took away about 130 pcm. As the power fell, the fuel and the water cooled: the coolant outlet goes from about 325 °C to about 322 °C. Cooler fuel soaks up fewer neutrons in its uranium-238 (the Doppler effect), which gives back about 50 pcm. Cooler water slows more neutrons, which gives back about 80 pcm. Once these two cancel the rods, reactivity is back to zero and the power holds steady at its new, lower level. Now try the other way. Pulling the rods all the way out, to 100%, raises the power by only about 2%, because at full power they are already almost all the way out.',
     },
     {
       title: 'Stop the pumps',
       steps: [
-        'Watch Core coolant flow, Power level, Margin to boiling and Decay heat.',
+        'Watch Core coolant flow, Power level, Margin to boiling, Decay heat and the Simulated time clock.',
         'Move Primary coolant flow down to 0%.',
         'After the reactor shuts down, set the simulation speed to 10x and watch for a few minutes. Then press Reset to normal operation.',
       ],
       explanation:
-        'The pumps slow down over a few seconds instead of stopping at once. About 2 seconds in, when the flow has fallen to 87% of normal, the reactor shuts itself down with an automatic SCRAM. The power drops to about 10% within 5 seconds, then falls much more slowly: about 4.5% after 30 seconds, about 3% after a minute and about 2.4% after two minutes. That slow tail is decay heat from the fission products, and it is why a reactor that is shut down still needs cooling. Warm water rising from the core keeps a few percent of the normal flow moving, and the margin to boiling stays above zero the whole time.',
+        'The pumps do not stop at once. Heavy flywheels keep them turning for about half a minute, so the flow falls gradually: about 72% of normal after 5 seconds, 51% after 10 and 19% after 25. About 2 seconds in, when the flow has fallen to 87% of normal, the reactor shuts itself down with an automatic SCRAM. The power drops to about 10% within 5 seconds, then falls much more slowly: about 4.5% after 30 seconds, about 3% after a minute and about 2.4% after two minutes. All of these times are simulated time, so at 10x read them from the Simulated time clock, not from your watch. The slow tail is mostly decay heat from the fission products: about 70% of the power reading at 30 seconds and over 90% at two minutes. This is why a reactor that is shut down still needs cooling. Once the pumps have stopped, warm water rising from the core keeps about 7% of the normal flow moving, and the margin to boiling stays above zero the whole time.',
     },
   ],
   sources: [
