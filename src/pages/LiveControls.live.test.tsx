@@ -6,7 +6,7 @@ import type { EngineInputs, EngineSnapshot, ReadoutId, ScramState } from '../dat
 import { createEngine, FIXED_STEP_S } from '../physics/engine'
 import { useSimulation } from '../store/simulation'
 import { type FakeFrames, installFakeFrames } from '../ui/testFrames'
-import { createTestRoot, settle, type TestRoot } from '../ui/testRenderer'
+import { createTestRoot, settle, type TestRoot, waitFor } from '../ui/testRenderer'
 import { AFTER_SCRAM, STATUS } from '../ui/text'
 import { LiveControls } from './LiveControls'
 
@@ -48,7 +48,7 @@ beforeEach(async () => {
       <LiveControls data={pwr} />
     </Profiler>,
   )
-  await settle()
+  await waitFor(() => root.html().includes(STATUS.normal))
   frames.runFrame(120)
 })
 
@@ -62,12 +62,19 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
-/** Publishes a snapshot, then lets the readouts and the banner catch up. */
-async function show(snapshot: EngineSnapshot, options?: { newRun?: boolean }) {
+/**
+ * Publishes a snapshot, then runs frames and lets React render until the page shows `text`, up to a
+ * deadline. React renders on its own queue, so one wait is not always enough on a busy machine. The
+ * test asserts after, so a wrong screen still fails.
+ */
+async function show(snapshot: EngineSnapshot, text: string, options?: { newRun?: boolean }) {
   useSimulation.getState().publish(snapshot, options)
-  await settle()
-  frames.runFrame(120)
-  await settle()
+  const end = Date.now() + 3000
+  do {
+    await settle()
+    frames.runFrame(120)
+    await settle()
+  } while (!root.html().includes(text) && Date.now() < end)
 }
 
 /** The real snapshot with some readouts changed. */
@@ -102,7 +109,7 @@ test('the readouts show live values without rendering the panel again', async ()
 })
 
 test('reactivity shows in pcm and in dollars', async () => {
-  await show(withReadouts({ reactivity: 650 }))
+  await show(withReadouts({ reactivity: 650 }), '+1.00 dollars')
   expect(root.html()).toMatch(/\+650<\/span>/)
   expect(root.html()).toMatch(/\+\$1\.00<\/span>/)
   expect(root.html()).toContain('+1.00 dollars')
@@ -116,29 +123,29 @@ describe('warnings', () => {
     expect(root.html()).toContain(STATUS.normal)
     expect(root.html()).not.toContain('data-level="amber"')
 
-    await show(withReadouts({ boilingMargin: (boiling.amber + boiling.red) / 2 }))
+    await show(withReadouts({ boilingMargin: (boiling.amber + boiling.red) / 2 }), messages.amber)
     expect(root.html()).toContain(messages.amber)
     expect(root.html()).toContain('data-level="amber"')
     expect(root.html()).toContain('>Low<')
 
-    await show(withReadouts({ boilingMargin: boiling.red - 1 }))
+    await show(withReadouts({ boilingMargin: boiling.red - 1 }), messages.red)
     expect(root.html()).toContain(messages.red)
     expect(root.html()).toContain('data-level="red"')
     expect(root.html()).toContain('>Too low<')
 
-    await show(withReadouts({ boilingMargin: boiling.amber + 10 }))
+    await show(withReadouts({ boilingMargin: boiling.amber + 10 }), STATUS.normal)
     expect(root.html()).toContain(STATUS.normal)
     expect(root.html()).not.toMatch(/data-level="(amber|red)"/)
   })
 
   test('are announced politely, once for each change', async () => {
     const polite = () => /role="status"[^>]*>(.*?)<\/div><div role="alert"/.exec(root.html())?.[1]
-    await show(withReadouts({ boilingMargin: boiling.red - 1 }))
+    await show(withReadouts({ boilingMargin: boiling.red - 1 }), messages.red)
     expect(polite()).toContain(messages.red)
     const after = commits
     // The same warning on every step does not render the banner again.
     for (let i = 0; i < 20; i++)
-      await show(withReadouts({ boilingMargin: boiling.red - 1 - i / 10 }))
+      await show(withReadouts({ boilingMargin: boiling.red - 1 - i / 10 }), messages.red)
     expect(commits).toBe(after)
   })
 })
@@ -150,9 +157,9 @@ describe('a SCRAM', () => {
       stepEngine(1, { ...defaults, rodWithdrawal: 1, boronPpm: 600 })
     const tripped = engine.snapshot()
     expect(tripped.scram?.cause).not.toBe('manual')
-    await show(tripped)
-
     const cause = tripped.scram!.cause as keyof typeof limitMessages
+    await show(tripped, AFTER_SCRAM.title)
+
     expect(root.html()).toMatch(
       new RegExp(`role="alert"[^>]*><div[^>]*data-level="scram".*${limitMessages[cause]!.scram}`),
     )
@@ -161,21 +168,22 @@ describe('a SCRAM', () => {
   })
 
   test('from low coolant flow says so', async () => {
-    await show(withReadouts({ coolantFlow: 0.3 }, { atTimeS: 4, cause: 'coolant-flow' }))
+    const message = limitMessages['coolant-flow']!.scram!
+    await show(withReadouts({ coolantFlow: 0.3 }, { atTimeS: 4, cause: 'coolant-flow' }), message)
     expect(root.html()).toContain(limitMessages['coolant-flow']!.scram)
   })
 
   test('by hand says so, and a reset clears it', async () => {
     engine.scram('manual')
     stepEngine(5.5, defaults)
-    await show(engine.snapshot())
+    await show(engine.snapshot(), AFTER_SCRAM.title)
     expect(root.html()).toContain(STATUS.manualScram)
     expect(root.html()).toContain(AFTER_SCRAM.title)
     expect(root.html()).toMatch(/Time since shutdown.*?>0:05</)
 
     useSimulation.getState().reset()
     engine.reset()
-    await show(engine.snapshot(), { newRun: true })
+    await show(engine.snapshot(), STATUS.normal, { newRun: true })
     expect(root.html()).toContain(STATUS.normal)
     expect(root.html()).not.toContain(AFTER_SCRAM.title)
     expect(countOf('>Decay heat<')).toBe(1)
