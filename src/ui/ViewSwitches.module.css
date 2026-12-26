@@ -1,0 +1,6 @@
+.view {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--hairline) solid var(--line);
+}

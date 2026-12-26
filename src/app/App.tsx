@@ -1,11 +1,16 @@
 import { Suspense, useEffect, useRef } from 'react'
 import { useLocation, useNavigationType } from 'react-router'
+import { useSimulation } from '../store/simulation'
 import { NAV, SITE } from '../ui/text'
 import '../ui/styles/base.css'
 import styles from './App.module.css'
 import { AppRoutes } from './routes'
 import { SiteFooter } from './SiteFooter'
+import { applyStartView, isDesktopScreen } from './startView'
 import { TopBar } from './TopBar'
+
+// Once, when the site starts and before the first render, so the first 3D scene already uses it.
+applyStartView(useSimulation, isDesktopScreen())
 
 export function App() {
   const mainRef = useRef<HTMLElement>(null)

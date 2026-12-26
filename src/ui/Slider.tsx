@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { useId, useRef, useState } from 'react'
 import type { DisplayUnit } from '../data/types'
 import { formatNumber, stepDecimals } from './format'
+import { nowMark } from './nowMark'
 import styles from './Slider.module.css'
 import { type SliderGesture, createSliderGesture } from './sliderGesture'
 import { CONTROLS, UNITS } from './text'
@@ -64,11 +65,13 @@ export function Slider({
     const root = rootRef.current
     if (!root || !actualRef.current) return
     const actual = getActual?.()
-    const moving = actual !== undefined && Math.abs(actual - value) > step / 2
-    root.toggleAttribute('data-moving', moving)
-    const actualText = moving ? `${CONTROLS.actual} ${formatNumber(actual, decimals)}` : ''
+    const mark = nowMark(actual, value, step, decimals)
+    root.toggleAttribute('data-moving', mark !== null)
+    const actualText = mark ?? ''
     if (actualRef.current.textContent !== actualText) actualRef.current.textContent = actualText
-    if (moving) root.style.setProperty('--actual', String(position(actual)))
+    if (mark !== null && actual !== undefined) {
+      root.style.setProperty('--actual', String(position(actual)))
+    }
   }, UPDATE_MS)
 
   return (
@@ -80,6 +83,7 @@ export function Slider({
     >
       <label htmlFor={id} className={styles.label}>
         {label}
+        {unit && <span className="visually-hidden">{CONTROLS.inUnit(UNITS[unit].spoken)}</span>}
       </label>
       <span ref={actualRef} className={styles.actual} />
       <span aria-hidden="true" className={styles.value}>

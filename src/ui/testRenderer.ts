@@ -11,7 +11,7 @@ import { createContext } from 'react'
 import createReconciler from '@react-three/fiber/react-reconciler'
 import { ConcurrentRoot, DefaultEventPriority } from '@react-three/fiber/react-reconciler/constants'
 
-interface HostElement {
+export interface HostElement {
   readonly kind: 'element'
   readonly type: string
   props: Readonly<Record<string, unknown>>
@@ -50,6 +50,19 @@ function print(nodes: readonly HostNode[]): string {
         : `<${node.type}${attributes(node.props)}>${print(node.children)}</${node.type}>`,
     )
     .join('')
+}
+
+function findIn(
+  nodes: readonly HostNode[],
+  matches: (node: HostElement) => boolean,
+): HostElement | undefined {
+  for (const node of nodes) {
+    if (node.hidden || node.kind === 'text') continue
+    if (matches(node)) return node
+    const inside = findIn(node.children, matches)
+    if (inside) return inside
+  }
+  return undefined
 }
 
 function textOf(props: Readonly<Record<string, unknown>>): HostText[] {
@@ -215,6 +228,8 @@ export interface TestRoot {
   render(node: ReactNode): void
   /** What would be on screen, as HTML-like text. Hidden parts are left out. */
   html(): string
+  /** The first element on screen with this prop value, such as an `aria-label`. Call its handlers to act. */
+  find(prop: string, value: unknown): HostElement | undefined
   unmount(): void
 }
 
@@ -237,6 +252,7 @@ export function createTestRoot(onError: (error: unknown) => void = () => {}): Te
   return {
     render: (node) => reconciler.updateContainer(node, root, null, () => {}),
     html: () => print(container.children),
+    find: (prop, value) => findIn(container.children, (node) => node.props[prop] === value),
     unmount: () => reconciler.updateContainer(null, root, null, () => {}),
   }
 }
@@ -244,4 +260,15 @@ export function createTestRoot(onError: (error: unknown) => void = () => {}): Te
 /** Lets React and pending promises run: microtasks, then timers up to `ms`. */
 export function settle(ms = 0): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/**
+ * Waits until `check` is true, checking every 20 ms, or until the deadline. The test asserts after,
+ * so a wrong screen still fails, at the deadline. React renders on its own queue and can wait up to
+ * 300 ms to reveal content, and a busy machine can stall for longer, so a single `settle()` is not
+ * enough before an assertion.
+ */
+export async function waitFor(check: () => boolean, deadlineMs = 3000): Promise<void> {
+  const end = Date.now() + deadlineMs
+  while (!check() && Date.now() < end) await settle(20)
 }

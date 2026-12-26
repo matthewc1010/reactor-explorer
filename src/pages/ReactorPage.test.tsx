@@ -58,7 +58,8 @@ test('the PWR page has every slider at its default, every reading, SCRAM and the
   const html = render('/reactor/pwr')
   for (const control of pwr.controls.controls) {
     if (control.kind !== 'slider') continue
-    const id = html.match(new RegExp(`<label for="([^"]+)"[^>]*>${control.label}</label>`))?.[1]
+    const label = `<label for="([^"]+)"[^>]*>${control.label}<span[^>]*>[^<]*</span></label>`
+    const id = html.match(new RegExp(label))?.[1]
     const slider = html.match(new RegExp(`<input id="${id}" [^>]*>`))?.[0]
     expect(slider, control.label).toContain('type="range"')
     expect(slider, control.label).toContain(`value="${control.default}"`)

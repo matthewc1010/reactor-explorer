@@ -68,3 +68,16 @@ test('out of a SCRAM, the rods follow their slider at their own speed', () => {
   expect(actualInput(now, 'rodWithdrawal')).toBeGreaterThan(target)
   expect(actualInput(now, 'rodWithdrawal')).toBe(now.inputs.rodWithdrawal)
 })
+
+test('coolant flow shows the real flow through the core while the pumps change speed', () => {
+  const engine = createEngine(pwr.physics)
+  const targets = { ...controlDefaults(pwr.controls), coolantFlow: 0.5 }
+  const now = run(engine, 2, targets)
+  // The engine takes the new flow at once, but the pumps are still running down.
+  expect(now.inputs.coolantFlow).toBe(0.5)
+  expect(actualInput(now, 'coolantFlow')).toBe(now.readouts.coolantFlow)
+  expect(actualInput(now, 'coolantFlow')).toBeGreaterThan(0.6)
+  expect(actualInput(now, 'coolantFlow')).toBeLessThan(1)
+  const later = run(engine, 120, targets)
+  expect(actualInput(later, 'coolantFlow')).toBeCloseTo(0.5, 3)
+})
