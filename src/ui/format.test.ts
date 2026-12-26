@@ -2,7 +2,9 @@ import { expect, test } from 'vitest'
 import type { DisplayUnit, ReadoutId } from '../data/types'
 import { toEngine } from '../data/units'
 import {
+  dollarPcm,
   formatClock,
+  formatDollars,
   formatDuration,
   formatNumber,
   formatReadout,
@@ -51,6 +53,26 @@ test.each([
   [3610, '1 h'],
 ])('%d seconds is "%s"', (seconds, text) => {
   expect(formatDuration(seconds)).toBe(text)
+})
+
+test.each([
+  [60, '60 seconds'],
+  [330, '5.5 minutes'],
+  [3610, '1 hour'],
+  [5400, '1.5 hours'],
+])('%d seconds is spoken as "%s"', (seconds, text) => {
+  expect(formatDuration(seconds, 'spoken')).toBe(text)
+})
+
+test('reactivity in dollars has its sign, and a spoken form', () => {
+  const beta = [0.001, 0.002, 0.0035] as const
+  expect(dollarPcm(beta)).toBeCloseTo(650, 9)
+  expect(formatDollars(65, 650)).toEqual({ text: '+$0.10', spoken: '+0.10 dollars' })
+  expect(formatDollars(-5000, 650)).toEqual({ text: '−$7.69', spoken: '−7.69 dollars' })
+  expect(formatDollars(1, 650)).toEqual({ text: '$0.00', spoken: '0.00 dollars' })
+  expect(formatDollars(-1, 650)?.text).toBe('$0.00')
+  for (const value of [undefined, NaN, Infinity]) expect(formatDollars(value, 650)).toBeUndefined()
+  expect(formatDollars(10, 0)).toBeUndefined()
 })
 
 test('slider positions survive the trip through engine units', () => {

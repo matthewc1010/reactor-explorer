@@ -5,13 +5,13 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 2 (PWR, the reference page)
-- **Step:** 2.2 (3D: vessel, core, fuel assemblies, control rods). 2.3, 2.4, 2.6 and 2.8 run at the same time, as section 12.6 allows.
+- **Step:** 2.2 (3D: vessel, core, fuel assemblies, control rods). 2.3, 2.4 and 2.8 run at the same time, as section 12.6 allows.
 - **Sub-item:** none
 - **Next gate:** Gate 2 after step 2.9
 
 ## Overall progress
 
-**18 of 50 steps done (36%)**
+**19 of 50 steps done (38%)**
 
 Counted from this file. A step counts when its box is ticked. Sub-items and gates do not count as steps.
 
@@ -243,7 +243,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Every control works with the keyboard and touch, has an accessible name with its unit, and works in the phone sheet.
     - physics-verifier: on the live page, each control moves the engine outputs the right way.
   - Checks: code-reviewer: part A FAIL, 1 major, 4 minor ([report](reviews/2.5a-code-reviewer.md)): moving between two reactors with scenes keeps the old page until the new scene loads. Part A fix round 1: re-review FAIL, 1 major (a flaky test) ([report](reviews/2.5a-r2-code-reviewer.md)). Part A fix round 2: PASS, 0 blocker, 0 major, 5 minor ([report](reviews/2.5a-r3-code-reviewer.md)). Part A merged to `main` on its own on 2026-12-21. Part B: PASS, 0 blocker, 0 major, 7 minor ([report](reviews/2.5b-code-reviewer.md)), with provisional ranges to update from 2.1. Part B rebased onto `main` with 2.1 and given the real ranges at `8193d92`: code-reviewer FAIL, 0 blocker, 2 major, 3 minor ([report](reviews/2.5c-code-reviewer.md)): three help text claims are not tested against the engine, and `LiveControls.test.tsx:33-39` is flaky. Step 2.5 has used both fix rounds (part A), so the owner was asked on 2026-12-26 whether to allow a third. The owner approved a third fix round on 2026-12-26: the two majors plus the two wrong boron claims from the slider check. Fix round 3 (`742b85e`): code-reviewer PASS, 0 blocker, 0 major, 1 minor ([report](reviews/2.5c-r2-code-reviewer.md)); physics-verifier re-check PASS, 0 blocker, 0 major, 1 minor (with 2.6). On the staged merge: `npm run check` passes, 1327 tests, and the layout, design system and smoke suites give 240 passed, 8 failed, all known (deep links, `/dev/kit`). Ticked physics-verifier (slider direction, together with 2.6): PASS, 0 blocker, 0 major, 2 minor ([report](reviews/2.5-2.6-physics-verifier.md)): two boron help text claims are wrong
-- [ ] **2.6** Readouts, trend charts, warnings, auto-SCRAM and the SCRAM animation.
+- [x] **2.6** Readouts, trend charts, warnings, auto-SCRAM and the SCRAM animation.
   - Criteria:
     - The PWR page shows the section 6 readouts that apply, each with its unit: thermal power (MWt and %), electrical output (MWe) and net efficiency, reactivity (pcm and dollars) and period, fuel centreline, coolant inlet and outlet temperatures, pressure, the fuel temperature and boiling margins, and decay heat after a SCRAM.
     - Trend charts show power and temperatures over the last 60 s of watched time, say how much simulated time that covers, and clear when the run changes.
@@ -253,7 +253,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Warnings are announced politely to screen readers without repeating every step, and never rely on colour alone.
     - On a phone, the readouts and charts work in the sheet with no sideways scrolling.
     - Readouts and charts do not re-render the whole panel on every engine step.
-  - Checks: code-reviewer: PASS, 0 blocker, 0 major, 7 minor ([report](reviews/2.6-code-reviewer.md)). Rebased onto the 2.5 ranges at `6e126ef`: code-reviewer PASS, no new issues ([report](reviews/2.6-r2-code-reviewer.md)). physics-verifier (slider direction, together with 2.5): PASS, 0 blocker, 0 major, 2 minor ([report](reviews/2.5-2.6-physics-verifier.md)). Waits for 2.5, which it sits on
+  - Checks: code-reviewer: PASS, 0 blocker, 0 major, 7 minor ([report](reviews/2.6-code-reviewer.md)). Rebased onto the 2.5 ranges at `6e126ef`: code-reviewer PASS, no new issues ([report](reviews/2.6-r2-code-reviewer.md)). physics-verifier (slider direction, together with 2.5): PASS, 0 blocker, 0 major, 2 minor ([report](reviews/2.5-2.6-physics-verifier.md)). Rebased onto the 2.5 fix at `15379d3`, with one more commit that makes the live panel test wait for each screen: code-reviewer PASS, 0 blocker, 0 major, 1 minor ([report](reviews/2.6-r3-code-reviewer.md)); physics-verifier re-check PASS, 0 blocker, 0 major, 1 minor ([report](reviews/2.5-2.6-r2-physics-verifier.md)). Merged with the verifier's tests. On the staged merge: `npm run check` passes, 1391 tests and 1 expected fail (the pump help text minor), and the layout, design system and smoke suites give 244 passed, 4 failed, all known (deep links, `/dev/kit`). Ticked
 - [ ] **2.7** Hover labels and click to focus.
   - Criteria: to be written before the step starts
   - Checks: visual-reviewer, code-reviewer: not started
@@ -724,7 +724,11 @@ From the 2.5 fix round 3 review and the 2.5 and 2.6 physics re-check:
 - The long comment about the slider ranges sits above `flowLimit` instead of `RANGES`, and its flow line is loose (`controls.ts:4-24`, `:16`).
 - The coolant flow help text says "The pumps take several seconds to change speed" (`controls.ts:67`). In the model and in real plants the flow takes about half a minute (it halves in about 10 s, 90% of a pumps-off change in about 28 s). Suggested: "The pumps have heavy flywheels, so the flow takes tens of seconds to change." The physics-verifier's test for it is marked `test.fails` and must be updated with the text.
 
-For step 6.4 (glossary), terms the PWR content uses: fission, chain reaction, neutron, uranium-235, enrichment, moderator, thermal neutron, coolant, primary loop, secondary loop, pressurizer, steam generator, control rod, SCRAM, boron, negative feedback, Doppler effect, delayed neutrons, decay heat, containment, defence in depth, accumulator, emergency core cooling, natural circulation, passive safety, condenser.
+From the 2.6 re-review:
+
+- The "announced politely" test loop waits for text that is already showing, so a late extra render would be missed (`LiveControls.live.test.tsx:141-149`).
+
+For step 6.4 (glossary), terms the PWR content uses: pcm (the reactivity unit), fission, chain reaction, neutron, uranium-235, enrichment, moderator, thermal neutron, coolant, primary loop, secondary loop, pressurizer, steam generator, control rod, SCRAM, boron, negative feedback, Doppler effect, delayed neutrons, decay heat, containment, defence in depth, accumulator, emergency core cooling, natural circulation, passive safety, condenser.
 
 Decision (2.5, 2026-12-26): the rod slider cannot reach the amber band. With the 2.1 data, rods fully out give about 102.3% power and amber starts at 104%, as in a real plant where the lead bank sits near the top at full power. The other sliders reach amber, red and a trip on their danger side. The turbine load slider starts at 20%, the 2.1 safe minimum, because lower values fail the deep shutdown tests.
 

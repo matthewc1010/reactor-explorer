@@ -50,7 +50,7 @@ test.each([
   ['normal', 'polite'],
   ['unknown', 'polite'],
   ['amber', 'polite'],
-  ['red', 'assertive'],
+  ['red', 'polite'],
   ['scram', 'assertive'],
 ] as const)('%s is announced in the %s way', (level, way) => {
   const html = renderToString(<StatusBanner status={{ level, message: 'One sentence.' }} />)

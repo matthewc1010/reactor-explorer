@@ -49,3 +49,26 @@
 
   border-color: var(--red);
 }
+
+/* An alarm that blinks twice, then stays. It plays when the shutdown banner appears, and never with
+   reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .banner[data-level='scram'] {
+    animation: alarm 0.5s steps(1, end) 2;
+  }
+}
+
+@keyframes alarm {
+  0% {
+    --status: var(--on-scram);
+
+    border-color: var(--scram-strong);
+    background: var(--scram);
+    color: var(--on-scram);
+  }
+
+  50% {
+    border-color: var(--red);
+    background: var(--bg-raised);
+  }
+}

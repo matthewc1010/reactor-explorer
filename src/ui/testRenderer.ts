@@ -17,6 +17,17 @@ export interface HostElement {
   props: Readonly<Record<string, unknown>>
   readonly children: HostNode[]
   hidden: boolean
+  /**
+   * A little of the DOM, for components that write to their elements from the shared loop: text,
+   * `data-` attributes and style properties. A canvas has no drawing context here.
+   */
+  textContent: string | null
+  readonly dataset: Record<string, string>
+  /** Attributes set with `toggleAttribute`. */
+  readonly toggled: Set<string>
+  readonly style: { setProperty(name: string, value: string): void }
+  toggleAttribute(name: string, force?: boolean): boolean
+  getContext(): null
 }
 
 interface HostText {
@@ -34,8 +45,10 @@ interface HostRoot {
 const NO_CONTEXT = {}
 const priority = { current: 0 }
 
-function attributes(props: Readonly<Record<string, unknown>>): string {
-  return Object.entries(props)
+function attributes({ props, dataset, toggled }: HostElement): string {
+  const data = Object.entries(dataset).map(([name, value]) => [`data-${name}`, value] as const)
+  const flags = [...toggled].map((name) => [name, ''] as const)
+  return [...Object.entries(props), ...data, ...flags]
     .filter(([name, value]) => name !== 'children' && ['string', 'number'].includes(typeof value))
     .map(([name, value]) => ` ${name === 'className' ? 'class' : name}="${String(value)}"`)
     .join('')
@@ -44,11 +57,12 @@ function attributes(props: Readonly<Record<string, unknown>>): string {
 function print(nodes: readonly HostNode[]): string {
   return nodes
     .filter((node) => !node.hidden)
-    .map((node) =>
-      node.kind === 'text'
-        ? node.text
-        : `<${node.type}${attributes(node.props)}>${print(node.children)}</${node.type}>`,
-    )
+    .map((node) => {
+      if (node.kind === 'text') return node.text
+      // As in the DOM, written text takes the place of the children.
+      const inside = node.textContent ?? print(node.children)
+      return `<${node.type}${attributes(node)}>${inside}</${node.type}>`
+    })
     .join('')
 }
 
@@ -101,13 +115,26 @@ const hostConfig = {
   NotPendingTransition: null,
   HostTransitionContext: createContext(null),
 
-  createInstance: (type: string, props: Record<string, unknown>): HostElement => ({
-    kind: 'element',
-    type,
-    props,
-    children: textOf(props),
-    hidden: false,
-  }),
+  createInstance: (type: string, props: Record<string, unknown>): HostElement => {
+    const toggled = new Set<string>()
+    return {
+      kind: 'element',
+      type,
+      props,
+      children: textOf(props),
+      hidden: false,
+      textContent: null,
+      dataset: {},
+      toggled,
+      style: { setProperty: () => {} },
+      toggleAttribute: (name, force = !toggled.has(name)) => {
+        if (force) toggled.add(name)
+        else toggled.delete(name)
+        return force
+      },
+      getContext: () => null,
+    }
+  },
   createTextInstance: (text: string): HostText => ({ kind: 'text', text, hidden: false }),
   appendInitialChild: (parent: HostElement, child: HostNode) => append(parent.children, child),
   appendChild: (parent: HostElement, child: HostNode) => append(parent.children, child),

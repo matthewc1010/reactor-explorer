@@ -69,6 +69,25 @@ describe('a warning over time', () => {
     expect(track(1.09, 2100)).toBe('amber')
   })
 
+  test('red falling to just under the amber line shows amber, not normal and back', () => {
+    const track = trackLimit(high)
+    track(1.2, 0)
+    // Well clear of red, but only just inside amber.
+    expect(track(1.04, 100)).toBe('amber')
+    expect(track(1.051, 200)).toBe('amber')
+    expect(track(1.04, 300)).toBe('amber')
+    // The amber warning then clears on its own rule: two seconds inside, counted from 300 ms.
+    expect(track(1.04, 2200)).toBe('amber')
+    expect(track(1.04, 2300)).toBe('normal')
+  })
+
+  test('the same for a limit below', () => {
+    const track = trackLimit(low)
+    track(0.1, 0)
+    expect(track(0.52, 100)).toBe('amber')
+    expect(track(0.52, 2200)).toBe('normal')
+  })
+
   test('stays while the value is missing', () => {
     const track = trackLimit(high)
     track(1.2, 0)
@@ -163,22 +182,21 @@ describe('the plant status', () => {
     // This reactor has no words for a void limit, so a general sentence is used.
     expect(status('void').message).toContain('a limit was crossed')
   })
-})
 
-test('low coolant flow warns, then names itself as the cause of the SCRAM', () => {
-  const flow = limits.find((limit) => limit.id === 'coolant-flow')!
-  const messages = limitMessages['coolant-flow']!
-  const track = trackPlantStatus(limits, limitMessages)
-  // Every other limit at its normal reference value.
-  const readouts = { thermalPowerFraction: 1, fuelCentrelineTemperature: 900, boilingMargin: 20 }
-  const at = (coolantFlow: number, nowMs: number, scram: ScramState | null = null) =>
-    track({ scram, readouts: { ...readouts, coolantFlow } }, nowMs)
-  expect(at(1, 0).level).toBe('normal')
-  expect(at((flow.amber + flow.red) / 2, 100)).toEqual({ level: 'amber', message: messages.amber })
-  expect(at(flow.red - 0.01, 200)).toEqual({ level: 'red', message: messages.red })
-  expect(at(0.5, 300, { atTimeS: 1, cause: 'coolant-flow' })).toEqual({
-    level: 'scram',
-    message: messages.scram,
+  test('low coolant flow warns, then names itself as the cause of the SCRAM', () => {
+    const flow = levelsOf('coolant-flow')
+    const messages = limitMessages['coolant-flow']!
+    const status = follow()
+    expect(status({}, 0).level).toBe('normal')
+    expect(status({ coolantFlow: flow.amber }, 100)).toEqual({
+      level: 'amber',
+      message: messages.amber,
+    })
+    expect(status({ coolantFlow: flow.red }, 200)).toEqual({ level: 'red', message: messages.red })
+    expect(status({ coolantFlow: flow.far }, 300, { atTimeS: 1, cause: 'coolant-flow' })).toEqual({
+      level: 'scram',
+      message: messages.scram,
+    })
   })
 })
 
