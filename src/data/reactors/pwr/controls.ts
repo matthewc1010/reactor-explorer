@@ -2,19 +2,29 @@ import type { ReactorControls } from '../../types'
 
 /**
  * Slider ranges, in display units. Each default gives the 100% steady state of the physics reference
- * point. Each range covers the inputs that settle without a trip, plus room to reach the warning bands.
+ * point. Each range covers `safeInputRanges` in physics.ts, where the reactor settles with no trip,
+ * plus room on the side that raises power or removes cooling, so the user can see a warning and a
+ * trip. Measured with the 2.1 engine, each input moved alone from full power:
  *
- * PROVISIONAL: set from the Phase 1 stub physics, because step 2.1 has not yet documented its safe
- * ranges. With the stub, boron at 765 ppm or less, an inlet at 283 °C or less, coolant flow at 10% or
- * less, or a turbine heat demand of 0% trips the reactor, so each range stops just short of those.
- * Update these numbers from the 2.1 safe ranges when it merges.
+ * - Rods, 0 to 100%: the whole travel is safe. Fully out adds only about 2% power (102%), because
+ *   at full power the rods are already nearly all the way out. Rods alone cannot reach a warning.
+ * - Boron, 780 to 1300 ppm: 795 ppm is amber (102.4% on the way), 790 ppm red (104.8%), 785 ppm or
+ *   less trips on power within 7 s. 1300 ppm is a deep shutdown, about 1.4% power.
+ * - Coolant flow, 0 to 110%: 92% is amber, 88% red, 85% or less trips on low flow. Pumps off trips
+ *   in about 2 s, and natural circulation keeps some water moving. 110% is the top of the safe range.
+ * - Inlet, 285 to 322 °C: 290 °C is amber (105% power), 289 °C red, 288 °C or colder trips on power.
+ *   322 °C is the top of the safe range, at about 25% power.
+ * - Turbine heat demand, 20 to 120%: 107% is amber, 112% red, 115% or more trips on power. 50% settles
+ *   at about 61% power and 20% at about 28%. The low end stays at the safe minimum: at 0% no heat
+ *   leaves, the water heats until it is about to boil and the reactor trips after about 80 s, and the
+ *   physics checks of a long, deep shutdown (2.0 and 2.1) need the lowest settings to settle.
  */
 const RANGES = {
   rodWithdrawal: { min: 0, max: 100, default: 88, step: 1 },
-  boronPpm: { min: 770, max: 1200, default: 800, step: 5 },
-  coolantFlow: { min: 20, max: 110, default: 100, step: 1 },
-  inletTemperatureK: { min: 285, max: 305, default: 292, step: 1 },
-  load: { min: 10, max: 110, default: 100, step: 1 },
+  boronPpm: { min: 780, max: 1300, default: 800, step: 5 },
+  coolantFlow: { min: 0, max: 110, default: 100, step: 1 },
+  inletTemperatureK: { min: 285, max: 322, default: 292, step: 1 },
+  load: { min: 20, max: 120, default: 100, step: 1 },
 } as const
 
 export const controls: ReactorControls = {
@@ -25,7 +35,7 @@ export const controls: ReactorControls = {
       label: 'Control rods withdrawn',
       unit: '%',
       ...RANGES.rodWithdrawal,
-      help: 'Rods absorb neutrons. Pull them out to raise power, push them in to lower it. The fuel and water then warm up or cool down, which stops power at a new level.',
+      help: 'Rods absorb neutrons. Push them in to lower power, all the way in to shut the reactor down. At full power they are already nearly all the way out, so pulling them fully out raises power by only about 2%. The fuel and water then warm up or cool down, which stops power at a new level.',
     },
     {
       kind: 'slider',
@@ -33,7 +43,7 @@ export const controls: ReactorControls = {
       label: 'Boron concentration',
       unit: 'ppm',
       ...RANGES.boronPpm,
-      help: 'Boron dissolved in the water absorbs neutrons. More boron lowers power. Here it mixes in seconds. In a real plant it takes many minutes.',
+      help: 'Boron dissolved in the water absorbs neutrons. More boron lowers power. Less raises it, and only about 10 ppm below the normal setting power reaches its trip level, so the low end shuts the reactor down. Here boron mixes in seconds. In a real plant it takes many minutes.',
     },
     {
       kind: 'slider',
@@ -41,7 +51,7 @@ export const controls: ReactorControls = {
       label: 'Primary coolant flow',
       unit: '%',
       ...RANGES.coolantFlow,
-      help: 'How fast the pumps push water through the core. Less flow lets the water get hotter, which lowers power. The pumps take several seconds to change speed.',
+      help: 'How fast the pumps push water through the core. Less flow lets the water get hotter, which lowers power a little. Below 95% a warning shows, and below about 87% the reactor trips, so the low end shuts it down. With the pumps off, natural circulation still moves some water. The pumps take several seconds to change speed.',
     },
     {
       kind: 'slider',
@@ -49,7 +59,7 @@ export const controls: ReactorControls = {
       label: 'Coolant inlet temperature',
       unit: '°C',
       ...RANGES.inletTemperatureK,
-      help: 'The temperature of the water as it enters the core. Warmer water slows the chain reaction, so power falls. Colder water raises power.',
+      help: 'Sets how much the steam generators cool the water, which aims the water entering the core at this temperature. The inlet reading settles near it, but not exactly on it, because power changes too: from a fraction of a degree near the normal setting to several degrees at the warm end. Warmer water slows the chain reaction, so power falls. Colder water raises power, and at 288 °C or colder the reactor trips.',
     },
     {
       kind: 'slider',
@@ -57,7 +67,7 @@ export const controls: ReactorControls = {
       label: 'Turbine heat demand',
       unit: '%',
       ...RANGES.load,
-      help: 'How much heat the turbine draws from the reactor water. It does not set reactor power directly. Less demand leaves the water hotter, and hotter water slows the chain reaction, so power falls, but by less than the demand.',
+      help: 'How much heat the turbine draws from the reactor water. It does not set reactor power directly. Less demand leaves the water hotter, and hotter water slows the chain reaction, so power falls, but by less than the demand: 50% settles at about 61% power, and 20% at about 28%. More demand raises power, and at about 115% or more power trips the reactor.',
     },
   ],
   readouts: [
@@ -174,7 +184,7 @@ export const controls: ReactorControls = {
     },
     'coolant-flow': {
       amber: 'Coolant flow through the core is low, so the water is heating up more.',
-      red: 'Coolant flow is far too low to carry the heat away. Raise the flow.',
+      red: 'Coolant flow is close to its trip level. Raise the flow.',
       scram: 'The reactor shut itself down because coolant flow was too low.',
     },
   },
