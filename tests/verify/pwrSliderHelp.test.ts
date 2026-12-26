@@ -1,7 +1,8 @@
 /**
  * Step 2.5: the numbers in the PWR slider help text must be true in the engine. Each test quotes the
- * claim from `src/data/reactors/pwr/controls.ts` (the user-facing `help` strings at the 6e126ef commit)
- * and measures it with the public engine API, each input moved alone from the default steady state.
+ * claim from `src/data/reactors/pwr/controls.ts` (the user-facing `help` strings, first at 6e126ef,
+ * then the fix round 3 text at 742b85e) and measures it with the public engine API, each input moved
+ * alone from the default steady state.
  *
  * Slider values are set in display units as the page sets them, then turned into engine units with
  * `toEngine`, so the test checks what a user who drags the slider to that mark would see.
@@ -75,7 +76,9 @@ describe('rods help text', () => {
 })
 
 describe('boron help text', () => {
-  test('"only about 10 ppm below the normal setting power reaches its trip level"', () => {
+  // Fix round 3 (742b85e) text: "Less raises it, and 15 ppm below the normal setting is enough to
+  // trip the reactor". No "about", so exact on the slider's steps: 15 ppm below trips, 10 does not.
+  test('"15 ppm below the normal setting is enough to trip the reactor"', () => {
     const step = sliderDef('boronPpm').step
     const normal = sliderDef('boronPpm').default
     // Find the first slider step below the default that trips.
@@ -92,29 +95,30 @@ describe('boron help text', () => {
       }
     }
     console.info(`boron below default:\n${seen.join('\n')}`)
-    expect(firstTrip).not.toBeNull()
-    // "about 10 ppm": within one slider step of 10 ppm below the default.
-    expect(Math.abs(normal - (firstTrip ?? 0) - 10)).toBeLessThanOrEqual(step)
+    expect(firstTrip).toBe(normal - 15)
   })
 
   /**
-   * KNOWN FALSE, marked `test.fails` so the suite stays green while the issue is open (reviews/
-   * 2.5-2.6-physics-verifier.md, minor issue; first raised in reviews/2.5b-code-reviewer.md). At
-   * 2 ppm/s, the default to the top of the slider takes 250 s, about 4 minutes. When the help text or
-   * the rate is fixed, this test will report "expected to fail" and the mark must be removed.
+   * Fix round 3 text: "Here boron changes by 2 ppm each second, so a big change takes a few minutes."
+   * The first round's "mixes in seconds" was false (250 s to the top) and was marked `test.fails`;
+   * the mark is removed now that the claim changed. Measured in the engine, not read from the data:
+   * the rate after 10 s must be 2 ppm/s within 1%, and the biggest move on the slider (default to the
+   * top, and the whole span) must take "a few minutes", which I read as 2 to 6 minutes.
    */
-  test.fails(
-    '"Here boron mixes in seconds": time to move the boron from the default to each end',
-    () => {
-      const rate = pwr.inputRatesPerS?.boronPpm ?? Infinity
-      const def = sliderDef('boronPpm')
-      const toMax = (def.max - def.default) / rate
-      const toMin = (def.default - def.min) / rate
-      console.info(`boron at ${rate} ppm/s: to max ${toMax} s, to min ${toMin} s`)
-      // Seconds, read plainly, is under a minute.
-      expect(toMax, `default to the top of the slider takes ${toMax} s`).toBeLessThan(60)
-    },
-  )
+  test('"boron changes by 2 ppm each second, so a big change takes a few minutes"', () => {
+    const def = sliderDef('boronPpm')
+    const engine = createEngine(pwr)
+    const s = run(engine, 10, { ...defaults, boronPpm: def.max })
+    const rate = ((s.inputs.boronPpm ?? 0) - def.default) / 10
+    const toMax = (def.max - def.default) / rate
+    const span = (def.max - def.min) / rate
+    console.info(`boron rate ${rate} ppm/s: default to max ${toMax} s, whole span ${span} s`)
+    expect(Math.abs(rate - 2)).toBeLessThan(0.02)
+    for (const t of [toMax, span]) {
+      expect(t).toBeGreaterThanOrEqual(120)
+      expect(t).toBeLessThanOrEqual(360)
+    }
+  })
 })
 
 describe('coolant flow help text', () => {
@@ -129,7 +133,9 @@ describe('coolant flow help text', () => {
     )
   })
 
-  test('"Below 95% a warning shows, and below about 87% the reactor trips"', () => {
+  // Fix round 3: the text is built from the limit, "Below 95% a warning shows, and below 87% the
+  // reactor trips". No "about" now, so exact: 87% must not trip, 86% must.
+  test('"Below 95% a warning shows, and below 87% the reactor trips"', () => {
     const flow = pwr.limits.find((l) => l.id === 'coolant-flow')
     expect(flow?.amber).toBeCloseTo(0.95, 6)
     const rows: string[] = []
@@ -143,8 +149,8 @@ describe('coolant flow help text', () => {
     // 94% must settle below the amber line (a warning shows), 96% above it.
     expect(read(results.get(94)!.end, 'coolantFlow')).toBeLessThan(0.95)
     expect(read(results.get(96)!.end, 'coolantFlow')).toBeGreaterThan(0.95)
-    // "below about 87%": 88% must not trip, and 86% must.
     expect(results.get(88)!.cause).toBeNull()
+    expect(results.get(87)!.cause).toBeNull()
     expect(results.get(86)!.cause).toBe('coolant-flow')
   })
 
@@ -155,41 +161,73 @@ describe('coolant flow help text', () => {
     expect(flow).toBeGreaterThan(0)
   })
 
-  test('"The pumps take several seconds to change speed": flow 100% -> 90%', () => {
-    const engine = createEngine(pwr)
-    const inputs: EngineInputs = { ...defaults, coolantFlow: 0.9 }
-    const half = { at: null as number | null }
-    run(
-      engine,
-      60,
-      inputs,
-      (s) => {
-        if (half.at === null && read(s, 'coolantFlow') <= 0.95) half.at = s.timeS
-      },
-      0.05,
-    )
-    console.info(`flow halfway from 100% to 90% after ${half.at} s`)
-    expect(half.at).not.toBeNull()
-    expect(half.at ?? 0).toBeGreaterThan(2)
-    expect(half.at ?? Infinity).toBeLessThan(30)
-  })
+  /**
+   * "The pumps take several seconds to change speed." Re-check (r2), asked by the orchestrator after a
+   * fact-checker note. My first version only asked that flow be halfway from 100% to 90% within 2 to
+   * 30 s, which was too loose to test "several seconds". My reading now, set before measuring the
+   * coastdown: "several seconds" in plain English is about 3 to 9 s, so a change of pump speed must be
+   * at least 90% done within 10 s, both for a 10% cut and for pumps off. The pumps-off coastdown is
+   * logged at 5, 10, 25 and 40 s for the report.
+   *
+   * KNOWN FALSE at 742b85e, marked `test.fails` (reviews/2.5-2.6-r2-physics-verifier.md, minor). When
+   * the text says "tens of seconds" or similar, change this test to that claim and remove the mark.
+   */
+  test.fails(
+    '"The pumps take several seconds to change speed": 90% of a change within 10 s',
+    () => {
+      const timeTo90 = (target: number) => {
+        const engine = createEngine(pwr)
+        const samples: string[] = []
+        const trace: [number, number][] = []
+        const end = run(
+          engine,
+          120,
+          { ...defaults, coolantFlow: target },
+          (s) => trace.push([s.timeS, read(s, 'coolantFlow')]),
+          0.05,
+        )
+        const finalFlow = read(end, 'coolantFlow')
+        const line = 1 - 0.9 * (1 - finalFlow)
+        const hit = trace.find(([, f]) => f <= line)?.[0] ?? null
+        for (const t of [5, 10, 25, 40, 60]) {
+          const f = trace.find(([time]) => time >= t - 1e-9)?.[1]
+          samples.push(`${t} s: ${((f ?? NaN) * 100).toFixed(1)}%`)
+        }
+        console.info(
+          `flow slider ${target * 100}%: settles at ${(finalFlow * 100).toFixed(1)}%, 90% of the change after ${hit} s; ${samples.join(', ')}`,
+        )
+        return hit
+      }
+      const cut = timeTo90(0.9)
+      const off = timeTo90(0)
+      expect(cut ?? Infinity).toBeLessThanOrEqual(10)
+      expect(off ?? Infinity).toBeLessThanOrEqual(10)
+    },
+  )
 })
 
 describe('inlet temperature help text', () => {
-  test('"from a fraction of a degree near the normal setting to several degrees at the warm end"', () => {
+  /**
+   * Fix round 3 text: "within about half a degree near the normal setting, and about 7 °C below it at
+   * the warm end". My reading, set before measuring the new text: "near" is within 3 °C of the 292 °C
+   * normal (289 to 295 °C); "about half a degree" is at most 0.75 °C; "about 7 °C below" at the top
+   * of the slider is a reading 6 to 8 °C under the slider.
+   */
+  test('"within about half a degree near the normal setting, and about 7 °C below it at the warm end"', () => {
     const rows: string[] = []
     const gap = (c: number) => {
       const r = settle('inletTemperatureK', c)
       const shown = read(r.end, 'coolantInletTemperature') - 273.15
       rows.push(`${c} °C: inlet reads ${shown.toFixed(2)} °C, power ${power(r).toFixed(4)}`)
-      return Math.abs(shown - c)
+      return shown - c
     }
-    const near = [291, 293, 295].map(gap)
+    const normal = sliderDef('inletTemperatureK').default
+    const near = [-3, -2, -1, 1, 2, 3].map((d) => gap(normal + d))
     const warm = gap(sliderDef('inletTemperatureK').max)
     console.info(`inlet:\n${rows.join('\n')}`)
-    for (const g of near) expect(g).toBeLessThan(1)
-    expect(warm).toBeGreaterThanOrEqual(2)
-    expect(warm).toBeLessThan(10)
+    for (const g of near) expect(Math.abs(g)).toBeLessThanOrEqual(0.75)
+    expect(warm).toBeLessThanOrEqual(-6)
+    expect(warm).toBeGreaterThanOrEqual(-8)
   })
 
   test('"at 288 °C or colder the reactor trips"', () => {
