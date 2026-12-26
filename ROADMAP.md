@@ -255,7 +255,13 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Readouts and charts do not re-render the whole panel on every engine step.
   - Checks: code-reviewer: PASS, 0 blocker, 0 major, 7 minor ([report](reviews/2.6-code-reviewer.md)). Rebased onto the 2.5 ranges at `6e126ef`: code-reviewer PASS, no new issues ([report](reviews/2.6-r2-code-reviewer.md)). physics-verifier (slider direction, together with 2.5): PASS, 0 blocker, 0 major, 2 minor ([report](reviews/2.5-2.6-physics-verifier.md)). Rebased onto the 2.5 fix at `15379d3`, with one more commit that makes the live panel test wait for each screen: code-reviewer PASS, 0 blocker, 0 major, 1 minor ([report](reviews/2.6-r3-code-reviewer.md)); physics-verifier re-check PASS, 0 blocker, 0 major, 1 minor ([report](reviews/2.5-2.6-r2-physics-verifier.md)). Merged with the verifier's tests. On the staged merge: `npm run check` passes, 1391 tests and 1 expected fail (the pump help text minor), and the layout, design system and smoke suites give 244 passed, 4 failed, all known (deep links, `/dev/kit`). Ticked
 - [ ] **2.7** Hover labels and click to focus.
-  - Criteria: to be written before the step starts
+  - Criteria:
+    - Hovering a labelled PWR part on a desktop, or tapping it on a phone, shows a card with its name and its one-line description from `content.components`. The card sits near the part, inside the stage, and is not hidden by the top bar, the stage buttons or the control panel. Moving away or tapping elsewhere hides it. Every `content.components` id the scene draws can be hovered.
+    - Clicking or tapping a part moves the camera smoothly to frame it (at once with reduced motion), and "Whole view" goes back to the default framing. This works for every labelled part at desktop and phone size, and the focused part is not covered by the panel or the buttons.
+    - The parts list names every labelled part, and choosing one focuses it. On a phone the list shows that more items are below (1.8 minor), and the label cards do not cover the "Whole view" and "Parts" buttons (2.4 minor).
+    - The explainer's heat path steps (`componentId`) focus the matching part in the scene through the store, and on a phone the stage comes into view. A step whose part the scene does not draw does nothing harmful. The orchestrator adds the store field for this before the step starts.
+    - Keyboard: every part can be reached and focused from the keyboard, Escape goes back to the whole view, and the focused part is announced to screen readers. "Show labels" off hides the name tags, and hover and focus still work.
+    - The render budget stays inside the 2.4 limits. Picking does not cast rays every frame when the pointer has not moved. No objects are made per frame, nothing leaks, and there are no console errors.
   - Checks: visual-reviewer, code-reviewer: not started
 - [ ] **2.8** Explainer, fact card, "try this" experiments, sources.
   - Criteria:
