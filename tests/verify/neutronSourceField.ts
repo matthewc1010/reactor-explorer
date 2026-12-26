@@ -25,5 +25,5 @@ export const SOURCE_FIELD = {
 
 export const STEPS = {
   engineHasSource: true,
-  pwrDataDone: false,
+  pwrDataDone: true,
 } as const

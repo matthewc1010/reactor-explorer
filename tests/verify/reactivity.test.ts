@@ -12,13 +12,16 @@
  */
 import { describe, expect, test } from 'vitest'
 import type { CoolantLoopParams, ReactorPhysics } from '../../src/data/types'
-import { physics as pwr } from '../../src/data/reactors/pwr/physics'
 import {
   type CoreConditions,
   insertRods,
   reactivityPcm,
   rodWorthPcm,
 } from '../../src/physics/reactivity'
+import { stubPwr } from './stubFixture'
+
+/** Step 2.1: the frozen Phase 1 stub, which the numbers in these tests use (see stubFixture.ts). */
+const pwr = stubPwr
 
 const pwrLoop = pwr.thermal.cooling as CoolantLoopParams
 

@@ -15,6 +15,11 @@
  *
  * Where a total falls exactly on a step boundary, floating point may put it either side, so the
  * helper `expectSteps` allows either whole number in that case only.
+ *
+ * Step 2.1: the loop tests now run on the frozen Phase 1 stub and its sliders (stubFixture.ts), because
+ * some use stub numbers (rods at 0.7, a fuel limit just above the stub's 1281 K). The tests that read
+ * every reactor's data, and the slider ends of the real PWR, still use the real data. One real PWR test
+ * was added: rods out raises power through the loop, from the real default.
  */
 import { describe, expect, test } from 'vitest'
 import { createSimulationLoop } from '../../src/app/simulationLoop'
@@ -35,9 +40,9 @@ import {
   type Speed,
   type SimulationStoreApi,
 } from '../../src/store/simulation'
+import { stubData, stubPwr } from './stubFixture'
 
-const pwr = pwrData.physics
-const noTrips: ReactorPhysics = { ...pwr, limits: [] }
+const pwr = stubPwr
 const STEP_MS = FIXED_STEP_S * 1000
 const LONG = 120_000
 
@@ -50,9 +55,9 @@ function defaultsOf(data: ReactorData): EngineInputs {
   return out as EngineInputs
 }
 
-function setUp(physics: ReactorPhysics = pwr, speed: Speed = 1) {
+function setUp(physics: ReactorPhysics = pwr, speed: Speed = 1, data: ReactorData = stubData) {
   const store = createSimulationStore()
-  store.getState().load('pwr', defaultsOf(pwrData))
+  store.getState().load('pwr', defaultsOf(data))
   store.getState().setSpeed(speed)
   const loop = createSimulationLoop(store, physics)
   return { store, loop }
@@ -110,7 +115,7 @@ describe('a snapshot is published as soon as the loop is made', () => {
 
   test('making the loop does not change the sliders or the speed', () => {
     const store = createSimulationStore()
-    store.getState().load('pwr', defaultsOf(pwrData))
+    store.getState().load('pwr', defaultsOf(stubData))
     store.getState().setSpeed(10)
     const before = store.getState().targets
     createSimulationLoop(store, pwr)
@@ -299,16 +304,34 @@ describe('sliders change the engine inputs', () => {
     expect(snap(store).inputs.rodWithdrawal).toBeLessThan(0.7)
   })
 
-  test(
-    'every PWR slider at its minimum and its maximum reaches the engine',
-    () => {
-      for (const control of pwrData.controls.controls) {
+  // Step 2.1: run for the stub and for the real PWR. The time is worked out from the data: the longest
+  // trip from a default to a slider end at that input's rate, plus 10 s. (The stub needs 100 s, for
+  // boron 800 to 1000 ppm at 2 ppm/s; the first version used a fixed 240 s.)
+  test.each([
+    ['the stub PWR', stubData],
+    ['the real PWR', pwrData],
+  ] as const)(
+    'every slider of %s at its minimum and its maximum reaches the engine',
+    (_name, data) => {
+      const physics: ReactorPhysics = { ...data.physics, limits: [] }
+      let longestS = 0
+      for (const control of data.controls.controls) {
+        if (control.kind !== 'slider') continue
+        const rate = physics.inputRatesPerS?.[control.input]
+        if (rate === undefined) continue
+        const from = toEngine(control.default, control.unit)
+        for (const end of [control.min, control.max]) {
+          longestS = Math.max(longestS, Math.abs(toEngine(end, control.unit) - from) / rate)
+        }
+      }
+      const frameCount = Math.ceil(((longestS + 10) * 1000) / (100 * 60))
+      for (const control of data.controls.controls) {
         if (control.kind !== 'slider') continue
         for (const end of [control.min, control.max]) {
-          const { store, loop } = setUp(noTrips, 60)
+          const { store, loop } = setUp(physics, 60, data)
           const value = toEngine(end, control.unit)
           store.getState().setTarget(control.input, value)
-          frames(loop, 40, 100) // 240 s simulated, longer than the slowest input rate needs (200 s).
+          frames(loop, frameCount, 100)
           expect(snap(store).inputs[control.input], `${control.input} at ${end}`).toBeCloseTo(
             value,
             6,
@@ -326,6 +349,21 @@ describe('sliders change the engine inputs', () => {
       store.getState().setTarget('rodWithdrawal', 0.75)
       frames(loop, 50, 100) // 300 s
       expect(read(snap(store), 'thermalPowerFraction')).toBeGreaterThan(1.005)
+      expect(snap(store).scram).toBeNull()
+    },
+    LONG,
+  )
+
+  test(
+    'rods out raises power through the loop with the real PWR (step 2.1)',
+    () => {
+      // 5% further out than the real default, as in pwr.test.ts criterion 4. The stub took +5% to 1.07.
+      const physics = pwrData.physics
+      const from = physics.referenceInputs.rodWithdrawal ?? NaN
+      const { store, loop } = setUp(physics, 60, pwrData)
+      store.getState().setTarget('rodWithdrawal', Math.min(1, from + 0.05))
+      frames(loop, 50, 100) // 300 s
+      expect(read(snap(store), 'thermalPowerFraction')).toBeGreaterThan(1.001)
       expect(snap(store).scram).toBeNull()
     },
     LONG,
@@ -450,7 +488,7 @@ describe('reset', () => {
       used.store.getState().scram()
       frames(used.loop, 5, 100)
       used.store.getState().reset()
-      expect(used.store.getState().targets).toEqual(defaultsOf(pwrData))
+      expect(used.store.getState().targets).toEqual(defaultsOf(stubData))
       frames(used.loop, 20, 16.613)
       const s = snap(used.store)
       // 20 x 16.613 ms x 60 = 19935.6 ms, so 3987 steps. Whether the part of a step left over from before
@@ -458,7 +496,7 @@ describe('reset', () => {
       expect(Math.abs(stepsOf(s) - 3987)).toBeLessThanOrEqual(1)
       // The same as a new engine run for that many steps with the default sliders.
       const fresh = createEngine(pwr)
-      for (let i = 0; i < stepsOf(s); i++) fresh.step(FIXED_STEP_S, defaultsOf(pwrData))
+      for (let i = 0; i < stepsOf(s); i++) fresh.step(FIXED_STEP_S, defaultsOf(stubData))
       expect(s).toEqual(fresh.snapshot())
       expect(s.inputs).toEqual(pwr.referenceInputs)
     },

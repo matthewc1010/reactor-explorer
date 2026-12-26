@@ -36,7 +36,6 @@
  *   flow 75% 0.8845 with the inlet at 559.33 K (cap not binding, so the inlet stays above the sink).
  */
 import { describe, expect, test } from 'vitest'
-import { pwr as pwrData } from '../../src/data/reactors/pwr'
 import type {
   CoolantLoopParams,
   EngineInputs,
@@ -46,8 +45,11 @@ import type {
   ReadoutId,
 } from '../../src/data/types'
 import { createEngine, FIXED_STEP_S } from '../../src/physics/engine'
+import { pwr as pwrData } from '../../src/data/reactors/pwr'
+import { stubPwr } from './stubFixture'
 
-const pwr = pwrData.physics
+/** Step 2.1: the frozen Phase 1 stub, which the hand working above uses (see stubFixture.ts). */
+const pwr = stubPwr
 const noTrips: ReactorPhysics = { ...pwr, limits: [] }
 
 /** A hot lead loop (the same as in engine.test.ts). 133 K from average to sink, rise 120 K. */
@@ -313,6 +315,47 @@ describe('heat removed never cools the water below the heat sink', () => {
       const end = run(createEngine(pwr), 600)
       expect(Math.abs(read(end, 'thermalPowerFraction') - 1)).toBeLessThan(0.001)
       expect(end.turbineFlowFraction).toBeCloseTo(1, 3)
+    },
+    LONG,
+  )
+})
+
+describe('the same rule with the real PWR data (step 2.1)', () => {
+  // The rule belongs to the engine, so it must hold for the real PWR too. No numbers are fixed here:
+  // the sink and the rise come from the data.
+  const real = pwrData.physics
+  const realNoTrips: ReactorPhysics = { ...real, limits: [] }
+
+  test.each([0, 0.2, 0.5, 0.75, 1, 1.1])(
+    'flow %d of rated, full load, no trips: the inlet never goes below the sink',
+    (coolantFlow) => {
+      const engine = createEngine(realNoTrips)
+      run(engine, 600, { coolantFlow }, strictSinkCheck(realNoTrips), 10)
+    },
+    LONG,
+  )
+
+  test(
+    'pumps off and to 20% with the real limits, checked at every step for the first 2 minutes',
+    () => {
+      for (const coolantFlow of [0.2, 0]) {
+        const engine = createEngine(real)
+        run(engine, 120, { coolantFlow }, strictSinkCheck(real))
+        run(engine, 300, { coolantFlow }, strictSinkCheck(real), 20)
+      }
+    },
+    LONG,
+  )
+
+  test(
+    'after a SCRAM with the pumps on and off',
+    () => {
+      for (const coolantFlow of [1, 0]) {
+        const engine = createEngine(realNoTrips)
+        engine.scram('manual')
+        run(engine, 60, { coolantFlow }, strictSinkCheck(realNoTrips))
+        run(engine, 1200, { coolantFlow }, strictSinkCheck(realNoTrips), 100)
+      }
     },
     LONG,
   )

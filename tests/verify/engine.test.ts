@@ -20,9 +20,12 @@
  * Decay heat does not change this, because the rules use the total heat.
  *
  * A throwaway model built from the same rules was used to check that the tests can be passed.
+ *
+ * Step 2.1: the whole file now runs on the frozen Phase 1 stub (stubFixture.ts), because every number
+ * worked out above comes from the stub values, and the 2.1 PWR has its own. What the real PWR must do is
+ * checked in pwr.test.ts. No check here was changed.
  */
 import { describe, expect, test } from 'vitest'
-import { pwr as pwrData } from '../../src/data/reactors/pwr'
 import type {
   CoolantLoopParams,
   EngineInputs,
@@ -36,8 +39,9 @@ import type {
 import { toEngine } from '../../src/data/units'
 import { createEngine, FIXED_STEP_S } from '../../src/physics/engine'
 import { createKinetics, stepKinetics } from '../../src/physics/kinetics'
+import { stubControls, stubPwr } from './stubFixture'
 
-const pwr = pwrData.physics
+const pwr = stubPwr
 /** The stub PWR with no automatic SCRAM, to study the physics beyond the limits. */
 const noTrips: ReactorPhysics = { ...pwr, limits: [] }
 
@@ -221,7 +225,7 @@ function expectHealthy(snapshot: EngineSnapshot) {
   expect(snapshot.rodWithdrawal).toBeLessThanOrEqual(1)
 }
 
-const sliders = pwrData.controls.controls.flatMap((control) =>
+const sliders = stubControls.controls.flatMap((control) =>
   control.kind === 'slider'
     ? [
         {
