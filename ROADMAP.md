@@ -242,7 +242,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - The turbine load label and help text say what it does in this model (lower load lowers power through the coolant temperature, not one for one).
     - Every control works with the keyboard and touch, has an accessible name with its unit, and works in the phone sheet.
     - physics-verifier: on the live page, each control moves the engine outputs the right way.
-  - Checks: code-reviewer: part A FAIL, 1 major, 4 minor ([report](reviews/2.5a-code-reviewer.md)): moving between two reactors with scenes keeps the old page until the new scene loads. Part A fix round 1: re-review FAIL, 1 major (a flaky test) ([report](reviews/2.5a-r2-code-reviewer.md)). Part A fix round 2: PASS, 0 blocker, 0 major, 5 minor ([report](reviews/2.5a-r3-code-reviewer.md)). Part A merged to `main` on its own on 2026-12-21. Part B: PASS, 0 blocker, 0 major, 7 minor ([report](reviews/2.5b-code-reviewer.md)), with provisional ranges to update from 2.1. physics-verifier (slider direction): after 2.1 merges
+  - Checks: code-reviewer: part A FAIL, 1 major, 4 minor ([report](reviews/2.5a-code-reviewer.md)): moving between two reactors with scenes keeps the old page until the new scene loads. Part A fix round 1: re-review FAIL, 1 major (a flaky test) ([report](reviews/2.5a-r2-code-reviewer.md)). Part A fix round 2: PASS, 0 blocker, 0 major, 5 minor ([report](reviews/2.5a-r3-code-reviewer.md)). Part A merged to `main` on its own on 2026-12-21. Part B: PASS, 0 blocker, 0 major, 7 minor ([report](reviews/2.5b-code-reviewer.md)), with provisional ranges to update from 2.1. Part B rebased onto `main` with 2.1 and given the real ranges at `8193d92`: code-reviewer checking. physics-verifier (slider direction, together with 2.6): checking
 - [ ] **2.6** Readouts, trend charts, warnings, auto-SCRAM and the SCRAM animation.
   - Criteria:
     - The PWR page shows the section 6 readouts that apply, each with its unit: thermal power (MWt and %), electrical output (MWe) and net efficiency, reactivity (pcm and dollars) and period, fuel centreline, coolant inlet and outlet temperatures, pressure, the fuel temperature and boiling margins, and decay heat after a SCRAM.
@@ -253,7 +253,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Warnings are announced politely to screen readers without repeating every step, and never rely on colour alone.
     - On a phone, the readouts and charts work in the sheet with no sideways scrolling.
     - Readouts and charts do not re-render the whole panel on every engine step.
-  - Checks: code-reviewer: PASS, 0 blocker, 0 major, 7 minor ([report](reviews/2.6-code-reviewer.md)). physics-verifier (slider direction): after the branch is rebased onto `main` with 2.1
+  - Checks: code-reviewer: PASS, 0 blocker, 0 major, 7 minor ([report](reviews/2.6-code-reviewer.md)). Rebased onto the 2.5 ranges at `6e126ef`: code-reviewer checking the rebase. physics-verifier (slider direction, together with 2.5): checking
 - [ ] **2.7** Hover labels and click to focus.
   - Criteria: to be written before the step starts
   - Checks: visual-reviewer, code-reviewer: not started
@@ -711,6 +711,8 @@ From the 2.6 code review:
 - "No data" can still show in the banner's live region before the first snapshot (`LiveControls.tsx:26`, `:177`). The 1.7 item, unchanged.
 
 For step 6.4 (glossary), terms the PWR content uses: fission, chain reaction, neutron, uranium-235, enrichment, moderator, thermal neutron, coolant, primary loop, secondary loop, pressurizer, steam generator, control rod, SCRAM, boron, negative feedback, Doppler effect, delayed neutrons, decay heat, containment, defence in depth, accumulator, emergency core cooling, natural circulation, passive safety, condenser.
+
+Decision (2.5, 2026-12-26): the rod slider cannot reach the amber band. With the 2.1 data, rods fully out give about 102.3% power and amber starts at 104%, as in a real plant where the lead bank sits near the top at full power. The other sliders reach amber, red and a trip on their danger side. The turbine load slider starts at 20%, the 2.1 safe minimum, because lower values fail the deep shutdown tests.
 
 Decision (2.5): the desktop control panel stays solid, not blurred, because it sits beside the canvas with nothing behind it.
 
