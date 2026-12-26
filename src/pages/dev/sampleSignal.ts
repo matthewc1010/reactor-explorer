@@ -9,6 +9,34 @@ const RATES: Readonly<Partial<Record<EngineInputId, number>>> = {
   load: 0.05,
 }
 const SCRAM_RATE = 0.4
+/** Power change for a full rod stroke, and per ppm of boron. Made up, but the right way round. */
+const ROD_GAIN = 0.7
+const BORON_GAIN = 0.0005
+
+/**
+ * The reference point of the reactor, from its physics data, so that the sample sits at 100% and
+ * inside every limit at the default inputs. The fallbacks are for a design without a coolant loop or
+ * solid fuel, which the sample does not try to describe.
+ */
+function referenceOf({ referenceInputs, thermal }: ReactorData['physics']) {
+  const loop = thermal.cooling.kind === 'loop' ? thermal.cooling : undefined
+  const inletK = loop?.inletTemperatureK ?? 565
+  const outletK = loop?.outletTemperatureK ?? inletK + 30
+  const averageK = (inletK + outletK) / 2
+  const fuelRiseK =
+    thermal.fuel.kind === 'solid'
+      ? thermal.fuel.centrelineFactor * (thermal.fuel.temperatureK - averageK)
+      : 0
+  return {
+    rods: referenceInputs.rodWithdrawal ?? 1,
+    boronPpm: referenceInputs.boronPpm ?? 0,
+    inletK,
+    riseK: outletK - inletK,
+    fuelRiseK,
+    pressurePa: loop?.pressurePa ?? 15.5e6,
+    saturationK: loop?.saturationTemperatureK ?? outletK + 20,
+  }
+}
 
 export interface SampleSignal {
   timeS(): number
@@ -42,6 +70,7 @@ export function createSampleSignal({ physics, controls }: ReactorData): SampleSi
   const readouts: Partial<Record<ReadoutId, number>> = { thermalPowerFraction: 1 }
   const trackStatus = trackPlantStatus(physics.limits, controls.limitMessages)
   let status: Status
+  const reference = referenceOf(physics)
 
   function moveInputs(dtS: number) {
     for (const id of Object.keys(targets) as EngineInputId[]) {
@@ -59,11 +88,18 @@ export function createSampleSignal({ physics, controls }: ReactorData): SampleSi
     const dtS = elapsedS * speed
     timeS += dtS
     moveInputs(dtS)
-    const { rodWithdrawal = 1, boronPpm = 800, coolantFlow = 1, load = 1 } = actual
-    const { inletTemperatureK = 565 } = actual
+    const { rodWithdrawal = reference.rods, boronPpm = reference.boronPpm } = actual
+    const { coolantFlow = 1, load = 1, inletTemperatureK = reference.inletK } = actual
 
+    // 100% at the reference inputs. Rods fully out from the PWR's 88% gives about 108%, past the
+    // red line, and rods fully in about 38%.
     const wave = 0.008 * Math.sin(timeS / 3) + 0.004 * Math.sin(timeS / 1.1)
-    const goal = scram ? 0.05 : 1 + 0.7 * (rodWithdrawal - 0.7) - 0.0005 * (boronPpm - 800) + wave
+    const goal = scram
+      ? 0.05
+      : 1 +
+        ROD_GAIN * (rodWithdrawal - reference.rods) -
+        BORON_GAIN * (boronPpm - reference.boronPpm) +
+        wave
     const before = readouts.thermalPowerFraction ?? 1
     const power = before + (goal - before) * (1 - Math.exp(-dtS / 1.5))
 
@@ -73,11 +109,13 @@ export function createSampleSignal({ physics, controls }: ReactorData): SampleSi
     readouts.electricalPower = readouts.thermalPower * readouts.efficiency * load
     readouts.reactivity = (goal - power) * 1000
     if (dtS > 0) readouts.period = power === before ? Infinity : (power * dtS) / (power - before)
+    readouts.coolantFlow = coolantFlow
     readouts.coolantInletTemperature = inletTemperatureK
-    readouts.coolantOutletTemperature = inletTemperatureK + (34 * power) / coolantFlow
-    readouts.fuelCentrelineTemperature = readouts.coolantOutletTemperature + 680 * power
-    readouts.pressure = 15.5e6
-    readouts.boilingMargin = 618 - readouts.coolantOutletTemperature
+    readouts.coolantOutletTemperature = inletTemperatureK + (reference.riseK * power) / coolantFlow
+    readouts.fuelCentrelineTemperature =
+      (inletTemperatureK + readouts.coolantOutletTemperature) / 2 + reference.fuelRiseK * power
+    readouts.pressure = reference.pressurePa
+    readouts.boilingMargin = reference.saturationK - readouts.coolantOutletTemperature
     // decayHeat is left out, to show a missing value.
     status = trackStatus({ scram, readouts }, performance.now())
   }
