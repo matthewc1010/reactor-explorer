@@ -5,13 +5,13 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 2 (PWR, the reference page)
-- **Step:** 2.1 (PWR physics parameters). 2.2, 2.3, 2.4, 2.5, 2.6 and 2.8 run at the same time, as section 12.6 allows.
+- **Step:** 2.2 (3D: vessel, core, fuel assemblies, control rods). 2.3, 2.4, 2.5, 2.6 and 2.8 run at the same time, as section 12.6 allows.
 - **Sub-item:** none
 - **Next gate:** Gate 2 after step 2.9
 
 ## Overall progress
 
-**16 of 50 steps done (32%)**
+**17 of 50 steps done (34%)**
 
 Counted from this file. A step counts when its box is ticked. Sub-items and gates do not count as steps.
 
@@ -189,7 +189,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - At steady full power the source changes fission power by less than 0.01%. Every existing engine test and verifier test still passes unchanged.
     - No NaN or infinite values at any speed, through SCRAM, reset and a long shutdown. Energy balance still holds within the limit already set in 1.6.
   - Checks: physics-verifier: PASS, 0 blocker, 0 major, 3 minor ([report](reviews/2.0-physics-verifier.md)). Both design decisions judged sound. Full regression suite passes on `main` after the merge.
-- [ ] **2.1** PWR physics parameters; steady state test passes.
+- [x] **2.1** PWR physics parameters; steady state test passes.
   - Criteria:
     - `src/data/reactors/pwr/physics.ts` describes a generic large four-loop PWR of about 3400 MWt, not one company's plant. Every value has a source or an "approximate" note in a comment, and the stub note is gone.
     - Steady state at default inputs: power drifts under 1% in 10 minutes of simulated time, and heat in equals heat removed within 1%. Inlet, outlet, fuel centreline, pressure and efficiency are within 5% of the typical values written in the file.
@@ -199,7 +199,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - A low coolant flow limit (`coolant-flow`, on the `coolantFlow` readout) trips the reactor. With the pumps off and no SCRAM pressed, an automatic SCRAM comes within 3 s and the boiling margin stays above zero.
     - The neutron source from 2.0 has a PWR value, and a restart after an hour shut down meets the 2.0 criteria with PWR data.
     - The full regression suite passes.
-  - Checks: physics-verifier: FAIL, 0 blocker, 1 major, 6 minor ([report](reviews/2.1-physics-verifier.md)): some values had no source or approximate note. Fix round 1 (comments only): PASS, 0 blocker, 0 major, 1 new minor ([report](reviews/2.1-r2-physics-verifier.md)). code-reviewer (UI side, the tests and controls that follow the real data): FAIL, 0 blocker, 1 major, 3 minor ([report](reviews/2.1-ui-code-reviewer.md)): the ui-builder changed one line of `src/data/validate.test.ts`, which the orchestrator owns. The orchestrator read the line, found it correct, and took it over as its own edit, so no builder fix round was used. Merged on 2026-12-26 with the verifier's tests moved to `tests/verify/stubFixture.ts`. On `main` after the merge: `npm run check` passes, 1276 tests, and CI is green. It was ticked in the merge commit, but the browser suites on `main` then found a new failure, so it is unticked again: `design-system.spec.ts:424` (desktop and phone). The `/dev/ui` sample signal (`src/pages/dev/sampleSignal.ts`) is made up, not the engine, and it treats rods at 70% as full power, so with the new rod default of 88% it starts at about 113% and shows "Too high" before the test moves anything. The real PWR page is not affected. Fix round 1 (UI side) goes to the ui-builder. The other browser failures are the known ones (deep links, `/dev/kit`). Process slip: the tick went in before the browser suites ran, against the rule set after Gate 1. From now on the browser suites run on the staged merge, before the merge commit
+  - Checks: physics-verifier: FAIL, 0 blocker, 1 major, 6 minor ([report](reviews/2.1-physics-verifier.md)): some values had no source or approximate note. Fix round 1 (comments only): PASS, 0 blocker, 0 major, 1 new minor ([report](reviews/2.1-r2-physics-verifier.md)). code-reviewer (UI side, the tests and controls that follow the real data): FAIL, 0 blocker, 1 major, 3 minor ([report](reviews/2.1-ui-code-reviewer.md)): the ui-builder changed one line of `src/data/validate.test.ts`, which the orchestrator owns. The orchestrator read the line, found it correct, and took it over as its own edit, so no builder fix round was used. Merged on 2026-12-26 with the verifier's tests moved to `tests/verify/stubFixture.ts`. On `main` after the merge: `npm run check` passes, 1276 tests, and CI is green. It was ticked in the merge commit, but the browser suites on `main` then found a new failure, so it is unticked again: `design-system.spec.ts:424` (desktop and phone). The `/dev/ui` sample signal (`src/pages/dev/sampleSignal.ts`) is made up, not the engine, and it treats rods at 70% as full power, so with the new rod default of 88% it starts at about 113% and shows "Too high" before the test moves anything. The real PWR page is not affected. Fix round 1 (UI side) goes to the ui-builder. The other browser failures are the known ones (deep links, `/dev/kit`). Process slip: the tick went in before the browser suites ran, against the rule set after Gate 1. From now on the browser suites run on the staged merge, before the merge commit. Fix round 1: code-reviewer PASS, 0 blocker, 0 major, 2 minor ([report](reviews/2.1-r2-ui-code-reviewer.md)). On the staged merge: `npm run check` passes, 1278 tests, and the layout, design system and smoke suites give 243 passed, 5 failed, all known (deep links, `/dev/kit`). Ticked
 - [ ] **2.2** 3D: vessel, core, fuel assemblies, control rods.
   - Criteria:
     - `src/scenes/pwr/` holds the PWR scene, built from the shared kit and registered for `pwr` in `src/scenes/registry.ts` (lazy loaded). The PWR page shows it once the 2.5 page wiring is on `main`.
@@ -242,7 +242,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - The turbine load label and help text say what it does in this model (lower load lowers power through the coolant temperature, not one for one).
     - Every control works with the keyboard and touch, has an accessible name with its unit, and works in the phone sheet.
     - physics-verifier: on the live page, each control moves the engine outputs the right way.
-  - Checks: code-reviewer: part A FAIL, 1 major, 4 minor ([report](reviews/2.5a-code-reviewer.md)): moving between two reactors with scenes keeps the old page until the new scene loads. Part A fix round 1: re-review FAIL, 1 major (a flaky test) ([report](reviews/2.5a-r2-code-reviewer.md)). Part A fix round 2: PASS, 0 blocker, 0 major, 5 minor ([report](reviews/2.5a-r3-code-reviewer.md)). Part A merged to `main` on its own on 2026-12-21. Part B: PASS, 0 blocker, 0 major, 7 minor ([report](reviews/2.5b-code-reviewer.md)), with provisional ranges to update from 2.1. Part B rebased onto `main` with 2.1 and given the real ranges at `8193d92`: code-reviewer checking. physics-verifier (slider direction, together with 2.6): checking
+  - Checks: code-reviewer: part A FAIL, 1 major, 4 minor ([report](reviews/2.5a-code-reviewer.md)): moving between two reactors with scenes keeps the old page until the new scene loads. Part A fix round 1: re-review FAIL, 1 major (a flaky test) ([report](reviews/2.5a-r2-code-reviewer.md)). Part A fix round 2: PASS, 0 blocker, 0 major, 5 minor ([report](reviews/2.5a-r3-code-reviewer.md)). Part A merged to `main` on its own on 2026-12-21. Part B: PASS, 0 blocker, 0 major, 7 minor ([report](reviews/2.5b-code-reviewer.md)), with provisional ranges to update from 2.1. Part B rebased onto `main` with 2.1 and given the real ranges at `8193d92`: code-reviewer FAIL, 0 blocker, 2 major, 3 minor ([report](reviews/2.5c-code-reviewer.md)): three help text claims are not tested against the engine, and `LiveControls.test.tsx:33-39` is flaky. Step 2.5 has used both fix rounds (part A), so the owner was asked on 2026-12-26 whether to allow a third. physics-verifier (slider direction, together with 2.6): PASS, 0 blocker, 0 major, 2 minor ([report](reviews/2.5-2.6-physics-verifier.md)): two boron help text claims are wrong
 - [ ] **2.6** Readouts, trend charts, warnings, auto-SCRAM and the SCRAM animation.
   - Criteria:
     - The PWR page shows the section 6 readouts that apply, each with its unit: thermal power (MWt and %), electrical output (MWe) and net efficiency, reactivity (pcm and dollars) and period, fuel centreline, coolant inlet and outlet temperatures, pressure, the fuel temperature and boiling margins, and decay heat after a SCRAM.
@@ -253,7 +253,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Warnings are announced politely to screen readers without repeating every step, and never rely on colour alone.
     - On a phone, the readouts and charts work in the sheet with no sideways scrolling.
     - Readouts and charts do not re-render the whole panel on every engine step.
-  - Checks: code-reviewer: PASS, 0 blocker, 0 major, 7 minor ([report](reviews/2.6-code-reviewer.md)). Rebased onto the 2.5 ranges at `6e126ef`: code-reviewer checking the rebase. physics-verifier (slider direction, together with 2.5): checking
+  - Checks: code-reviewer: PASS, 0 blocker, 0 major, 7 minor ([report](reviews/2.6-code-reviewer.md)). Rebased onto the 2.5 ranges at `6e126ef`: code-reviewer PASS, no new issues ([report](reviews/2.6-r2-code-reviewer.md)). physics-verifier (slider direction, together with 2.5): PASS, 0 blocker, 0 major, 2 minor ([report](reviews/2.5-2.6-physics-verifier.md)). Waits for 2.5, which it sits on
 - [ ] **2.7** Hover labels and click to focus.
   - Criteria: to be written before the step starts
   - Checks: visual-reviewer, code-reviewer: not started
@@ -709,6 +709,15 @@ From the 2.6 code review:
 - The stand-in flow limit in `status.test.ts:188-198` is dead code once 2.1 is merged; remove it in the rebase.
 - On a phone, the banner and the "After the shutdown" box are out of view while a slider is in use. The header button still shows the SCRAM. For the visual-reviewer and 2.9.
 - "No data" can still show in the banner's live region before the first snapshot (`LiveControls.tsx:26`, `:177`). The 1.7 item, unchanged.
+
+From the 2.1 UI side fix round 1 review:
+
+- The `/dev/ui` sample's fallbacks for designs without a coolant loop are PWR numbers, and a comment names the PWR's 88% rod default (`sampleSignal.ts:23-24`, `:36-37`, `:94-95`).
+- The sample keeps its own input rates and efficiency (`sampleSignal.ts:5-10`, `:108`).
+
+From the 2.5 and 2.6 slider check:
+
+- The fuel temperature and boiling margin warnings cannot be shown on the page with one slider, because the power or flow trip comes first. For the explainer, or a later demo.
 
 For step 6.4 (glossary), terms the PWR content uses: fission, chain reaction, neutron, uranium-235, enrichment, moderator, thermal neutron, coolant, primary loop, secondary loop, pressurizer, steam generator, control rod, SCRAM, boron, negative feedback, Doppler effect, delayed neutrons, decay heat, containment, defence in depth, accumulator, emergency core cooling, natural circulation, passive safety, condenser.
 
