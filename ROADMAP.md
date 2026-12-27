@@ -221,7 +221,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - The default view frames the whole primary system at desktop and phone size, below the top bar. Focus on each new part works.
     - Low graphics lowers the flow and part detail. Reduced motion stops the flow and pump motion but keeps the colours.
     - No objects are made per frame. Leaving the page and coming back leaks nothing. No console errors.
-  - Checks: visual-reviewer: not started
+  - Checks: visual-reviewer: preparing (plan and tests); checks the rebased branch after the 2.2 fix
 - [ ] **2.4** 3D: secondary side with turbine, generator, condenser.
   - Criteria:
     - The PWR scene adds the secondary side: main steam lines from the steam generators to a turbine (a high pressure and a low pressure section), a generator on the same shaft, a condenser under the low pressure turbine with cooling water in and out, and a feedwater line back to the steam generators. Generic, representative proportions.
