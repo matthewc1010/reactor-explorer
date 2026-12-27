@@ -5,13 +5,13 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 2 (PWR, the reference page)
-- **Step:** 2.2 (3D: vessel, core, fuel assemblies, control rods). 2.3, 2.4 and 2.8 run at the same time, as section 12.6 allows.
+- **Step:** 2.2 (3D: vessel, core, fuel assemblies, control rods). 2.3 and 2.4 run at the same time, as section 12.6 allows.
 - **Sub-item:** none
 - **Next gate:** Gate 2 after step 2.9
 
 ## Overall progress
 
-**19 of 50 steps done (38%)**
+**20 of 50 steps done (40%)**
 
 Counted from this file. A step counts when its box is ticked. Sub-items and gates do not count as steps.
 
@@ -263,7 +263,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Keyboard: every part can be reached and focused from the keyboard, Escape goes back to the whole view, and the focused part is announced to screen readers. "Show labels" off hides the name tags, and hover and focus still work.
     - The render budget stays inside the 2.4 limits. Picking does not cast rays every frame when the pointer has not moved. No objects are made per frame, nothing leaks, and there are no console errors.
   - Checks: visual-reviewer, code-reviewer: not started
-- [ ] **2.8** Explainer, fact card, "try this" experiments, sources.
+- [x] **2.8** Explainer, fact card, "try this" experiments, sources.
   - Criteria:
     - `src/data/reactors/pwr/content.ts` has all eight parts of section 8: one sentence, how it works, key ideas, safety features and weaknesses, strengths and challenges, the fact card, try this, and sources.
     - "How it works" follows the heat from fission to electricity. Each step names a part id from `content.components`, which the scene uses for its labels and focus. The ids: `vessel`, `core`, `control-rods`, `pressurizer`, `coolant-pump`, `steam-generator`, `turbine`, `generator`, `condenser`.
@@ -272,7 +272,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Plain, simple language with no em dashes. Key ideas cover why pressure stops boiling, why water is the moderator, negative feedback and boron.
     - Two or three "try this" experiments use the real PWR controls, and what each says will happen does happen in the 2.1 model. They are written after 2.1 merges.
     - fact-checker: every number and claim is checked against its source.
-  - Checks: fact-checker: sources gathered first ([sources](reviews/2.8-fact-checker-sources.md)). Sections 1 to 6: FAIL, 1 major, 12 minor ([report](reviews/2.8-part1-fact-checker.md)): the efficiency does not say gross or net. Fix round 1: all 13 fixed, but re-check FAIL, 1 new major, 4 minor ([report](reviews/2.8-part1-r2-fact-checker.md)): no cited page states the net efficiency. Fix round 2: PASS, 0 blocker, 0 major, 2 minor ([report](reviews/2.8-part1-r3-fact-checker.md)). Sections 1 to 6 stay on `step/2.8-content` until try this is written and checked. Try this (`2ac3aaf`): FAIL, 1 blocker, 0 major, 4 minor ([report](reviews/2.8-tryit-fact-checker.md)): the pumps-off experiment says the pumps slow down "over a few seconds", but in the model and in real plants the flow coasts down over about half a minute. Every other number matched the model. Step 2.8 has used both fix rounds (sections 1 to 6), so the owner was asked on 2026-12-26 whether to allow a third. The owner approved it on 2026-12-26, including the 4 minors, and set the rule that each part gets its own two rounds. Try this fix round 1: sent to the content-writer
+  - Checks: fact-checker: sources gathered first ([sources](reviews/2.8-fact-checker-sources.md)). Sections 1 to 6: FAIL, 1 major, 12 minor ([report](reviews/2.8-part1-fact-checker.md)): the efficiency does not say gross or net. Fix round 1: all 13 fixed, but re-check FAIL, 1 new major, 4 minor ([report](reviews/2.8-part1-r2-fact-checker.md)): no cited page states the net efficiency. Fix round 2: PASS, 0 blocker, 0 major, 2 minor ([report](reviews/2.8-part1-r3-fact-checker.md)). Sections 1 to 6 stay on `step/2.8-content` until try this is written and checked. Try this (`2ac3aaf`): FAIL, 1 blocker, 0 major, 4 minor ([report](reviews/2.8-tryit-fact-checker.md)): the pumps-off experiment says the pumps slow down "over a few seconds", but in the model and in real plants the flow coasts down over about half a minute. Every other number matched the model. Step 2.8 has used both fix rounds (sections 1 to 6), so the owner was asked on 2026-12-26 whether to allow a third. The owner approved it on 2026-12-26, including the 4 minors, and set the rule that each part gets its own two rounds. Try this fix round 1 (`3bb911e`): PASS, 0 blocker, 0 major, 3 minor ([report](reviews/2.8-tryit-r2-fact-checker.md)). Merged on 2026-12-27 after reverting the old revert (`115306c`); the merged `content.ts` matches `3bb911e`. On the staged merge: `npm run check` passes, 1391 tests, and the layout, design system and smoke suites give 243 passed, 5 failed, all known (deep links, `/dev/kit`). Ticked
 - [ ] **2.9** Review: desktop and phone, fps check, screenshots.
   - Criteria: to be written before the step starts
   - Checks: visual-reviewer, code-reviewer (full pass): not started
@@ -734,6 +734,11 @@ From the 2.6 re-review:
 
 - The "announced politely" test loop waits for text that is already showing, so a late extra render would be missed (`LiveControls.live.test.tsx:141-149`).
 
+From the 2.8 try this re-check:
+
+- The "Simulated time" clock counts from page load or the last reset, not from when the pumps stop. Tell readers to note the clock, start with Reset, or use the 2.6 "Time since shutdown" clock (`content.ts:310`, `:315`).
+- Natural circulation is "about 7%", but it falls slowly in the model: 7.8% at 40 s, 6.6% at 2 minutes, 5.7% at 10 minutes. Real plants are lower (NRC gives 2 to 3% for St. Lucie), which is a question for the physics data (`content.ts:315`).
+
 For step 6.4 (glossary), terms the PWR content uses: pcm (the reactivity unit), fission, chain reaction, neutron, uranium-235, enrichment, moderator, thermal neutron, coolant, primary loop, secondary loop, pressurizer, steam generator, control rod, SCRAM, boron, negative feedback, Doppler effect, delayed neutrons, decay heat, containment, defence in depth, accumulator, emergency core cooling, natural circulation, passive safety, condenser.
 
 Decision (2.5, 2026-12-26): the rod slider cannot reach the amber band. With the 2.1 data, rods fully out give about 102.3% power and amber starts at 104%, as in a real plant where the lead bank sits near the top at full power. The other sliders reach amber, red and a trip on their danger side. The turbine load slider starts at 20%, the 2.1 safe minimum, because lower values fail the deep shutdown tests.
@@ -744,7 +749,7 @@ Process note (2026-12-26): a builder edited a file the orchestrator owns (`src/d
 
 Process note: agents share the session scratchpad, so log files must carry the step in their name.
 
-Process note (2026-12-20): merging `check/2.8-part1` into `main` also brought in the unchecked 2.8 content, because that check branch was made from the content branch. `main` was put back at once with a revert commit. When 2.8 merges, revert that revert first, or the first six sections will be missing. The same happened with the failed 2.5 part A code (merged with its report at `eef259d`, reverted at `d901386`); that revert was undone at `0956a58` just before part A merged. From now on, merge only the report file from a check branch made on a builder branch (`git checkout <branch> -- reviews/<file>`).
+Process note (2026-12-20, settled 2026-12-27 when 2.8 merged): merging `check/2.8-part1` into `main` also brought in the unchecked 2.8 content, because that check branch was made from the content branch. `main` was put back at once with a revert commit. When 2.8 merges, revert that revert first, or the first six sections will be missing. The same happened with the failed 2.5 part A code (merged with its report at `eef259d`, reverted at `d901386`); that revert was undone at `0956a58` just before part A merged. From now on, merge only the report file from a check branch made on a builder branch (`git checkout <branch> -- reviews/<file>`).
 
 Phase 2 setup (orchestrator, 2026-12-20):
 
