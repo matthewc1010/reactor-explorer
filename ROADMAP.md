@@ -210,7 +210,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Render budget: at full graphics this part uses at most 48 draw calls and 160,000 triangles, so the whole PWR scene can fit the phone limit (120 and 400,000) after 2.3 and 2.4.
     - Leaving the page and coming back leaks nothing: `renderer.info.memory` returns to the same counts. No objects are made per frame. No console errors.
     - Desktop and phone screenshots match section 4: the inside of the core is clearly visible, and the model is framed inside the stage, below the top bar.
-  - Checks: code-reviewer: FAIL, 1 major, 7 minor ([report](reviews/2.2-code-reviewer.md)): name tags stay visible and stop moving after any change to the label state (`TagLayer.tsx:24-29`, `tagView.ts`). visual-reviewer: checking. One combined fix round goes to the scene-builder after the visual check
+  - Checks: code-reviewer: FAIL, 1 major, 7 minor ([report](reviews/2.2-code-reviewer.md)): name tags stay visible and stop moving after any change to the label state (`TagLayer.tsx:24-29`, `tagView.ts`). visual-reviewer: FAIL, 0 blocker, 1 major, 4 minor ([report](reviews/2.2-visual-reviewer.md)): the same name tag fault, seen on screen (a focused or hovered part keeps its tag at the old place). Render budget 43 calls and 143,479 triangles at full graphics, no leaks. Fix round 1 of 2 (both majors together, they are one fault) goes to the scene-builder
 - [ ] **2.3** 3D: primary loop with pumps, steam generators, pressurizer and coolant flow.
   - Criteria:
     - The PWR scene adds four loops around the vessel. Each has a hot leg from the 2.2 outlet nozzle to a tall steam generator, a crossover leg to a reactor coolant pump, and a cold leg back to the inlet nozzle. One pressurizer joins one hot leg through a surge line. Generic, representative proportions.
@@ -738,6 +738,19 @@ From the 2.8 try this re-check:
 
 - The "Simulated time" clock counts from page load or the last reset, not from when the pumps stop. Tell readers to note the clock, start with Reset, or use the 2.6 "Time since shutdown" clock (`content.ts:310`, `:315`).
 - Natural circulation is "about 7%", but it falls slowly in the model: 7.8% at 40 s, 6.6% at 2 minutes, 5.7% at 10 minutes. Real plants are lower (NRC gives 2 to 3% for St. Lucie), which is a question for the physics data (`content.ts:315`).
+
+From the 2.2 code review:
+
+- The screen projection in `TagLayer.tsx:53-57` repeats `LabelTracker.tsx:24-28`, and the cut material code in `Baffle.tsx:30-44` repeats `ControlRods.tsx:15-35` (`uCutNormals` is now in four files). Move both into shared helpers.
+- `for...of` in a frame callback (`Vessel.tsx:227`). Unused fuel geometry when `walled` is set (`FuelAssemblies.tsx:49`). The nozzles rebuild when `getTemperature` changes (`Vessel.tsx:224`).
+- `RenderStats` is still exported but used only inside `Stage` (`shared/index.ts:16`). The fallback fitting height is repeated (`pwr/design.ts:165`, `:168` and its test). Test fakes use double casts (`tagView.test.ts:14`, `25`, `35`).
+
+From the 2.2 visual check:
+
+- On the phone the focus card runs under the Parts button (`labelView.ts`).
+- Heat colours and glow are hard to see at full power: the fuel reads blue, the only warm colour is a thin line at the cut (under 0.1% of the canvas), and the core is only about 10% dimmer at 67% power than at 100% (`fuelMaterial.ts:80-110`).
+- The phone stage is 331 px tall, 39% of the screen, just under the 40% bar. This is page layout (ui-builder); check again on the current `main`.
+- The SCRAM rod drop was checked only in simulated time. The owner should watch a real SCRAM at Gate 2.
 
 For step 6.4 (glossary), terms the PWR content uses: pcm (the reactivity unit), fission, chain reaction, neutron, uranium-235, enrichment, moderator, thermal neutron, coolant, primary loop, secondary loop, pressurizer, steam generator, control rod, SCRAM, boron, negative feedback, Doppler effect, delayed neutrons, decay heat, containment, defence in depth, accumulator, emergency core cooling, natural circulation, passive safety, condenser.
 
