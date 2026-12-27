@@ -72,35 +72,45 @@ export function CoreBarrel({
   )
 }
 
-interface GridPlateProps {
-  readonly radius: number
+/** One plate of a `GridPlates` stack. */
+export interface Plate {
   /** Bottom of the plate. */
   readonly y: number
   readonly thickness: number
+}
+
+interface GridPlatesProps {
+  readonly radius: number
+  /** Keep the array the same between renders. */
+  readonly plates: readonly Plate[]
   readonly holes: HolePattern
   /** Larger holes for parts that pass through, such as control rods. Keep the array the same. */
   readonly openings?: readonly PlateOpening[]
   readonly cut: Cut
 }
 
-/** A thick plate full of flow holes, above or below the core. The cut goes through the holes too. */
-export function GridPlate({
+/**
+ * Thick plates full of flow holes, above or below the core. The cut goes through the holes too.
+ * Plates with the same holes are drawn together, in two draw calls.
+ */
+export function GridPlates({
   radius,
-  y,
-  thickness,
+  plates,
   holes,
   openings = NO_OPENINGS,
   cut,
-}: GridPlateProps) {
+}: GridPlatesProps) {
   const { palette } = useStage()
-  const profile = useMemo(
+  const profiles = useMemo(
     () =>
-      new Profile(0, y)
-        .line(radius, y, 0.02)
-        .line(radius, y + thickness, 0.02)
-        .line(0, y + thickness)
-        .line(0, y),
-    [radius, y, thickness],
+      plates.map(({ y, thickness }) =>
+        new Profile(0, y)
+          .line(radius, y, 0.02)
+          .line(radius, y + thickness, 0.02)
+          .line(0, y + thickness)
+          .line(0, y),
+      ),
+    [radius, plates],
   )
   const metal = useMemo(() => {
     const patch = { key: 'holes', ...holeShader(holes, openings) }
@@ -109,7 +119,7 @@ export function GridPlate({
   useDispose(metal)
   return (
     <Shell
-      profile={profile}
+      profile={profiles}
       cut={cut}
       surface={metal.surface}
       section={metal.section}
@@ -117,6 +127,14 @@ export function GridPlate({
       castShadow={false}
     />
   )
+}
+
+interface GridPlateProps extends Omit<GridPlatesProps, 'plates'>, Plate {}
+
+/** One thick plate full of flow holes. */
+export function GridPlate({ y, thickness, ...rest }: GridPlateProps) {
+  const plates = useMemo(() => [{ y, thickness }], [y, thickness])
+  return <GridPlates plates={plates} {...rest} />
 }
 
 interface ColumnsProps {

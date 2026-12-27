@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router'
 import {
   budgetFor,
   isWithinBudget,
-  RenderStats,
   Stage,
   useReducedMotion,
   type Subject,
@@ -126,6 +125,7 @@ export function KitPage() {
           facing={facing}
           lowGraphics={lowGraphics}
           reducedMotion={reducedMotion}
+          onStats={onSample}
           floorY={
             subject.centre[1] -
             subject.height / 2 -
@@ -148,7 +148,6 @@ export function KitPage() {
               getWithdrawal={getWithdrawal}
             />
           )}
-          <RenderStats onSample={onSample} />
         </Stage>
       </div>
       <form className={styles.panel}>

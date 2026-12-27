@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { everyNth, hexSites, ringSites, squareSites } from './layouts'
+import { everyNth, hexSites, ringSites, rowSites, squareSites } from './layouts'
 
 describe('layouts', () => {
   it('fills a circle with a square grid', () => {
     const sites = squareSites(5, 1, 2.3)
     expect(sites).toHaveLength(21)
     expect(sites).toContainEqual([0, 0])
+  })
+
+  it('builds a square core from its row lengths', () => {
+    const sites = rowSites([1, 3, 1], 2)
+    expect(sites).toHaveLength(5)
+    expect(sites).toContainEqual([0, 0])
+    expect(sites).toContainEqual([-2, 0])
+    expect(sites).toContainEqual([0, -2])
+    expect(sites).toContainEqual([0, 2])
   })
 
   it('counts full hexagons', () => {

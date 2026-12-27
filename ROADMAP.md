@@ -5,13 +5,13 @@ The single source of truth for this project. Only the orchestrator edits this fi
 ## Current position
 
 - **Phase:** 2 (PWR, the reference page)
-- **Step:** 2.2 (3D: vessel, core, fuel assemblies, control rods). 2.3 and 2.4 run at the same time, as section 12.6 allows.
+- **Step:** 2.3 (3D: primary loop with pumps, steam generators, pressurizer and coolant flow). 2.4 is built and waits for its check, as section 12.6 allows.
 - **Sub-item:** none
 - **Next gate:** Gate 2 after step 2.9
 
 ## Overall progress
 
-**20 of 50 steps done (40%)**
+**21 of 50 steps done (42%)**
 
 Counted from this file. A step counts when its box is ticked. Sub-items and gates do not count as steps.
 
@@ -200,7 +200,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - The neutron source from 2.0 has a PWR value, and a restart after an hour shut down meets the 2.0 criteria with PWR data.
     - The full regression suite passes.
   - Checks: physics-verifier: FAIL, 0 blocker, 1 major, 6 minor ([report](reviews/2.1-physics-verifier.md)): some values had no source or approximate note. Fix round 1 (comments only): PASS, 0 blocker, 0 major, 1 new minor ([report](reviews/2.1-r2-physics-verifier.md)). code-reviewer (UI side, the tests and controls that follow the real data): FAIL, 0 blocker, 1 major, 3 minor ([report](reviews/2.1-ui-code-reviewer.md)): the ui-builder changed one line of `src/data/validate.test.ts`, which the orchestrator owns. The orchestrator read the line, found it correct, and took it over as its own edit, so no builder fix round was used. Merged on 2026-12-26 with the verifier's tests moved to `tests/verify/stubFixture.ts`. On `main` after the merge: `npm run check` passes, 1276 tests, and CI is green. It was ticked in the merge commit, but the browser suites on `main` then found a new failure, so it is unticked again: `design-system.spec.ts:424` (desktop and phone). The `/dev/ui` sample signal (`src/pages/dev/sampleSignal.ts`) is made up, not the engine, and it treats rods at 70% as full power, so with the new rod default of 88% it starts at about 113% and shows "Too high" before the test moves anything. The real PWR page is not affected. Fix round 1 (UI side) goes to the ui-builder. The other browser failures are the known ones (deep links, `/dev/kit`). Process slip: the tick went in before the browser suites ran, against the rule set after Gate 1. From now on the browser suites run on the staged merge, before the merge commit. Fix round 1: code-reviewer PASS, 0 blocker, 0 major, 2 minor ([report](reviews/2.1-r2-ui-code-reviewer.md)). On the staged merge: `npm run check` passes, 1278 tests, and the layout, design system and smoke suites give 243 passed, 5 failed, all known (deep links, `/dev/kit`). Ticked
-- [ ] **2.2** 3D: vessel, core, fuel assemblies, control rods.
+- [x] **2.2** 3D: vessel, core, fuel assemblies, control rods.
   - Criteria:
     - `src/scenes/pwr/` holds the PWR scene, built from the shared kit and registered for `pwr` in `src/scenes/registry.ts` (lazy loaded). The PWR page shows it once the 2.5 page wiring is on `main`.
     - The scene is a tall pressure vessel, cut away to show the core barrel, lower and upper internals, and a core of square fuel assemblies (instanced, a typical four-loop count). Rod drives sit on the head.
@@ -210,7 +210,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - Render budget: at full graphics this part uses at most 48 draw calls and 160,000 triangles, so the whole PWR scene can fit the phone limit (120 and 400,000) after 2.3 and 2.4.
     - Leaving the page and coming back leaks nothing: `renderer.info.memory` returns to the same counts. No objects are made per frame. No console errors.
     - Desktop and phone screenshots match section 4: the inside of the core is clearly visible, and the model is framed inside the stage, below the top bar.
-  - Checks: code-reviewer: FAIL, 1 major, 7 minor ([report](reviews/2.2-code-reviewer.md)): name tags stay visible and stop moving after any change to the label state (`TagLayer.tsx:24-29`, `tagView.ts`). visual-reviewer: FAIL, 0 blocker, 1 major, 4 minor ([report](reviews/2.2-visual-reviewer.md)): the same name tag fault, seen on screen (a focused or hovered part keeps its tag at the old place). Render budget 43 calls and 143,479 triangles at full graphics, no leaks. Fix round 1 of 2 (both majors together, they are one fault) at `d4ee7cd`; 2.3 and 2.4 rebased on it (`c0870c3`, `ca3fbd7`), `npm run check` passes on all three. Re-checks running: code-reviewer and visual-reviewer
+  - Checks: code-reviewer: FAIL, 1 major, 7 minor ([report](reviews/2.2-code-reviewer.md)): name tags stay visible and stop moving after any change to the label state (`TagLayer.tsx:24-29`, `tagView.ts`). visual-reviewer: FAIL, 0 blocker, 1 major, 4 minor ([report](reviews/2.2-visual-reviewer.md)): the same name tag fault, seen on screen (a focused or hovered part keeps its tag at the old place). Render budget 43 calls and 143,479 triangles at full graphics, no leaks. Fix round 1 of 2 (both majors together, they are one fault) at `d4ee7cd`; 2.3 and 2.4 rebased on it (`c0870c3`, `ca3fbd7`), `npm run check` passes on all three. Fix round 1: code-reviewer PASS, 0 blocker, 0 major, 0 new minor ([report](reviews/2.2-r2-code-reviewer.md)); visual-reviewer PASS, 0 blocker, 0 major, 0 new minor ([report](reviews/2.2-r2-visual-reviewer.md)). Merged on 2026-12-27 with the visual-reviewer's PWR scene tests (`tests/e2e/pwr-scene.spec.ts`, `tests/e2e/support/`, longer time limits for scene pages in `layout.spec.ts`). On the staged merge: `npm run check` passes, 1424 tests plus 1 expected fail. The layout, design system, smoke and kit suites (2 workers, machine load about 54 from the 2.3 check) gave 291 passed and 58 failed, 50 of them time limits. Run again with 1 worker, every failure passed except three: the known kit turbine coastdown test under load and two desktop parts list tests in `kit.spec.ts:1209`, both stopped by the 240 s time limit (their phone sizes pass). The two PWR layout tests (`layout.spec.ts:479`, `:531`) passed on their own. Ticked
 - [ ] **2.3** 3D: primary loop with pumps, steam generators, pressurizer and coolant flow.
   - Criteria:
     - The PWR scene adds four loops around the vessel. Each has a hot leg from the 2.2 outlet nozzle to a tall steam generator, a crossover leg to a reactor coolant pump, and a cold leg back to the inlet nozzle. One pressurizer joins one hot leg through a surge line. Generic, representative proportions.
@@ -745,8 +745,9 @@ From the 2.2 code review:
 - `for...of` in a frame callback (`Vessel.tsx:227`). Unused fuel geometry when `walled` is set (`FuelAssemblies.tsx:49`). The nozzles rebuild when `getTemperature` changes (`Vessel.tsx:224`).
 - `RenderStats` is still exported but used only inside `Stage` (`shared/index.ts:16`). The fallback fitting height is repeated (`pwr/design.ts:165`, `:168` and its test). Test fakes use double casts (`tagView.test.ts:14`, `25`, `35`).
 
-From the 2.2 visual check:
+From the 2.2 visual check and the browser suites at the 2.2 merge:
 
+- Under heavy machine load, `layout.spec.ts:479` and `:531` can measure the PWR canvas before it has its final size (3D area share 0 on desktop, width 315 px on phone). Both pass when run alone. `kit.spec.ts:1209` at desktop sizes needs a longer time limit with software drawing.
 - On the phone the focus card runs under the Parts button (`labelView.ts`).
 - Heat colours and glow are hard to see at full power: the fuel reads blue, the only warm colour is a thin line at the cut (under 0.1% of the canvas), and the core is only about 10% dimmer at 67% power than at 100% (`fuelMaterial.ts:80-110`).
 - The phone stage is 331 px tall, 39% of the screen, just under the 40% bar. This is page layout (ui-builder); check again on the current `main`.

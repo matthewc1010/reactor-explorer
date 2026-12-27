@@ -1,7 +1,7 @@
-import { Canvas, events as pointerEvents, type RootStore } from '@react-three/fiber'
+import { Canvas, events as pointerEvents, useThree, type RootStore } from '@react-three/fiber'
 import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react'
 import { NeutralToneMapping } from 'three'
 import { Backdrop, Floor } from './Backdrop'
 import { CameraRig, type CameraHandle } from './CameraRig'
@@ -10,10 +10,14 @@ import { keepSeenHits } from './hits'
 import { LabelContext, type LabelTarget } from './labelContext'
 import { createLabelStore } from './labelStore'
 import { LabelTracker } from './LabelTracker'
+import { showsTags, type LabelMode } from './labels'
 import { createLabelView } from './labelView'
 import { Lighting } from './Lighting'
 import { StageFrame } from './StageFrame'
+import { TagTracker } from './TagLayer'
+import { createTagView } from './tagView'
 import { createPalette, StageContext } from './palette'
+import { RenderStats } from './RenderStats'
 import { useDispose } from './useDispose'
 import { useReducedMotion } from './useReducedMotion'
 
@@ -31,8 +35,23 @@ export interface StageProps {
   readonly floorY?: number
   /** Describes the picture to people who use a screen reader. */
   readonly label: string
+  /**
+   * `hover`: a card names the part under the pointer. `tags`: also a name tag on every part. `none`:
+   * no tags, and no card from the pointer. The parts list and a focused part still show their card.
+   */
+  readonly labelMode?: LabelMode
   /** The id of a labelled part to focus on as soon as it is added, for links to one part. */
   readonly defaultFocus?: string
+  /**
+   * Gets the cost of one whole frame twice a second. The canvas also carries it, with the memory in
+   * use, as `data-draw-calls`, `data-triangles`, `data-geometries` and `data-textures`.
+   */
+  readonly onStats?: (drawCalls: number, triangles: number) => void
+  /**
+   * Adds a hidden element with `data-testid="render-stats"` that carries the same four numbers, so
+   * that checks can read them on a page that does not show its own. Leave it off on `/dev/kit`.
+   */
+  readonly exposeStats?: boolean
   readonly children: ReactNode
 }
 
@@ -48,7 +67,10 @@ export function Stage({
   reducedMotion: reducedMotionOverride,
   floorY,
   label,
+  labelMode = 'hover',
   defaultFocus,
+  onStats,
+  exposeStats = false,
   children,
 }: StageProps) {
   const systemReducedMotion = useReducedMotion()
@@ -62,6 +84,8 @@ export function Stage({
 
   const labels = useMemo(() => createLabelStore<LabelTarget>(), [])
   const labelView = useMemo(() => createLabelView(), [])
+  const tagView = useMemo(() => createTagView(), [])
+  useEffect(() => labels.setPointerHover(labelMode !== 'none'), [labels, labelMode])
   // A new subject or view is a new picture, so let go of the focused part.
   useEffect(() => labels.focus(null), [labels, subject, view])
   useEffect(() => {
@@ -77,8 +101,15 @@ export function Stage({
   }, [labels, defaultFocus])
 
   const camera = useRef<CameraHandle>(null)
+  const stats = useRef<HTMLOutputElement>(null)
   return (
-    <StageFrame camera={camera} labels={labels} labelView={labelView}>
+    <StageFrame
+      camera={camera}
+      labels={labels}
+      labelView={labelView}
+      tags={showsTags(labelMode) ? tagView : null}
+      stats={exposeStats ? stats : null}
+    >
       <Canvas
         role="img"
         aria-label={label}
@@ -95,6 +126,8 @@ export function Stage({
         <StageContext value={settings}>
           <CameraRig ref={camera} subject={subject} view={view} labels={labels} />
           <LabelTracker labels={labels} view={labelView} />
+          {showsTags(labelMode) && <TagTracker labels={labels} view={tagView} />}
+          <StageStats onStats={onStats} element={stats} />
           <Backdrop />
           <Lighting subject={subject} facing={facing} />
           {floorY !== undefined && <Floor y={floorY} radius={subject.width / 2} />}
@@ -115,4 +148,28 @@ export function Stage({
       </Canvas>
     </StageFrame>
   )
+}
+
+interface StageStatsProps extends Pick<StageProps, 'onStats'> {
+  /** A page element that also gets the numbers, when the stage shows one. */
+  readonly element: RefObject<HTMLOutputElement | null>
+}
+
+/** Puts the cost of each frame on the canvas, so that checks can read it from the page. */
+function StageStats({ onStats, element }: StageStatsProps) {
+  const get = useThree((state) => state.get)
+  const onSample = (drawCalls: number, triangles: number) => {
+    const { gl } = get()
+    const { geometries, textures } = gl.info.memory
+    const write = ({ dataset }: HTMLElement) => {
+      dataset.drawCalls = String(drawCalls)
+      dataset.triangles = String(triangles)
+      dataset.geometries = String(geometries)
+      dataset.textures = String(textures)
+    }
+    write(gl.domElement)
+    if (element.current) write(element.current)
+    onStats?.(drawCalls, triangles)
+  }
+  return <RenderStats onSample={onSample} />
 }

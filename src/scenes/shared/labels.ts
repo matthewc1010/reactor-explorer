@@ -1,3 +1,4 @@
+import type { ComponentInfo } from '../../data/types'
 import type { Subject, View } from './framing'
 import type { Point3 } from './pipePath'
 
@@ -9,6 +10,25 @@ export interface PartLabel {
   /** One plain sentence that says what the part does. */
   readonly line: string
 }
+
+/**
+ * The label words for each part, from a reactor's content file, by part id. A part that the content
+ * does not name yet has no label, and is drawn without one.
+ */
+export function labelsFrom(components: readonly ComponentInfo[]): ReadonlyMap<string, PartLabel> {
+  return new Map(
+    components.map(({ id, label, description }) => [id, { id, name: label, line: description }]),
+  )
+}
+
+/**
+ * How a stage shows labels. `hover`: a card names the part under the pointer. `tags`: also a name tag
+ * on every part. `none`: no tags, and no card from the pointer.
+ */
+export type LabelMode = 'hover' | 'tags' | 'none'
+
+/** Only `tags` draws the name tags. In the other modes the tag layer is not on the page at all. */
+export const showsTags = (mode: LabelMode) => mode === 'tags'
 
 /** A focused part fills a little less than the screen, so that what it joins to can still be seen. */
 export const FOCUS_ZOOM = 0.8

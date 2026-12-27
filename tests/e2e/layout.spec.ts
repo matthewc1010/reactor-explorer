@@ -205,6 +205,27 @@ async function moveTo(page: Page, target: PageMeta): Promise<void> {
   throw new Error(`The keyboard never reached ${target.name}`)
 }
 
+/**
+ * Pages that draw a 3D scene: the reactor pages, as their scenes land, and the kit page. Software
+ * drawing takes up to a few seconds for each frame there, and the page answers Playwright only
+ * between frames, so a test that reaches one of these pages gets a longer time limit. Pages without
+ * a scene keep the normal limit. Only the time limit changes; every check stays the same. 240 s was
+ * not enough for the selector test on /dev/kit at the desktop size (about 40 page reads), and it
+ * took 7.8 minutes on a busy machine, so the limit is 15 minutes.
+ */
+const SCENE_PAGE = /^#\/(reactor\/[^/]+|dev\/kit)$/
+const SCENE_TIME_MS = 900_000
+
+test.beforeEach(({ page }, testInfo) => {
+  let longer = false
+  page.on('framenavigated', (frame) => {
+    if (longer || frame !== page.mainFrame()) return
+    if (!SCENE_PAGE.test(new URL(frame.url()).hash)) return
+    longer = true
+    testInfo.setTimeout(Math.max(testInfo.timeout, SCENE_TIME_MS))
+  })
+})
+
 test('the catalogue matches the 13 reactors in the spec', () => {
   expect(FAMILIES.map((family) => family.name)).toEqual(SPEC_FAMILIES.map((family) => family.name))
   expect(PAGES.map((page) => page.id)).toEqual(SPEC_FAMILIES.flatMap((family) => family.pages))

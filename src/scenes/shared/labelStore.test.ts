@@ -29,6 +29,23 @@ describe('label store', () => {
     expect(store.shown()).toBe('vessel')
   })
 
+  it('ignores the pointer while pointer cards are off, but not the list or focus', () => {
+    const store = storeWithParts()
+    store.hover('vessel')
+    store.setPointerHover(false)
+    expect(store.getState().hovered).toBeNull()
+    store.hover('pump')
+    expect(store.getState().hovered).toBeNull()
+    store.hover('pump', 'list')
+    expect(store.getState().hovered).toBe('pump')
+    store.leave('pump')
+    store.focus('vessel')
+    expect(store.shown()).toBe('vessel')
+    store.setPointerHover(true)
+    store.hover('pump')
+    expect(store.getState().hovered).toBe('pump')
+  })
+
   it('only clears the hover of the part that is still hovered', () => {
     const store = storeWithParts()
     store.hover('vessel')
