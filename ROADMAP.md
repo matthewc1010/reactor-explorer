@@ -221,7 +221,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - The default view frames the whole primary system at desktop and phone size, below the top bar. Focus on each new part works.
     - Low graphics lowers the flow and part detail. Reduced motion stops the flow and pump motion but keeps the colours.
     - No objects are made per frame. Leaving the page and coming back leaks nothing. No console errors.
-  - Checks: visual-reviewer: preparing (plan and tests); checks the rebased branch after the 2.2 fix
+  - Checks: visual-reviewer: checking (`step/2.3-loop`, rebased onto `main` after 2.2 at `695b746`, same patch as `c0870c3`)
 - [ ] **2.4** 3D: secondary side with turbine, generator, condenser.
   - Criteria:
     - The PWR scene adds the secondary side: main steam lines from the steam generators to a turbine (a high pressure and a low pressure section), a generator on the same shaft, a condenser under the low pressure turbine with cooling water in and out, and a feedwater line back to the steam generators. Generic, representative proportions.
@@ -232,7 +232,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - The default view frames the whole plant at desktop and phone size, below the top bar, and the stage buttons do not hide a main part on the phone. Focus on each new part works.
     - Low graphics lowers detail. Reduced motion stops the turbine and flow motion but keeps the colours.
     - No objects are made per frame. Leaving the page and coming back leaks nothing. No console errors.
-  - Checks: visual-reviewer: not started
+  - Checks: visual-reviewer: preparing (plan and tests). The browser check starts after the 2.3 check, to keep machine load down. Branch rebased onto `main` at `45491bf`; `npm run check` passes, 1440 tests
 - [x] **2.5** Control panel wired to the engine.
   - Criteria:
     - Part A, first and merged on its own: the reactor page shows `getReactorScene(id)` from `src/scenes/registry.ts` in the canvas area, inside Suspense. The current placeholder is the fallback and is shown for reactors with no scene. A WebGL failure shows the placeholder with a plain message, not a blank area or a crash.
