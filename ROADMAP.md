@@ -221,7 +221,7 @@ Setup before 1.1 (approved, see the change log): the orchestrator adds Playwrigh
     - The default view frames the whole primary system at desktop and phone size, below the top bar. Focus on each new part works.
     - Low graphics lowers the flow and part detail. Reduced motion stops the flow and pump motion but keeps the colours.
     - No objects are made per frame. Leaving the page and coming back leaks nothing. No console errors.
-  - Checks: visual-reviewer: checking (`step/2.3-loop`, rebased onto `main` after 2.2 at `695b746`, same patch as `c0870c3`)
+  - Checks: visual-reviewer: FAIL, 0 blocker, 2 major, 7 minor ([report](reviews/2.3-visual-reviewer.md)): the open loop's hot leg ends in a stub beside the cut-open steam generator instead of joining it, and on the phone the focus cards for the new parts are hidden by the stage buttons and cover their part. Render budget 74 calls and 271,787 triangles at full graphics (limit 90 and 300,000), no leaks, the 2.2 name tag fault confirmed fixed. code-reviewer: checking. One combined fix round goes to the scene-builder after the code review
 - [ ] **2.4** 3D: secondary side with turbine, generator, condenser.
   - Criteria:
     - The PWR scene adds the secondary side: main steam lines from the steam generators to a turbine (a high pressure and a low pressure section), a generator on the same shaft, a condenser under the low pressure turbine with cooling water in and out, and a feedwater line back to the steam generators. Generic, representative proportions.
@@ -752,6 +752,16 @@ From the 2.2 visual check and the browser suites at the 2.2 merge:
 - Heat colours and glow are hard to see at full power: the fuel reads blue, the only warm colour is a thin line at the cut (under 0.1% of the canvas), and the core is only about 10% dimmer at 67% power than at 100% (`fuelMaterial.ts:80-110`).
 - The phone stage is 331 px tall, 39% of the screen, just under the 40% bar. This is page layout (ui-builder); check again on the current `main`.
 - The SCRAM rod drop was checked only in simulated time. The owner should watch a real SCRAM at Gate 2.
+
+From the 2.3 visual check:
+
+- On the phone the tags crowd each other and the stage buttons. Tags and cards show for parts hidden behind others.
+- The phone canvas is 331 px tall, 39% of the screen (as in 2.2).
+- The join of the surge line to the hot leg was never seen in a shot, so it is not checked.
+- Every PWR page load logs a warning that `THREE.Clock` is deprecated.
+- From the back, the closed loops are plain blue-grey with no heat colour.
+- Hovering over the core shows "Reactor vessel", not "Core". This is already on `main` since 2.2. Fix it in 2.7 at the latest, since 2.7 is about hover cards.
+- For the physics data: at 60x, rods to 40% and then straight back to 88% trips the reactor on high power. A visitor can do this with two slider moves. Check whether the rod speed or the overshoot is reasonable.
 
 For step 6.4 (glossary), terms the PWR content uses: pcm (the reactivity unit), fission, chain reaction, neutron, uranium-235, enrichment, moderator, thermal neutron, coolant, primary loop, secondary loop, pressurizer, steam generator, control rod, SCRAM, boron, negative feedback, Doppler effect, delayed neutrons, decay heat, containment, defence in depth, accumulator, emergency core cooling, natural circulation, passive safety, condenser.
 
